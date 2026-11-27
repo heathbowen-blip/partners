@@ -1,5 +1,5 @@
 {
-  "_how_to_use": "One file controls the promo button on every studio's Instagram link page. Add an entry to show a button; it appears only between start and end (dates are inclusive, studio local time). studios: list of page slugs (e.g. \"chandler-north\") or \"all\". url: full link to the promo page. Remove the entry, or let it expire, to hide it.",
+  "_how_to_use": "One file controls the promo button on every studio's Instagram link page. Add an entry to show a button; it appears only between start and end (dates are inclusive, studio local time). studios: list of page slugs (e.g. \"chandler-north\") or \"all\". url: full link to the promo page. Remove the entry, or let it expire, to hide it. Add \"featured\": true to put that promo above the main button as the most prominent button while it runs.",
   "_example": {
     "label": "Friends & family week: bring a guest free",
     "url": "https://partners.pluultra.com/example-promo/",
@@ -15,7 +15,8 @@
       "url": "https://form.jotform.com/263127005943150",
       "studios": "all",
       "start": "2026-11-27",
-      "end": "2026-11-30"
+      "end": "2026-11-30",
+      "featured": true
     }
   ]
 }

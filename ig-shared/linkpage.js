@@ -41,10 +41,15 @@
       var box = document.getElementById("promos");
       list.forEach(function (p, i) {
         var a = document.createElement("a");
-        a.className = "link promo";
+        a.className = "link promo" + (p.featured ? " featured" : "");
         a.textContent = p.label;
         a.href = tag(p.url, "promo-" + (i + 1));
         a.addEventListener("click", function () { track("promo: " + p.label); });
+        if (p.featured) {
+          // Featured promo: sits above the main button and takes the primary style while it runs.
+          var main = document.querySelector(".offer .link.trial");
+          if (main) { main.parentNode.insertBefore(a, main); main.classList.add("demoted"); return; }
+        }
         box.appendChild(a);
       });
     })
