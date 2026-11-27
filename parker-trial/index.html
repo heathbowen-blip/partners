@@ -362,11 +362,12 @@ src="https://www.facebook.com/tr?id=1462668409147452&ev=PageView&noscript=1"
       }
     } catch (err) { /* tracking must never block signup */ }
     try {
-      var payload = JSON.stringify(data);
+      // Form-encoded: a JSON beacon arrives at Zapier with an empty body.
+      var payload = new URLSearchParams(data);
       if (navigator.sendBeacon) {
-        navigator.sendBeacon(WEBHOOK_URL, new Blob([payload], { type: "application/json" }));
+        navigator.sendBeacon(WEBHOOK_URL, payload);
       } else {
-        fetch(WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(function () {});
+        fetch(WEBHOOK_URL, { method: "POST", mode: "no-cors", body: payload, keepalive: true }).catch(function () {});
       }
     } catch (err) { /* lead capture failure must never block payment */ }
     window.location.href = STRIPE_URL;
