@@ -24,6 +24,8 @@ h1{font-weight:900;font-size:62px;line-height:.88;text-transform:uppercase;white
 .promo{border:2px solid #fff;font-size:16px;text-transform:none;letter-spacing:0;font-weight:700;padding:14px 18px}
 .promo.featured{background:var(--red);border-color:var(--red);font-size:19px;font-weight:900;min-height:72px;margin-bottom:12px;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .promo.featured::after{content:"\2192";padding-left:12px}
+.schedule{border:2px solid #fff;margin-top:12px;min-height:56px;font-size:16px}
+.schedule:active{transform:scale(.98)}
 .trial.demoted{background:transparent;border:2px solid #fff;min-height:56px;font-size:16px}
 .rsvp{padding:0;justify-content:flex-start;gap:0;text-transform:uppercase;font-weight:900;font-size:16px;letter-spacing:.04em}
 .rsvp .rsvp-tile{width:62px;align-self:stretch;min-height:60px;background:#fff;color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;font-weight:900;line-height:1;padding:0}
