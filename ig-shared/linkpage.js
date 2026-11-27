@@ -16,6 +16,9 @@
     } catch (e) { /* tracking must never block the tap */ }
   }
 
+  var sched = document.getElementById("schedule");
+  if (sched) sched.addEventListener("click", function () { track("schedule"); });
+
   var trial = document.getElementById("trial");
   if (trial && cfg.trialUrl) {
     trial.href = tag(cfg.trialUrl, "trial");
