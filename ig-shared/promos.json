@@ -25,6 +25,15 @@
       "start": "2026-11-27",
       "end": "2026-12-03",
       "featured": true
+    },
+    {
+      "label": "RSVP: Welcome Midtown Social Hour, Thu Dec 3",
+      "url": "https://form.jotform.com/263336347179061",
+      "studios": [
+        "uptown-phoenix"
+      ],
+      "start": "2026-11-30",
+      "end": "2026-12-03"
     }
   ]
 }
