@@ -17,18 +17,35 @@
       "url": "{upload}"
     },
     {
+      "id": "brief",
+      "label": "Upload content brief clips",
+      "sub": "Clips you shot for a brief (like the Gift of Health Reel). Kept apart from daily Stories.",
+      "url": "https://form.jotform.com/263346371002044?q2_dropdown0={studioName}"
+    },
+    {
       "id": "event",
       "label": "Submit a studio event",
       "sub": "Goes on the lobby TV, newsletter and link in bio.",
       "url": "https://form.jotform.com/262885877035068?postTo=One%20studio&q5_dropdown3={studioName}"
     }
   ],
-  "items": [],
+  "items": [
+    {
+      "label": "Gift of Health Reel: shooting brief",
+      "sub": "What to film, shot by shot. Upload clips by Wed Dec 10.",
+      "url": "https://docs.google.com/document/d/1yvLPrUKxxrOEPrvZyT1QqgLGhDYhJu00fkeQLf7NP30/edit?usp=sharing",
+      "studios": "all",
+      "start": "2026-12-01",
+      "end": "2026-12-10"
+    }
+  ],
   "_item_example": {
     "label": "Feast to Beast: guest pass flyer",
     "sub": "Print and post at the front desk",
     "url": "https://partners.pluultra.com/example/",
-    "studios": ["belmar"],
+    "studios": [
+      "belmar"
+    ],
     "start": "2026-12-01",
     "end": "2026-12-24"
   }
