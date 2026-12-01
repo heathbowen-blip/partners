@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Your F45 Gift Certificate</title>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
+<style>
+  :root{--navy:#211551;--red:#d6001c}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#f3f2f8;color:var(--navy);font-family:"Gotham Narrow",Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 16px 48px}
+  h1{font-weight:900;font-size:28px;margin:0 0 6px;letter-spacing:.3px}
+  .sub{margin:0 0 22px;font-size:16px;line-height:1.45}
+  .card{position:relative;container-type:inline-size;margin:0 0 22px;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(33,21,81,.18)}
+  .card img{display:block;width:100%;height:auto}
+  .nm{position:absolute;left:37.4%;width:35%;font-weight:700;color:var(--navy);font-size:2.6cqw;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .to{top:68.6%}.from{top:75.6%}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 24px}
+  button{font-family:inherit;font-weight:700;font-size:16px;letter-spacing:1px;border:0;border-radius:8px;padding:14px 22px;cursor:pointer;background:var(--red);color:#fff}
+  .note{font-size:14px;line-height:1.5;color:#4a4470}
+  .err{display:none;background:#fff;border-radius:10px;padding:20px;font-size:16px}
+  @media print{
+    @page{size:5.5in 4.25in;margin:0}
+    html,body{background:#fff}
+    .wrap{padding:0;max-width:none}
+    h1,.sub,.actions,.note{display:none}
+    .card{width:5.5in;height:4.25in;margin:0;border-radius:0;box-shadow:none;page-break-after:always;break-after:page}
+    .card:last-of-type{page-break-after:auto;break-after:auto}
+    .card img{width:5.5in;height:4.25in}
+    .nm{font-size:13pt}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="ok">
+    <h1>Your F45 gift certificate</h1>
+    <p class="sub" id="lead">Here's your personalized gift certificate. Print it or save it as a PDF to give as your gift.</p>
+    <div class="actions"><button type="button" onclick="window.print()">PRINT OR SAVE AS PDF</button></div>
+    <div class="card"><img id="front" alt="F45 gift certificate, front"><div class="nm to" id="to"></div><div class="nm from" id="from"></div></div>
+    <div class="card"><img id="back" alt="F45 gift certificate, back with redemption steps and terms"></div>
+    <p class="note">To save a PDF: tap Print, then choose "Save as PDF" as the printer. The certificate prints as two pages (front and back), 5.5 × 4.25 in.</p>
+  </div>
+  <div class="err" id="err">This gift certificate link is incomplete. Please use the link from your gift certificate email, or contact your F45 studio.</div>
+</div>
+<script>
+(function(){
+  var STUDIOS={
+    "belmar":"belmar","chandlernorth":"chandler_north","goldentriangle":"golden_triangle",
+    "norththornton":"north_thornton","parker":"parker","pecansofqueencreek":"pecans_of_queen_creek",
+    "thepecansofqueencreek":"pecans_of_queen_creek","santanvillage":"santan_village",
+    "uptowndenver":"uptown_denver","uptownphoenix":"uptown_phoenix","westhighland":"west_highland"
+  };
+  var q=new URLSearchParams(location.search);
+  var key=String(q.get("s")||"").toLowerCase().replace(/^\s*f45\s*(training\s*)?/,"").replace(/&/g,"and").replace(/[^a-z0-9]/g,"");
+  var slug=STUDIOS[key];
+  var to=(q.get("to")||"").trim(), from=(q.get("from")||"").trim();
+  if(!slug||!to){document.getElementById("ok").style.display="none";document.getElementById("err").style.display="block";return;}
+  document.getElementById("front").src="img/front_"+slug+".jpg";
+  document.getElementById("back").src="img/back_"+slug+".jpg";
+  document.getElementById("to").textContent=to;
+  document.getElementById("from").textContent=from;
+  document.getElementById("lead").textContent="A gift of 30 days of unlimited F45 Training for "+to+". Print it or save it as a PDF to give as your gift.";
+})();
+</script>
+</body>
+</html>
