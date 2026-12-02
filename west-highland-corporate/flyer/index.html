@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>F45 Training West Highland — Corporate Wellness</title>
+<style>
+@font-face{font-family:GN;src:url(assets/GN-Black.otf);font-weight:900}
+@font-face{font-family:GN;src:url(assets/GN-Bold.otf);font-weight:700}
+@font-face{font-family:GN;src:url(assets/GN-Medium.otf);font-weight:500}
+@font-face{font-family:GN;src:url(assets/GN-Book.otf);font-weight:400}
+@page{size:8.5in 11in;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:816px;height:1056px}
+body{font-family:GN,sans-serif;color:#000;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:816px;height:1056px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.navy{background:#211551;color:#fff}
+.label{font-weight:700;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase}
+
+/* HERO */
+.hero{position:relative;height:360px;background:#000 url(assets/hero_baked.jpg) center/100% 100% no-repeat;color:#fff}
+.hero > *{position:absolute;z-index:1}
+.logo{top:36px;left:48px;width:118px}
+.hero .copy{left:48px;bottom:36px;width:560px}
+.hero .label{margin-bottom:12px;color:#e6e6e6}
+.hero h1{font-weight:900;font-size:50px;line-height:.92;text-transform:uppercase;letter-spacing:.005em}
+.rule{width:56px;height:5px;background:#d6001c;margin:14px 0 12px}
+.hero .sub{font-weight:500;font-size:14.5px;line-height:1.35}
+
+/* INTRO */
+.intro{padding:24px 48px 0;display:grid;grid-template-columns:1.05fr 1fr;gap:36px;align-items:start}
+.intro h2{font-weight:900;font-size:21px;line-height:1;text-transform:uppercase;color:#211551}
+.intro p{font-weight:400;font-size:13px;line-height:1.45;color:#000}
+
+.pillars{margin:18px 48px 0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #605482}
+.pillar{padding:14px 18px 0 0}
+.pillar + .pillar{padding-left:18px;border-left:1px solid #d9d6e3}
+.pillar .n{font-weight:700;font-size:10.5px;letter-spacing:.24em;color:#646464}
+.pillar h3{font-weight:900;font-size:17px;text-transform:uppercase;color:#211551;margin:6px 0 4px}
+.pillar p{font-size:12px;line-height:1.4}
+
+/* OFFER */
+.offer{margin:20px 48px 0;padding:16px 24px;display:grid;grid-template-columns:auto 1fr 1fr;gap:26px;align-items:center}
+.offer .label{line-height:1.6}
+.deal{border-left:1px solid #645b85;padding-left:24px}
+.deal b{display:block;white-space:nowrap;font-weight:900;font-size:23px;line-height:1;text-transform:uppercase}
+.deal span{display:block;font-size:12.5px;margin-top:5px;font-weight:500}
+.ph{outline:2px dashed #fff;outline-offset:2px;padding:0 3px;margin-right:6px!important}
+
+/* MEMBERSHIPS */
+.members{margin:20px 48px 0;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:0}
+.tier{padding:0 20px 0 0}
+.tier + .tier{padding-left:20px;border-left:1px solid #d9d6e3}
+.tier h3{font-weight:900;font-size:19px;text-transform:uppercase;color:#211551;line-height:1}
+.tier .sub{font-weight:700;font-size:10.5px;letter-spacing:.24em;color:#646464;margin:7px 0 9px;text-transform:uppercase}
+.tier p{font-size:12.5px;line-height:1.4}
+.tier .tag{font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.02em;color:#211551;margin-top:10px}
+.incl{background:#f3f2f7;padding:14px 16px;margin-left:20px}
+.incl h4{font-weight:700;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#211551;margin-bottom:8px}
+.incl ul{list-style:none}
+.incl li{font-size:12px;line-height:1.25;padding:2px 0 3px 14px;position:relative}
+.incl li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:2px;background:#211551}
+
+/* BOTTOM */
+.bottom{margin:18px 48px 0;display:grid;grid-template-columns:1.15fr 1.15fr 0.7fr;gap:0;border-top:1px solid #605482;padding-top:14px}
+.bottom > div{padding-right:18px}
+.bottom > div + div{padding-left:18px;border-left:1px solid #d9d6e3}
+.bottom h4{font-weight:900;font-size:15px;text-transform:uppercase;color:#211551;margin-bottom:6px}
+.bottom p{font-size:12px;line-height:1.4}
+.spot ul{list-style:none}
+.spot li{font-size:12px;line-height:1.35;margin-bottom:6px}
+.spot b{font-weight:700;color:#211551}
+.bottom .cta{font-weight:900;color:#211551;text-transform:uppercase;font-size:12px;margin-top:6px}
+.qr{display:flex;flex-direction:column;align-items:center;text-align:center}
+.qr img{width:1.05in;height:1.05in}
+.qr span{font-weight:700;font-size:10px;line-height:1.3;color:#211551;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+
+/* FOOTER */
+.foot{margin-top:auto;padding:16px 48px;white-space:nowrap;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500}
+.foot .label{font-size:10px}
+.foot .c{display:flex;gap:22px;width:100%;justify-content:space-between}
+</style></head>
+<body><div class="page">
+
+<section class="hero">
+  <div class="copy">
+    <div class="label">Corporate Wellness Program</div>
+    <h1>Stronger teams<br>start here</h1>
+    <div class="rule"></div>
+    <div class="sub">Healthier people. Better results.<br>Coach-led training, minutes from your office.</div>
+  </div>
+</section>
+
+<section class="intro">
+  <h2>Fitness that powers<br>performance at work<br>and in life</h2>
+  <p>F45 Training West Highland is a results-driven, 45-minute group workout built on functional movement, team energy and expert coaching. Help your team move better, feel better and perform at their best, together.</p>
+</section>
+
+<section class="pillars">
+  <div class="pillar"><div class="n">01</div><h3>Stronger teams</h3><p>A shared experience that builds connection and morale.</p></div>
+  <div class="pillar"><div class="n">02</div><h3>Healthier people</h3><p>More energy, sharper focus and better overall well-being.</p></div>
+  <div class="pillar"><div class="n">03</div><h3>Better results</h3><p>Healthier teams are more productive and engaged.</p></div>
+</section>
+
+<section class="offer navy">
+  <div class="label">The corporate<br>offer</div>
+  <div class="deal"><b>Free trial week</b><span>For every employee. No commitment.</span></div>
+  <div class="deal"><b>$10 off every month</b><span>Ongoing corporate member rate.</span></div>
+</section>
+
+<section class="members">
+  <div class="tier">
+    <h3>Unlimited</h3>
+    <div class="sub">Membership</div>
+    <p>Unlimited F45 classes for the employee who wants to train most days.</p>
+    <div class="tag">Unlimited access. Unlimited results.</div>
+  </div>
+  <div class="tier">
+    <h3>Limited</h3>
+    <div class="sub">8 classes / month</div>
+    <p>Eight F45 classes a month for busy schedules that still want consistency.</p>
+    <div class="tag">Flexible. Affordable. Impactful.</div>
+  </div>
+  <div class="incl">
+    <h4>Every membership includes</h4>
+    <ul>
+      <li>One SMART Start with a coach</li>
+      <li>Access to all F45 locations</li>
+      <li>InBody body composition tracking</li>
+      <li>Workout tracking with LionHeart</li>
+      <li>Mobile app for booking and tracking</li>
+      <li>Complimentary wellness workshops</li>
+    </ul>
+  </div>
+</section>
+
+<section class="bottom">
+  <!-- STUDIO-SPECIFIC: spotlight -->
+  <div class="spot">
+    <h4>Why West Highland</h4>
+    <ul>
+      <li><b>Morning, midday and evening classes.</b> Train before work, at lunch or after.</li>
+      <li><b>Right in Denver.</b> Easy to fit in around your workday.</li>
+    </ul>
+  </div>
+  <!-- END STUDIO-SPECIFIC -->
+  <div>
+    <h4>Your partner in wellness</h4>
+    <p>Programs built to support employee health, boost culture and drive results. Chambers of commerce and local groups (BNI, VA, PTA) can partner with us too.</p>
+    <div class="cta">Let's build a stronger team together.</div>
+  </div>
+  <div class="qr">
+    <img src="assets/qr.svg" alt="QR code">
+    <span>Scan to get started</span>
+  </div>
+</section>
+
+<footer class="foot navy">
+  <div class="c"><span>3460 W 38th Ave, Denver, CO 80211</span><span>303-285-4239</span><span>westhighland@f45training.com</span></div>
+</footer>
+
+</div></body></html>
