@@ -25,6 +25,12 @@ section{padding:72px 0}
 .hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero video.herovid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media(prefers-reduced-motion:reduce){.hero video.herovid{display:none}}
+/* Studio clips are portrait (9:16). On wide screens show the whole clip, uncropped, on the right over a blurred copy of the hero photo. */
+@media(min-width:1200px){
+  .hero{overflow:hidden}
+  .hero picture img{filter:blur(22px) brightness(.75);transform:scale(1.1)}
+  .hero video.herovid{inset:auto;top:0;right:0;bottom:0;width:auto;height:100%;aspect-ratio:9/16;object-fit:contain;background:#000}
+}
 .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,.55) 50%,rgba(0,0,0,.1) 85%),linear-gradient(0deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,0) 50%)}
 .hero .wrap{position:relative;z-index:1;width:100%;padding-bottom:64px;padding-top:140px}
 .hero .logo{position:absolute;z-index:1;top:32px;left:28px;width:150px}
