@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Coach Notes (TEST) | F45 Pecans of Queen Creek</title>
+<style>
+  :root{--navy:#211551;--red:#e4002b;--ink:#1b1b1f;--muted:#6b6b76;--line:#e6e4ee;--bg:#f6f5fa;--ok:#1a7f4b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+  header{background:var(--navy);color:#fff;padding:18px 18px 14px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:20px;letter-spacing:.2px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  .test{background:#fff3cd;color:#664d03;font-size:13px;padding:8px 18px;border-bottom:1px solid #f1df9c}
+  main{padding:14px;max-width:560px;margin:0 auto}
+  .who{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
+  .who label{font-size:13px;color:var(--muted);white-space:nowrap}
+  .who select,.who input{flex:1;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 4px 8px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+  .card.done{opacity:.6}
+  .row{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit}
+  .badge{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}
+  .b-first{background:#e3f6ea;color:#11663b}.b-trial{background:#e5ecff;color:#22409a}.b-mile{background:#fff0d6;color:#8a5300}.b-walk{background:#eee;color:#444}
+  .name{font-weight:700;font-size:17px}
+  .meta{font-size:13px;color:var(--muted);margin-top:2px}
+  .grow{flex:1;min-width:0}
+  .check{font-size:20px}
+  .panel{display:none;padding:0 14px 14px;border-top:1px solid var(--line)}
+  .card.open .panel{display:block}
+  .mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 10px;padding:18px;border-radius:14px;border:0;background:var(--navy);color:#fff;font-size:18px;font-weight:700}
+  .mic.rec{background:var(--red);animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.75}}
+  textarea{width:100%;min-height:96px;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px;resize:vertical;font-family:inherit}
+  .hint{font-size:12px;color:var(--muted);margin:6px 2px 0}
+  .outcomes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .outcomes button{padding:14px 8px;font-size:15px;font-weight:600;border-radius:12px;border:2px solid var(--line);background:#fff}
+  .outcomes button.on{border-color:var(--navy);background:#efedf8}
+  .send{width:100%;padding:16px;font-size:17px;font-weight:700;border:0;border-radius:14px;background:var(--ok);color:#fff}
+  .send:disabled{background:#9bb9a8}
+  .privacy{font-size:12px;color:#8a1c1c;background:#fdeeee;border-radius:10px;padding:8px 10px;margin-top:10px}
+  .sent{color:var(--ok);font-weight:700;padding:10px 2px}
+  pre{white-space:pre-wrap;font-size:12px;background:#f3f3f6;border-radius:10px;padding:10px;overflow:auto}
+  .walkin{width:100%;padding:14px;border-radius:14px;border:2px dashed var(--line);background:#fff;font-size:15px;font-weight:600;color:var(--navy);margin-top:6px}
+  .empty{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>📝 Coach Notes</h1>
+  <p id="sub">F45 Pecans of Queen Creek · after-class notes</p>
+</header>
+<div class="test" id="testbar">TEST VERSION: notes go to Heath's test sheet only. Nothing is posted to Basecamp.</div>
+<main>
+  <div class="who">
+    <label for="by">I'm</label>
+    <select id="by"></select>
+  </div>
+  <div id="list"></div>
+  <button class="walkin" id="walkin">＋ Someone not on the list (walk-in)</button>
+</main>
+
+<script>
+// ---------- Config ----------
+// Set when the TEST backend ("Pecans Coach Notes (TEST)" in Zapier) is published. Empty = demo mode (shows what would be sent).
+var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/63XTcqmQcApyokIC/";
+
+// ---------- Roster ----------
+// The 7pm Sales Ops post links here with the roster in the #hash (never sent to any server; stays in the private Basecamp chat link).
+// Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Milestone",v:classNo}]>
+var DEMO = [
+  {i:"DEMO-1", n:"DEMO Jane D.", d:"2026-12-03", t:"5:00am", c:"Christian Garcia", k:"First class", v:1},
+  {i:"DEMO-2", n:"DEMO Phil E.", d:"2026-12-03", t:"5:00am", c:"Christian Garcia", k:"Trial", v:3},
+  {i:"DEMO-3", n:"DEMO Sam K.", d:"2026-12-03", t:"9:30am", c:"Cora Chrzanowski", k:"Milestone", v:100}
+];
+function readRoster(){
+  var m = location.hash.match(/r=([A-Za-z0-9_\-]+)/);
+  if (!m) return {list: DEMO, demo: true};
+  try {
+    var b64 = m[1].replace(/-/g,"+").replace(/_/g,"/");
+    while (b64.length % 4) b64 += "=";
+    var json = decodeURIComponent(escape(atob(b64)));
+    return {list: JSON.parse(json), demo: false};
+  } catch (e) { return {list: DEMO, demo: true}; }
+}
+var R = readRoster();
+var roster = R.list;
+
+// ---------- Helpers ----------
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function el(tag, cls, text){ var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+var BADGE = {"First class":["b-first","🟢 First class"], "Trial":["b-trial","🔵 Trial"], "Milestone":["b-mile","🎉 Milestone"], "Walk-in":["b-walk","Walk-in"]};
+var OUTCOMES = {
+  "First class": ["Joined","Thinking","Not interested","No-show"],
+  "Trial": ["Joined","Thinking","Not interested","No-show"],
+  "Walk-in": ["Joined","Thinking","Not interested"],
+  "Milestone": ["Celebrated","No-show"]
+};
+function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[1])+"/"+Number(p[2])) : d; }
+
+// ---------- "I'm" picker ----------
+var bySel = document.getElementById("by");
+var coaches = [];
+roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
+["Taylor Black","Amanda Thomson","Christian Garcia","Cora Chrzanowski","Katelyn LeBlanc","Heidi Jewkes"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
+bySel.appendChild(new Option("Pick your name", ""));
+coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
+var saved = store("pecansCoachNotesBy"); if (saved) bySel.value = saved;
+bySel.addEventListener("change", function(){ store("pecansCoachNotesBy", bySel.value); });
+
+if (!R.demo && roster[0]) document.getElementById("sub").textContent = "F45 Pecans of Queen Creek · " + pretty(roster[0].d) + " classes";
+if (R.demo) document.getElementById("testbar").textContent = "TEST VERSION with DEMO people. Notes go to Heath's test sheet only. Nothing is posted to Basecamp.";
+
+// ---------- Speech ----------
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var active = null;
+function startDictation(btn, ta){
+  if (!SR) { ta.focus(); btn.textContent = "⌨️ Tap the 🎤 on your keyboard to talk"; return; }
+  if (active) { active.stop(); return; }
+  var rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  var base = ta.value ? ta.value.replace(/\s*$/, " ") : "";
+  rec.onresult = function(ev){
+    var finalT = "", interim = "";
+    for (var i = 0; i < ev.results.length; i++) { var r = ev.results[i]; if (r.isFinal) finalT += r[0].transcript; else interim += r[0].transcript; }
+    ta.value = base + finalT + interim; ta.dispatchEvent(new Event("input"));
+  };
+  rec.onend = function(){ active = null; btn.classList.remove("rec"); btn.textContent = "🎤 Tap to talk"; };
+  rec.onerror = function(){ rec.onend(); ta.focus(); };
+  try { rec.start(); active = rec; btn.classList.add("rec"); btn.textContent = "⏹ Listening… tap to stop"; } catch (e) { ta.focus(); }
+}
+
+// ---------- Cards ----------
+var list = document.getElementById("list");
+function render(){
+  list.innerHTML = "";
+  if (!roster.length) { list.appendChild(el("div","empty","No first-timers, trials or milestones on the list. Use “Someone not on the list” for walk-ins.")); return; }
+  var times = []; roster.forEach(function(p){ var k = p.t + " · Coach " + (p.c || "TBD"); if (times.indexOf(k) < 0) times.push(k); });
+  times.forEach(function(group){
+    list.appendChild(el("h2", null, group));
+    roster.filter(function(p){ return (p.t + " · Coach " + (p.c || "TBD")) === group; }).forEach(function(p){ list.appendChild(card(p)); });
+  });
+}
+function card(p){
+  var c = el("div","card");
+  var head = el("button","row");
+  var b = BADGE[p.k] || BADGE["Walk-in"];
+  head.appendChild(el("span","badge "+b[0], b[1]));
+  var g = el("div","grow"); g.appendChild(el("div","name", p.n));
+  g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Walk-in" ? "Not booked" : "First visit"));
+  head.appendChild(g);
+  var chk = el("span","check", store("sent:"+p.i) ? "✅" : "›"); head.appendChild(chk);
+  if (store("sent:"+p.i)) c.classList.add("done");
+  head.addEventListener("click", function(){ c.classList.toggle("open"); });
+  c.appendChild(head);
+
+  var panel = el("div","panel");
+  var nameInput = null;
+  if (p.k === "Walk-in") {
+    nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #e6e4ee;border-radius:12px;margin-top:14px";
+    panel.appendChild(nameInput);
+  }
+  var mic = el("button","mic","🎤 Tap to talk"); panel.appendChild(mic);
+  var ta = el("textarea"); ta.placeholder = p.k === "Milestone" ? "Optional: how you celebrated them" : "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
+  panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Voice typing: tap the 🎤 on your phone keyboard."));
+  var outs = el("div","outcomes"); var chosen = "";
+  (OUTCOMES[p.k] || OUTCOMES["Walk-in"]).forEach(function(o){
+    var ob = el("button", null, o);
+    ob.addEventListener("click", function(){ chosen = o; [].forEach.call(outs.children, function(x){ x.classList.remove("on"); }); ob.classList.add("on"); upd(); });
+    outs.appendChild(ob);
+  });
+  panel.appendChild(outs);
+  var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
+  panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
+  var result = el("div"); panel.appendChild(result);
+  function upd(){ send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); }
+  if (nameInput) nameInput.addEventListener("input", upd);
+  mic.addEventListener("click", function(){ startDictation(mic, ta); });
+
+  send.addEventListener("click", function(){
+    if (!bySel.value) { alertBox(result, "Pick your name at the top first."); bySel.focus(); return; }
+    var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
+                    coach: p.c || "", type: p.k, outcome: chosen, note: ta.value.trim(), by: bySel.value };
+    send.disabled = true; send.textContent = "Sending…";
+    if (!ENDPOINT) {
+      result.innerHTML = ""; result.appendChild(el("div","sent","Demo mode: nothing sent. This is what would go to the sheet:"));
+      result.appendChild(el("pre", null, JSON.stringify(payload, null, 2)));
+      send.textContent = "Send"; send.disabled = false; return;
+    }
+    fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(payload) })
+      .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "✅"; result.innerHTML = ""; result.appendChild(el("div","sent","✅ Saved. Thanks!")); send.textContent = "Sent"; })
+      .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
+  });
+  c.appendChild(panel);
+  return c;
+}
+function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","privacy", msg); where.appendChild(d); }
+
+document.getElementById("walkin").addEventListener("click", function(){
+  var p = { i: "WALKIN-" + Date.now(), n: "Walk-in", d: roster[0] ? roster[0].d : "", t: "", c: "", k: "Walk-in", v: 1 };
+  roster.push(p); render();
+  var cards = list.querySelectorAll(".card"); var last = cards[cards.length - 1]; last.classList.add("open"); last.scrollIntoView({behavior:"smooth"});
+});
+
+render();
+</script>
+</body>
+</html>
