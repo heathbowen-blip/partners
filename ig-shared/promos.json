@@ -63,6 +63,14 @@
       "start": "2026-12-03",
       "end": "2026-12-31",
       "featured": true
+    },
+    {
+      "label": "Host a private class or group event",
+      "url": "https://docs.google.com/forms/d/e/1FAIpQLScazbS9bU6CrCKKsH668ELe8U5L6INr4XrjGHFu0Q2RlG6vbA/viewform",
+      "studios": [
+        "fs8-downtown-tempe",
+        "fs8-lohi"
+      ]
     }
   ]
 }
