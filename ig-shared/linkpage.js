@@ -38,7 +38,8 @@
     .then(function (data) {
       var d = today();
       var list = (data.promos || []).filter(function (p) {
-        var forStudio = p.studios === "all" || (Array.isArray(p.studios) && p.studios.indexOf(cfg.slug) !== -1);
+        // "all" means all studios of the same brand: F45 by default; add "brand": "fs8" to a promo for all FS8 studios.
+        var forStudio = (p.studios === "all" && (p.brand || "f45") === (cfg.brand || "f45")) || (Array.isArray(p.studios) && p.studios.indexOf(cfg.slug) !== -1);
         return forStudio && p.url && p.label && (!p.start || p.start <= d) && (!p.end || d <= p.end);
       });
       var box = document.getElementById("promos");
@@ -95,7 +96,10 @@
   }
   function forThisStudio(where) {
     var tz = cfg.timeZone || "America/Phoenix";
+    var fs8 = cfg.brand === "fs8";
     return String(where).split(/[,;\n]+/).some(function (part) {
+      // FS8 pages only take "All / AZ / CO" events when the entry names FS8 (e.g. "All FS8 studios"); F45 pages ignore those.
+      if (/^\s*(all|az|arizona|co|colorado)\b/i.test(part) && fs8 !== /fs8/i.test(part)) return false;
       if (/^\s*all\b/i.test(part)) return true;
       if (/^\s*(az|arizona)\b/i.test(part)) return tz === "America/Phoenix";
       if (/^\s*(co|colorado)\b/i.test(part)) return tz === "America/Denver";
