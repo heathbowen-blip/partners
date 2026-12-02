@@ -29,7 +29,7 @@
   .card.open{border-color:var(--navy)}
   .card.done{opacity:.55}
   .row{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit}
-  .badge{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:6px 8px;white-space:nowrap;min-width:84px;text-align:center}
+  .badge{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:6px 4px;white-space:nowrap;width:94px;flex:none;text-align:center}
   .b-first{background:var(--navy);color:#fff}
   .b-trial{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
   .b-mile{background:var(--black);color:#fff}
@@ -68,7 +68,7 @@
   .qr.on{display:block}
   .qr svg{width:240px;height:240px;background:#fff}
   .qsum{background:var(--navy);color:#fff;padding:14px;margin-bottom:6px;display:flex;gap:12px;align-items:center}
-  .qsum .dot{width:5px;align-self:stretch;background:var(--red);flex:none}
+  .qsum .dot{width:5px;align-self:stretch;background:#fff;flex:none}
   .qsum div{font-size:15px;line-height:1.3}
   .qsum strong{font-weight:900;text-transform:uppercase;letter-spacing:.02em}
 </style>
@@ -2475,7 +2475,7 @@ function render(){
   list.innerHTML = "";
   if (!roster.length) { list.appendChild(el("div","empty","No first-timers, trials or milestones on the list. Use “Someone not on the list” for walk-ins.")); return; }
   var missing = roster.filter(needsQ).length;
-  if (missing) var qs = el("div","qsum"); qs.appendChild(el("span","dot")); var qt = el("div"); qt.appendChild(el("strong", null, missing + (missing === 1 ? " needs" : " need") + " the questionnaire")); qt.appendChild(document.createElement("br")); qt.appendChild(document.createTextNode("Show them the QR before class.")); qs.appendChild(qt); list.appendChild(qs);
+  if (missing) var qs = el("div","qsum"); qs.appendChild(el("span","dot")); var qt = el("div"); qt.appendChild(el("strong", null, missing + (missing === 1 ? " person needs" : " people need") + " the questionnaire")); qt.appendChild(document.createElement("br")); qt.appendChild(document.createTextNode("Show them the QR before class.")); qs.appendChild(qt); list.appendChild(qs);
   var times = []; roster.forEach(function(p){ var k = p.t + " · Coach " + (p.c || "TBD"); if (times.indexOf(k) < 0) times.push(k); });
   times.forEach(function(group){
     list.appendChild(el("h2", null, group));
