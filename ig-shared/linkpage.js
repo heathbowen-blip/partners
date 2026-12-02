@@ -18,6 +18,8 @@
 
   var sched = document.getElementById("schedule");
   if (sched) sched.addEventListener("click", function () { track("schedule"); });
+  var checkin = document.getElementById("checkin");
+  if (checkin) checkin.addEventListener("click", function () { track("checkin"); });
 
   var trial = document.getElementById("trial");
   if (trial && cfg.trialUrl) {
