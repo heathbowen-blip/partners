@@ -5,68 +5,88 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Coach Notes (TEST) | F45 Pecans of Queen Creek</title>
+<link rel="preload" href="/ig-shared/fonts/GothamNarrow-Black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
 <style>
-  :root{--navy:#211551;--red:#e4002b;--ink:#1b1b1f;--muted:#6b6b76;--line:#e6e4ee;--bg:#f6f5fa;--ok:#1a7f4b}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
-  header{background:var(--navy);color:#fff;padding:18px 18px 14px;position:sticky;top:0;z-index:5}
-  header h1{margin:0;font-size:20px;letter-spacing:.2px}
-  header p{margin:4px 0 0;font-size:13px;opacity:.85}
-  .test{background:#fff3cd;color:#664d03;font-size:13px;padding:8px 18px;border-bottom:1px solid #f1df9c}
-  main{padding:14px;max-width:560px;margin:0 auto}
-  .who{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
-  .who label{font-size:13px;color:var(--muted);white-space:nowrap}
-  .who select,.who input{flex:1;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
-  h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 4px 8px}
-  .card{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
-  .card.done{opacity:.6}
+  /* Plu Ultra design system: Gotham Narrow only, F45 navy, one red accent (the questionnaire flag), square corners */
+  :root{--navy:#211551;--red:#D6001C;--white:#fff;--black:#000;--grey:#646464;--navy70:#605482;--line:#dcd9e6;--bg:#f4f3f8}
+  *{box-sizing:border-box;border-radius:0}
+  body{margin:0;font-family:"Gotham Narrow","Arial Narrow",Arial,sans-serif;background:var(--bg);color:var(--black);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font-family:inherit}
+  header{background:var(--navy);color:#fff;padding:16px 18px 18px;position:sticky;top:0;z-index:5}
+  .hrow{display:flex;justify-content:space-between;align-items:center}
+  .hrow img{width:58px;height:auto;display:block}
+  .lab{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
+  header h1{margin:14px 0 0;font-weight:900;font-size:34px;line-height:.92;text-transform:uppercase;letter-spacing:.01em}
+  header p{margin:8px 0 0;font-size:14px;color:#e9e7f3}
+  .test{background:var(--black);color:#fff;font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:9px 18px;line-height:1.4}
+  main{padding:16px 14px 32px;max-width:560px;margin:0 auto}
+  .who{background:#fff;border:1px solid var(--line);padding:12px 14px;margin-bottom:6px;display:flex;gap:12px;align-items:center}
+  .who label{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--grey);white-space:nowrap}
+  .who select,.who input{flex:1;font-size:16px;padding:10px;border:1px solid var(--line);background:#fff;color:var(--black);-webkit-appearance:none;appearance:none}
+  h2{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--navy);margin:22px 2px 8px}
+  .card{background:#fff;border:1px solid var(--line);margin-bottom:8px;overflow:hidden}
+  .card.open{border-color:var(--navy)}
+  .card.done{opacity:.55}
   .row{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit}
-  .badge{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}
-  .b-first{background:#e3f6ea;color:#11663b}.b-trial{background:#e5ecff;color:#22409a}.b-mile{background:#fff0d6;color:#8a5300}.b-walk{background:#eee;color:#444}
-  .name{font-weight:700;font-size:17px}
-  .meta{font-size:13px;color:var(--muted);margin-top:2px}
+  .badge{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:6px 4px;white-space:nowrap;width:94px;flex:none;text-align:center}
+  .b-first{background:var(--navy);color:#fff}
+  .b-trial{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
+  .b-mile{background:var(--black);color:#fff}
+  .b-walk{background:#fff;color:var(--grey);box-shadow:inset 0 0 0 1px var(--grey)}
+  .name{font-weight:900;font-size:19px;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+  .meta{font-size:13px;color:var(--grey);margin-top:4px}
   .grow{flex:1;min-width:0}
-  .check{font-size:20px}
-  .panel{display:none;padding:0 14px 14px;border-top:1px solid var(--line)}
+  .check{font-weight:900;font-size:20px;color:var(--navy)}
+  .check.sent{font-size:10px;letter-spacing:.16em;font-weight:700}
+  .panel{display:none;padding:0 14px 16px;border-top:1px solid var(--line)}
   .card.open .panel{display:block}
-  .mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 10px;padding:18px;border-radius:14px;border:0;background:var(--navy);color:#fff;font-size:18px;font-weight:700}
-  .mic.rec{background:var(--red);animation:pulse 1.2s infinite}
-  @keyframes pulse{50%{opacity:.75}}
-  textarea{width:100%;min-height:96px;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px;resize:vertical;font-family:inherit}
-  .hint{font-size:12px;color:var(--muted);margin:6px 2px 0}
-  .outcomes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-  .outcomes button{padding:14px 8px;font-size:15px;font-weight:600;border-radius:12px;border:2px solid var(--line);background:#fff}
-  .outcomes button.on{border-color:var(--navy);background:#efedf8}
-  .send{width:100%;padding:16px;font-size:17px;font-weight:700;border:0;border-radius:14px;background:var(--ok);color:#fff}
-  .send:disabled{background:#9bb9a8}
-  .privacy{font-size:12px;color:#8a1c1c;background:#fdeeee;border-radius:10px;padding:8px 10px;margin-top:10px}
-  .sent{color:var(--ok);font-weight:700;padding:10px 2px}
-  pre{white-space:pre-wrap;font-size:12px;background:#f3f3f6;border-radius:10px;padding:10px;overflow:auto}
-  .walkin{width:100%;padding:14px;border-radius:14px;border:2px dashed var(--line);background:#fff;font-size:15px;font-weight:600;color:var(--navy);margin-top:6px}
-  .qflag{font-size:13px;font-weight:700;color:#8a1c1c;margin-top:3px}
-  .qbox{background:#fdeeee;border:1px solid #f3c6c6;border-radius:12px;padding:12px;margin-top:14px}
-  .qbox b{display:block;color:#8a1c1c;margin-bottom:6px}
-  .qbtn{width:100%;padding:14px;font-size:16px;font-weight:700;border:0;border-radius:12px;background:var(--navy);color:#fff}
-  .qr{display:none;text-align:center;margin-top:12px}
+  .mic{display:block;width:100%;margin:14px 0 10px;padding:18px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+  .mic.rec{background:var(--black);animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.72}}
+  textarea{width:100%;min-height:104px;font-size:16px;line-height:1.35;padding:12px;border:1px solid var(--line);resize:vertical;color:var(--black)}
+  textarea:focus,select:focus,input:focus{outline:2px solid var(--navy);outline-offset:-2px}
+  .hint{font-size:13px;color:var(--grey);margin:6px 1px 0}
+  .outcomes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+  .outcomes button{padding:15px 8px;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:#fff;color:var(--navy)}
+  .outcomes button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .send{width:100%;padding:17px;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase;border:0;background:var(--navy);color:#fff}
+  .send:disabled{background:#b9b4cc}
+  .privacy{font-size:13px;color:var(--grey);margin-top:10px;line-height:1.35}
+  .sent{color:var(--navy);font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:12px 1px 2px}
+  .err{color:var(--black);font-weight:700;font-size:14px;padding:12px 1px 2px}
+  pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;overflow:auto}
+  .walkin{width:100%;padding:15px;border:1px solid var(--navy);background:transparent;font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-top:14px}
+  .photo-btn{text-align:center;cursor:pointer}
+  .photo-prev img{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:4px}
+  .empty{background:#fff;border:1px solid var(--line);padding:16px;color:var(--grey)}
+  .qflag{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-top:6px}
+  .qbox{border:1px solid var(--line);padding:14px;margin-top:14px;background:#fff}
+  .qbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
+  .qbtn{width:100%;padding:15px;font-weight:900;font-size:15px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
+  .qr{display:none;text-align:center;margin-top:14px}
   .qr.on{display:block}
-  .qr svg{width:240px;height:240px;background:#fff;border-radius:12px}
-  .qsum{background:#fdeeee;color:#8a1c1c;border:1px solid #f3c6c6;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:8px}
-  .empty{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--muted)}
+  .qr svg{width:240px;height:240px;background:#fff}
+  .qsum{background:var(--navy);color:#fff;padding:14px;margin-bottom:6px;display:flex;gap:12px;align-items:center}
+  .qsum .dot{width:5px;align-self:stretch;background:#fff;flex:none}
+  .qsum div{font-size:15px;line-height:1.3}
+  .qsum strong{font-weight:900;text-transform:uppercase;letter-spacing:.02em}
 </style>
 </head>
 <body>
 <header>
-  <h1>📝 Coach Notes</h1>
-  <p id="sub">F45 Pecans of Queen Creek · questionnaire before class, notes after</p>
+  <div class="hrow"><img src="/ig-shared/f45-logo-white.png" alt="F45 Training"><span class="lab">Pecans of Queen Creek</span></div>
+  <h1>Coach Notes</h1>
+  <p id="sub">Questionnaire before class, notes after.</p>
 </header>
-<div class="test" id="testbar">TEST VERSION: notes go to Heath's test sheet only. Nothing is posted to Basecamp.</div>
+<div class="test" id="testbar">Test version · notes go to Heath's test sheet only · nothing posts to Basecamp</div>
 <main>
   <div class="who">
     <label for="by">I'm</label>
     <select id="by"></select>
   </div>
   <div id="list"></div>
-  <button class="walkin" id="walkin">＋ Someone not on the list (walk-in)</button>
+  <button class="walkin" id="walkin">+ Someone not on the list</button>
 </main>
 
 <script>
@@ -2409,7 +2429,7 @@ function qrSvg(url){
 // ---------- Helpers ----------
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 function el(tag, cls, text){ var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
-var BADGE = {"First class":["b-first","🟢 First class"], "Trial":["b-trial","🔵 Trial"], "Milestone":["b-mile","🎉 Milestone"], "Walk-in":["b-walk","Walk-in"]};
+var BADGE = {"First class":["b-first","First class"], "Trial":["b-trial","Trial"], "Milestone":["b-mile","Milestone"], "Walk-in":["b-walk","Walk-in"]};
 var OUTCOMES = {
   "First class": ["Joined","Thinking","Not interested","No-show"],
   "Trial": ["Joined","Thinking","Not interested","No-show"],
@@ -2428,14 +2448,14 @@ coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
 var saved = store("pecansCoachNotesBy"); if (saved) bySel.value = saved;
 bySel.addEventListener("change", function(){ store("pecansCoachNotesBy", bySel.value); });
 
-if (!R.demo && roster[0]) document.getElementById("sub").textContent = "F45 Pecans of Queen Creek · " + pretty(roster[0].d) + " classes";
-if (R.demo) document.getElementById("testbar").textContent = "TEST VERSION with DEMO people. Notes go to Heath's test sheet only. Nothing is posted to Basecamp.";
+if (!R.demo && roster[0]) document.getElementById("sub").textContent = pretty(roster[0].d) + " classes · questionnaire before class, notes after.";
+if (R.demo) document.getElementById("testbar").textContent = "Test version · demo people · notes go to Heath's test sheet only";
 
 // ---------- Speech ----------
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var active = null;
 function startDictation(btn, ta){
-  if (!SR) { ta.focus(); btn.textContent = "⌨️ Tap the 🎤 on your keyboard to talk"; return; }
+  if (!SR) { ta.focus(); btn.textContent = "Use your keyboard mic to talk"; return; }
   if (active) { active.stop(); return; }
   var rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
   var base = ta.value ? ta.value.replace(/\s*$/, " ") : "";
@@ -2444,9 +2464,9 @@ function startDictation(btn, ta){
     for (var i = 0; i < ev.results.length; i++) { var r = ev.results[i]; if (r.isFinal) finalT += r[0].transcript; else interim += r[0].transcript; }
     ta.value = base + finalT + interim; ta.dispatchEvent(new Event("input"));
   };
-  rec.onend = function(){ active = null; btn.classList.remove("rec"); btn.textContent = "🎤 Tap to talk"; };
+  rec.onend = function(){ active = null; btn.classList.remove("rec"); btn.textContent = "Tap to talk"; };
   rec.onerror = function(){ rec.onend(); ta.focus(); };
-  try { rec.start(); active = rec; btn.classList.add("rec"); btn.textContent = "⏹ Listening… tap to stop"; } catch (e) { ta.focus(); }
+  try { rec.start(); active = rec; btn.classList.add("rec"); btn.textContent = "Listening · tap to stop"; } catch (e) { ta.focus(); }
 }
 
 // ---------- Cards ----------
@@ -2455,7 +2475,7 @@ function render(){
   list.innerHTML = "";
   if (!roster.length) { list.appendChild(el("div","empty","No first-timers, trials or milestones on the list. Use “Someone not on the list” for walk-ins.")); return; }
   var missing = roster.filter(needsQ).length;
-  if (missing) list.appendChild(el("div","qsum", "⚠️ " + missing + (missing === 1 ? " person still needs" : " people still need") + " the questionnaire. Show them the QR before class."));
+  if (missing) var qs = el("div","qsum"); qs.appendChild(el("span","dot")); var qt = el("div"); qt.appendChild(el("strong", null, missing + (missing === 1 ? " person needs" : " people need") + " the questionnaire")); qt.appendChild(document.createElement("br")); qt.appendChild(document.createTextNode("Show them the QR before class.")); qs.appendChild(qt); list.appendChild(qs);
   var times = []; roster.forEach(function(p){ var k = p.t + " · Coach " + (p.c || "TBD"); if (times.indexOf(k) < 0) times.push(k); });
   times.forEach(function(group){
     list.appendChild(el("h2", null, group));
@@ -2469,9 +2489,9 @@ function card(p){
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Walk-in" ? "Not booked" : "First visit"));
-  if (needsQ(p)) g.appendChild(el("div","qflag","⚠️ No questionnaire yet"));
+  if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
   head.appendChild(g);
-  var chk = el("span","check", store("sent:"+p.i) ? "✅" : "›"); head.appendChild(chk);
+  var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
   if (store("sent:"+p.i)) c.classList.add("done");
   head.addEventListener("click", function(){ c.classList.toggle("open"); });
   c.appendChild(head);
@@ -2480,22 +2500,41 @@ function card(p){
   if (needsQ(p)) {
     var qb = el("div","qbox");
     qb.appendChild(el("b", null, "Before class: questionnaire not on file"));
-    var qbtn = el("button","qbtn","📋 Show questionnaire QR"); qb.appendChild(qbtn);
+    var qbtn = el("button","qbtn","Show questionnaire QR"); qb.appendChild(qbtn);
     var qr = el("div","qr");
     qr.innerHTML = qrSvg(QUESTIONNAIRE_URL);
     qr.appendChild(el("div","hint","Ask first: if they already filled it out today, skip this. Otherwise they scan with their own phone camera and fill it out themselves."));
     qb.appendChild(qr);
-    qbtn.addEventListener("click", function(){ var on = qr.classList.toggle("on"); qbtn.textContent = on ? "Hide QR" : "📋 Show questionnaire QR"; });
+    qbtn.addEventListener("click", function(){ var on = qr.classList.toggle("on"); qbtn.textContent = on ? "Hide QR" : "Show questionnaire QR"; });
     panel.appendChild(qb);
   }
   var nameInput = null;
   if (p.k === "Walk-in") {
-    nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #e6e4ee;border-radius:12px;margin-top:14px";
+    nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #dcd9e6;margin-top:14px";
     panel.appendChild(nameInput);
   }
-  var mic = el("button","mic","🎤 Tap to talk"); panel.appendChild(mic);
-  var ta = el("textarea"); ta.placeholder = p.k === "Milestone" ? "Optional: how you celebrated them" : "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
-  panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Voice typing: tap the 🎤 on your phone keyboard."));
+  var isMile = p.k === "Milestone";
+  var mic = null, ta = null, photo = null, photoName = "";
+  if (isMile) {
+    var pick = el("label","mic photo-btn","Add a photo");
+    var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*"; fin.style.display = "none";
+    pick.appendChild(fin); panel.appendChild(pick);
+    var prev = el("div","photo-prev"); panel.appendChild(prev);
+    panel.appendChild(el("div","hint","Snap one at the celebration or pick from your camera roll. Optional."));
+    fin.addEventListener("change", function(){
+      var f = fin.files && fin.files[0]; if (!f) return;
+      pick.firstChild.nodeValue = "Working…";
+      shrinkPhoto(f, function(blob){
+        photo = blob; photoName = (p.n || "milestone").replace(/[^A-Za-z0-9]+/g, "-") + "-class-" + p.v + ".jpg";
+        prev.innerHTML = ""; var im = document.createElement("img"); im.src = URL.createObjectURL(blob); prev.appendChild(im);
+        pick.firstChild.nodeValue = "Change photo";
+      });
+    });
+  } else {
+    mic = el("button","mic","Tap to talk"); panel.appendChild(mic);
+    ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
+    panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Voice typing: tap the mic on your phone keyboard."));
+  }
   var outs = el("div","outcomes"); var chosen = "";
   (OUTCOMES[p.k] || OUTCOMES["Walk-in"]).forEach(function(o){
     var ob = el("button", null, o);
@@ -2504,30 +2543,46 @@ function card(p){
   });
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
-  panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
+  if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
   var result = el("div"); panel.appendChild(result);
   function upd(){ send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); }
   if (nameInput) nameInput.addEventListener("input", upd);
-  mic.addEventListener("click", function(){ startDictation(mic, ta); });
+  if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Pick your name at the top first."); bySel.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, note: ta.value.trim(), by: bySel.value };
+                    coach: p.c || "", type: p.k, outcome: chosen, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? "attached" : "" };
     send.disabled = true; send.textContent = "Sending…";
     if (!ENDPOINT) {
       result.innerHTML = ""; result.appendChild(el("div","sent","Demo mode: nothing sent. This is what would go to the sheet:"));
       result.appendChild(el("pre", null, JSON.stringify(payload, null, 2)));
       send.textContent = "Send"; send.disabled = false; return;
     }
-    fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(payload) })
-      .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "✅"; result.innerHTML = ""; result.appendChild(el("div","sent","✅ Saved. Thanks!")); send.textContent = "Sent"; })
+    var body;
+    if (photo) { body = new FormData(); Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); }); body.append("photoFile", photo, photoName); }
+    else body = new URLSearchParams(payload);
+    fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: body })
+      .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
       .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
   });
   c.appendChild(panel);
   return c;
 }
-function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","privacy", msg); where.appendChild(d); }
+function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","err", msg); where.appendChild(d); }
+// Phone photos are 3-8 MB; shrink to 1600px JPEG before sending so uploads are quick on studio wifi.
+function shrinkPhoto(file, done){
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){
+    var max = 1600, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, max / Math.max(w, h));
+    var cv = document.createElement("canvas"); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    cv.toBlob(function(b){ done(b || file); }, "image/jpeg", 0.85);
+  };
+  img.onerror = function(){ done(file); };
+  img.src = url;
+}
 
 document.getElementById("walkin").addEventListener("click", function(){
   var p = { i: "WALKIN-" + Date.now(), n: "Walk-in", d: roster[0] ? roster[0].d : "", t: "", c: "", k: "Walk-in", v: 1 };
