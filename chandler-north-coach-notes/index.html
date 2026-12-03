@@ -61,6 +61,7 @@
   .outcomes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
   .outcomes button{padding:15px 8px;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:#fff;color:var(--navy)}
   .outcomes button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .outcomes button:last-child:nth-child(odd){grid-column:1/-1}
   .send{width:100%;padding:17px;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase;border:0;background:var(--navy);color:#fff}
   .send:disabled{background:#b9b4cc}
   .privacy{font-size:13px;color:var(--grey);margin-top:10px;line-height:1.35}
@@ -2484,7 +2485,7 @@ function store(k, v){ try { if (v === undefined) return localStorage.getItem(k);
 function el(tag, cls, text){ var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
 var BADGE = {"First class":["b-first","First class"], "Trial":["b-trial","Trial"], "Milestone":["b-mile","Milestone"], "Birthday":["b-bday","Birthday"], "Walk-in":["b-walk","Walk-in"]};
 var OUTCOMES = {
-  "First class": ["Joined","Thinking","Not interested","No-show"],
+  "First class": ["Joined","Booked next class","Thinking","Not interested","No-show"],
   "Trial": ["Joined","Thinking","Not interested","No-show"],
   "Walk-in": ["Joined","Thinking","Not interested"],
   "Milestone": ["Celebrated","No-show"],
