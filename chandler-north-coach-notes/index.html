@@ -32,10 +32,12 @@
   .row{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit}
   .badge{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:6px 4px;white-space:nowrap;width:94px;flex:none;text-align:center}
   /* Content-type colors: internal coach tool only, matching the SALES OPS post (green first class, blue trial, gold milestone). Not for member-facing pieces. */
-  .b-first{background:#12784a;color:#fff}
+  .b-first{background:none;color:#12784a;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px}
+  .b-first::before{content:"\2605";font-size:30px;line-height:1;letter-spacing:0}
   .b-trial{background:#1f5fbf;color:#fff}
   .b-mile{background:#f2b705;color:#000}
-  .b-bday{background:#D6001C;color:#fff}
+  .b-bday{background:#7e61cf;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 4px}
+  .b-bday::before{content:"";width:15px;height:26px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 40'%3E%3Cellipse cx='12' cy='11' rx='9.5' ry='11' fill='white'/%3E%3Cpath d='M9.5 23.5h5L12 21z' fill='white'/%3E%3Cpath d='M12 24c-2.5 3 2.5 6 0 9s2 5 0 7' stroke='white' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
   .b-walk{background:#fff;color:var(--grey);box-shadow:inset 0 0 0 1px var(--grey)}
   .name{font-weight:900;font-size:19px;text-transform:uppercase;letter-spacing:.01em;line-height:1}
   .meta{font-size:13px;color:var(--grey);margin-top:4px}
@@ -2491,7 +2493,7 @@ function qrSvg(url){
 // ---------- Helpers ----------
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 function el(tag, cls, text){ var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
-var BADGE = {"First class":["b-first","First class"], "Trial":["b-trial","Trial"], "Milestone":["b-mile","Milestone"], "Birthday":["b-bday","Birthday"], "Walk-in":["b-walk","Walk-in"]};
+var BADGE = {"First class":["b-first","First class"], "Trial":["b-trial","In trial"], "Milestone":["b-mile","Milestone"], "Birthday":["b-bday","Birthday"], "Walk-in":["b-walk","Walk-in"]};
 var OUTCOMES = {
   "First class": ["Joined","Booked next class","Thinking","Not interested","No-show"],
   "Trial": ["Joined","Thinking","Not interested","No-show"],
