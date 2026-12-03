@@ -50,6 +50,8 @@
   textarea{width:100%;min-height:104px;font-size:16px;line-height:1.35;padding:12px;border:1px solid var(--line);resize:vertical;color:var(--black)}
   textarea:focus,select:focus,input:focus{outline:2px solid var(--navy);outline-offset:-2px}
   .hint{font-size:13px;color:var(--grey);margin:6px 1px 0}
+  .dothis{border-left:4px solid var(--navy);background:#f4f2fa;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4}
+  .dothis b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:4px}
   .voice{margin:14px 0 6px}
   .voice .rec-btn{display:block;width:100%;padding:18px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
   .voice .rec-btn.on{background:var(--red);animation:pulse 1.2s infinite}
@@ -2488,6 +2490,18 @@ var OUTCOMES = {
   "Milestone": ["Celebrated","No-show"],
   "Birthday": ["Celebrated","No-show"]
 };
+// Coaching guidance per card type. The $30 trial is 3 classes, so trial class #3 is the last one.
+var TRIAL_CLASSES = 3;
+function doThis(p){
+  if (p.k === "First class") return "Learn their name and goal, introduce them to one member, and book their next class before they leave.";
+  if (p.k === "Trial") return p.v >= TRIAL_CLASSES
+    ? "Last trial class. Ask how it went against their goal, then make the membership offer before they leave."
+    : "Ask how it's going against their goal, and book their next trial class before they leave.";
+  if (p.k === "Milestone") return "Shout them out in the class intro, get the room to celebrate, and grab a photo.";
+  if (p.k === "Birthday") return "Wish them happy birthday in the class intro, get the room to celebrate, and grab a photo.";
+  if (p.k === "Walk-in") return "Get their name and goal, and book their next class before they leave.";
+  return "";
+}
 function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[1])+"/"+Number(p[2])) : d; }
 
 // ---------- "I'm" picker ----------
@@ -2535,10 +2549,11 @@ function render(){
   if (!roster.length) { list.appendChild(el("div","empty","No first-timers, trials or milestones on the list. Use “Someone not on the list” for walk-ins.")); return; }
   var missing = roster.filter(needsQ).length;
   if (missing) var qs = el("div","qsum"); qs.appendChild(el("span","dot")); var qt = el("div"); qt.appendChild(el("strong", null, missing + (missing === 1 ? " person needs" : " people need") + " the questionnaire")); qt.appendChild(document.createElement("br")); qt.appendChild(document.createTextNode("Show them the QR before class.")); qs.appendChild(qt); list.appendChild(qs);
-  var times = []; roster.forEach(function(p){ var k = p.t + " · Coach " + (p.c || "TBD"); if (times.indexOf(k) < 0) times.push(k); });
+  function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : (p.t + " · Coach " + (p.c || "TBD")); }
+  var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
   times.forEach(function(group){
     list.appendChild(el("h2", null, group));
-    roster.filter(function(p){ return (p.t + " · Coach " + (p.c || "TBD")) === group; }).forEach(function(p){ list.appendChild(card(p)); });
+    roster.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(card(p)); });
   });
 }
 function card(p){
@@ -2571,6 +2586,8 @@ function card(p){
     qbtn.addEventListener("click", function(){ var on = qr.classList.toggle("on"); qbtn.textContent = on ? "Hide QR" : "Show questionnaire QR"; });
     panel.appendChild(qb);
   }
+  var todo = doThis(p);
+  if (todo) { var dt = el("div","dothis"); dt.appendChild(el("b", null, "Do this")); dt.appendChild(document.createTextNode(todo)); panel.appendChild(dt); }
   var nameInput = null;
   if (p.k === "Walk-in") {
     var rm = el("button","rmwalk","Remove this walk-in");
@@ -2622,11 +2639,11 @@ function card(p){
   } else {
     if (CAN_RECORD) {
       voiceBox = addVoiceRecorder(panel, function(b, n){ voice = b; voiceName = n; });
-      ta = el("textarea"); ta.placeholder = "Or type it: how did it go? What did you learn? What's the next step?"; panel.appendChild(ta);
-      panel.appendChild(el("div","hint","Talk naturally, up to 3 minutes. We type it out for the to-do. Typing is fine too."));
+      ta = el("textarea"); ta.placeholder = "Or type it: their goal, what they liked, any hesitation, next class booked?"; panel.appendChild(ta);
+      panel.appendChild(el("div","hint","Talk naturally, up to 3 minutes: their goal, what they liked, any hesitation, and whether they booked their next class. We type it out for the to-do."));
     } else {
       mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
-      ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
+      ta = el("textarea"); ta.placeholder = "Their goal, what they liked, any hesitation, next class booked?"; panel.appendChild(ta);
       panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Tap the button (or the box), then the mic on your keyboard, bottom right. Talk naturally and edit before sending."));
     }
     if (isFirst) addPhotoPicker("qbtn", "Add a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
