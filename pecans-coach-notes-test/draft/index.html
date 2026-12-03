@@ -2562,7 +2562,7 @@ function card(p){
           pick.firstChild.nodeValue = "Change photo or video";
         } else {
           var big = el("div","bigvid");
-          big.appendChild(el("div", null, "That video is " + Math.round(f.size / 1e6) + " MB, too big to send here (limit " + Math.round(VIDEO_MAX / 1e6) + " MB, about 5 seconds). Upload it to the studio content folder instead:"));
+          big.appendChild(el("div", null, "That video is " + Math.round(f.size / 1e6) + " MB, too big to send here (limit " + Math.round(VIDEO_MAX / 1e6) + " MB, so keep clips short). Upload it to the studio content folder instead:"));
           var up = el("a","qbtn qopen","Upload the video"); up.href = CONTENT_UPLOAD_URL; up.target = "_blank"; up.rel = "noopener"; big.appendChild(up);
           prev.appendChild(big);
           pick.firstChild.nodeValue = "Pick a different photo or video";
