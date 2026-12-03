@@ -36,7 +36,10 @@
   .b-first::before{content:"\2605";font-size:30px;line-height:1;letter-spacing:0}
   .b-trial{background:#1f5fbf;color:#fff}
   .b-mile{background:#f2b705;color:#000}
-  .aggtag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:10px;background:#efe9fb;color:#5b3fb0;font-size:12px;font-weight:700;letter-spacing:.02em}
+  /* Aggregator first visits (Heath, Dec 3 2026): ClassPass = green bar, Wellhub/other = light green bar. */
+  .b-cp,.b-agg{white-space:pre-line;line-height:1.35;padding:6px 4px}
+  .b-cp{background:#12784a;color:#fff}
+  .b-agg{background:#b9e6c9;color:#0c4a2d}
   .b-bday{background:#7e61cf;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 4px}
   .b-bday::before{content:"";width:15px;height:26px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 40'%3E%3Cellipse cx='12' cy='11' rx='9.5' ry='11' fill='white'/%3E%3Cpath d='M9.5 23.5h5L12 21z' fill='white'/%3E%3Cpath d='M12 24c-2.5 3 2.5 6 0 9s2 5 0 7' stroke='white' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
   .b-walk{background:#fff;color:var(--grey);box-shadow:inset 0 0 0 1px var(--grey)}
@@ -2436,12 +2439,14 @@ var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/TQcRcCUglkOnSpt3/"
 
 // ---------- Roster ----------
 // The 7pm Sales Ops post links here with the roster in the #hash (never sent to any server; stays in the private Basecamp chat link).
-// Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Milestone",v:classNo,q:1|0}]>
+// Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Milestone",v:classNo,q:1|0,
+//   f:first,l:last,e:email (questionnaire prefill), a:"ClassPass"|"Wellhub"|"Aggregator"}]>
 // q = 1 questionnaire on file, 0 = not yet (page shows the questionnaire QR). Missing q = unknown, no flag.
 var DEMO = [
-  {i:"DEMO-1", n:"DEMO Jane D.", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:1},
-  {i:"DEMO-4", n:"DEMO Noq S.", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0},
-  {i:"DEMO-2", n:"DEMO Phil E.", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Trial", v:3, q:1},
+  {i:"DEMO-1", n:"DEMO Jane D.", f:"DEMO Jane", l:"Doe", e:"demo.jane@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:1},
+  {i:"DEMO-4", n:"DEMO Noq S.", f:"DEMO Noq", l:"Smith", e:"demo.noq@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0},
+  {i:"DEMO-6", n:"DEMO Cody P.", f:"DEMO Cody", l:"Pass", a:"ClassPass", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0},
+  {i:"DEMO-2", n:"DEMO Phil E.", f:"DEMO Phil", l:"Evans", e:"demo.phil@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Trial", v:3, q:1},
   {i:"DEMO-3", n:"DEMO Sam K.", d:"2026-12-03", t:"9:30am", c:"Angel Wade", k:"Milestone", v:100, q:1},
   {i:"DEMO-5", n:"DEMO Ava R.", d:"2026-12-03", t:"9:30am", c:"Angel Wade", k:"Birthday", v:0, q:1}
 ];
@@ -2495,7 +2500,8 @@ function uploadToDrive(file, name, kind, onPct){
     });
   });
 }
-function needsQ(p){ return p.q === 0 && (p.k === "First class" || p.k === "Trial"); }
+// Questionnaire only for regular first classes, the green stars (Heath, Dec 3 2026): not trials, not ClassPass/Wellhub/other app guests.
+function needsQ(p){ return p.q === 0 && p.k === "First class" && !p.a; }
 // Questionnaire link pre-filled with what the booking already knows (Heath, Dec 3 2026): name, email, first-class date,
 // booking ID. Studio is set by the studio's check-in page. Phone stays for the guest to type.
 function questionnaireUrl(p){
@@ -2567,8 +2573,8 @@ function rebookSlots(){
 var TRIAL_CLASSES = 3;
 function doThis(p){
   // Aggregator first-timers (Heath, Dec 3 2026): the app keeps their contact details. Only ClassPass guests get the trial offer.
-  if (p.k === "First class" && p.a === "ClassPass") return "Get their phone number and profile pic (ClassPass doesn't share them) and their waiver. The questionnaire QR takes their phone number. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
-  if (p.k === "First class" && p.a) return "Get their phone number and profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. The questionnaire QR takes their phone number. Learn their goal and have them pick their next class before they leave.";
+  if (p.k === "First class" && p.a === "ClassPass") return "Get their phone number and profile pic (ClassPass doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
+  if (p.k === "First class" && p.a) return "Get their phone number and profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal and have them pick their next class before they leave.";
   if (p.k === "First class") return "Get their pic and waiver, learn their goal, introduce them to one member, and make the day-1 offer. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
   if (p.k === "Trial") return p.v >= TRIAL_CLASSES
     ? "Last trial class. Ask how it went against their goal, then make the membership offer. If it's not a yes, have them pick their next class."
@@ -2623,8 +2629,7 @@ var list = document.getElementById("list");
 function render(){
   list.innerHTML = "";
   if (!roster.length) { list.appendChild(el("div","empty","No first-timers, trials or milestones on the list. Use “Someone not on the list” for walk-ins.")); return; }
-  var missing = roster.filter(needsQ).length;
-  if (missing) var qs = el("div","qsum"); qs.appendChild(el("span","dot")); var qt = el("div"); qt.appendChild(el("strong", null, missing + (missing === 1 ? " person needs" : " people need") + " the questionnaire")); qt.appendChild(document.createElement("br")); qt.appendChild(document.createTextNode("Show them the QR before class.")); qs.appendChild(qt); list.appendChild(qs);
+  // No summary banner (Heath, Dec 3 2026): each card already flags "No questionnaire yet".
   function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : (p.t + " · Coach " + (p.c || "TBD")); }
   var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
   times.forEach(function(group){
@@ -2636,10 +2641,10 @@ function card(p){
   var c = el("div","card");
   var head = el("button","row");
   var b = BADGE[p.k] || BADGE["Walk-in"];
+  if (p.k === "First class" && p.a) b = p.a === "ClassPass" ? ["b-cp","ClassPass\nFirst Visit"] : ["b-agg",(p.a === "Aggregator" ? "Other" : p.a) + "\nFirst Visit"];
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Walk-in" ? "Not booked" : "First visit"));
-  if (p.a) g.appendChild(el("div","aggtag","via " + (p.a === "Aggregator" ? "app" : p.a)));
   if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
