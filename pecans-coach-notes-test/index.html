@@ -35,6 +35,7 @@
   .b-first{background:#12784a;color:#fff}
   .b-trial{background:#1f5fbf;color:#fff}
   .b-mile{background:#f2b705;color:#000}
+  .b-bday{background:#D6001C;color:#fff}
   .b-walk{background:#fff;color:var(--grey);box-shadow:inset 0 0 0 1px var(--grey)}
   .name{font-weight:900;font-size:19px;text-transform:uppercase;letter-spacing:.01em;line-height:1}
   .meta{font-size:13px;color:var(--grey);margin-top:4px}
@@ -2411,7 +2412,8 @@ var DEMO = [
   {i:"DEMO-1", n:"DEMO Jane D.", d:"2026-12-03", t:"5:00am", c:"Christian Garcia", k:"First class", v:1, q:1},
   {i:"DEMO-4", n:"DEMO Noq S.", d:"2026-12-03", t:"5:00am", c:"Christian Garcia", k:"First class", v:1, q:0},
   {i:"DEMO-2", n:"DEMO Phil E.", d:"2026-12-03", t:"5:00am", c:"Christian Garcia", k:"Trial", v:3, q:1},
-  {i:"DEMO-3", n:"DEMO Sam K.", d:"2026-12-03", t:"9:30am", c:"Cora Chrzanowski", k:"Milestone", v:100, q:1}
+  {i:"DEMO-3", n:"DEMO Sam K.", d:"2026-12-03", t:"9:30am", c:"Cora Chrzanowski", k:"Milestone", v:100, q:1},
+  {i:"DEMO-5", n:"DEMO Ava R.", d:"2026-12-03", t:"9:30am", c:"Cora Chrzanowski", k:"Birthday", v:0, q:1}
 ];
 function readRoster(){
   var m = location.hash.match(/r=([A-Za-z0-9_\-]+)/);
@@ -2431,7 +2433,7 @@ var QUESTIONNAIRE_URL = "https://partners.pluultra.com/pecans-of-queen-creek-che
 // Long videos go to Pecans' Studio Content Upload Jotform (saves to Studio Camera Uploads in Drive, no size issue).
 var CONTENT_UPLOAD_URL = "https://form.jotform.com/263226926386062";
 var VIDEO_MAX = 9 * 1000 * 1000;
-function needsQ(p){ return p.q === 0 && p.k !== "Milestone" && p.k !== "Walk-in"; }
+function needsQ(p){ return p.q === 0 && (p.k === "First class" || p.k === "Trial"); }
 function qrSvg(url){
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
   catch (e) { return ""; }
@@ -2440,12 +2442,13 @@ function qrSvg(url){
 // ---------- Helpers ----------
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 function el(tag, cls, text){ var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
-var BADGE = {"First class":["b-first","First class"], "Trial":["b-trial","Trial"], "Milestone":["b-mile","Milestone"], "Walk-in":["b-walk","Walk-in"]};
+var BADGE = {"First class":["b-first","First class"], "Trial":["b-trial","Trial"], "Milestone":["b-mile","Milestone"], "Birthday":["b-bday","Birthday"], "Walk-in":["b-walk","Walk-in"]};
 var OUTCOMES = {
   "First class": ["Joined","Thinking","Not interested","No-show"],
   "Trial": ["Joined","Thinking","Not interested","No-show"],
   "Walk-in": ["Joined","Thinking","Not interested"],
-  "Milestone": ["Celebrated","No-show"]
+  "Milestone": ["Celebrated","No-show"],
+  "Birthday": ["Celebrated","No-show"]
 };
 function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[1])+"/"+Number(p[2])) : d; }
 
@@ -2504,7 +2507,7 @@ function card(p){
   var b = BADGE[p.k] || BADGE["Walk-in"];
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
-  g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Walk-in" ? "Not booked" : "First visit"));
+  g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Walk-in" ? "Not booked" : "First visit"));
   if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
@@ -2539,7 +2542,7 @@ function card(p){
     nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #dcd9e6;margin-top:14px";
     panel.appendChild(nameInput);
   }
-  var isMile = p.k === "Milestone", isFirst = p.k === "First class";
+  var isMile = p.k === "Milestone" || p.k === "Birthday", isFirst = p.k === "First class";
   var mic = null, ta = null, photo = null, photoName = "";
   function addPhotoPicker(btnClass, label, hintText, nameTag){
     var pick = el("label", btnClass + " photo-btn", label);
@@ -2575,7 +2578,7 @@ function card(p){
     });
   }
   if (isMile) {
-    addPhotoPicker("mic", "Add a photo or video", "Snap a photo or a short clip at the celebration, or pick one from your camera roll. Optional.", "class-" + p.v);
+    addPhotoPicker("mic", "Add a photo or video", "Snap a photo or a short clip at the celebration, or pick one from your camera roll. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else {
     mic = el("button","mic","Tap to talk"); panel.appendChild(mic);
     ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
