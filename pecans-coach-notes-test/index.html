@@ -17,7 +17,8 @@
   .hrow{display:flex;justify-content:space-between;align-items:center}
   .hrow img{width:58px;height:auto;display:block}
   .lab{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
-  header h1{margin:14px 0 0;font-weight:900;font-size:32px;line-height:.95;text-transform:uppercase;letter-spacing:.01em}
+  .dayline{margin-top:16px;font-size:13px;letter-spacing:.2em;color:#fff}
+  header h1{margin:8px 0 0;font-weight:900;font-size:32px;line-height:.95;text-transform:uppercase;letter-spacing:.01em}
   header p{margin:8px 0 0;font-size:14px;color:#e9e7f3}
   .test{background:var(--black);color:#fff;font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:9px 18px;line-height:1.4}
   main{padding:16px 14px 32px;max-width:560px;margin:0 auto}
@@ -57,6 +58,7 @@
   .sent{color:var(--navy);font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:12px 1px 2px}
   .err{color:var(--black);font-weight:700;font-size:14px;padding:12px 1px 2px}
   pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;overflow:auto}
+  .rmwalk{display:block;margin:14px 0 0 auto;padding:8px 0;border:0;background:none;color:var(--grey);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:underline}
   .walkin{width:100%;padding:15px;border:1px solid var(--navy);background:transparent;font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-top:14px}
   .photo-btn{display:block;text-align:center;cursor:pointer;margin-top:14px}
   .photo-prev img{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:4px}
@@ -79,6 +81,7 @@
 <body>
 <header>
   <div class="hrow"><img src="/ig-shared/f45-logo-white.png" alt="F45 Training"><span class="lab">Pecans of Queen Creek</span></div>
+  <div class="lab dayline" id="dayline"></div>
   <h1>Let's take care of our people.</h1>
   <p id="sub">Coach Notes · questionnaire before class, notes after.</p>
 </header>
@@ -2451,7 +2454,12 @@ coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
 var saved = store("pecansCoachNotesBy"); if (saved) bySel.value = saved;
 bySel.addEventListener("change", function(){ store("pecansCoachNotesBy", bySel.value); });
 
-if (!R.demo && roster[0]) document.getElementById("sub").textContent = "Coach Notes · " + pretty(roster[0].d) + " classes · questionnaire before class, notes after.";
+// Day and date at the top: the roster's class date, or today if the list is empty.
+(function(){
+  var iso = roster[0] && roster[0].d;
+  var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
+  document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+})();
 if (R.demo) document.getElementById("testbar").textContent = "Test version · demo people · notes go to Heath's test sheet only";
 
 // ---------- Speech ----------
@@ -2517,6 +2525,12 @@ function card(p){
   }
   var nameInput = null;
   if (p.k === "Walk-in") {
+    var rm = el("button","rmwalk","Remove this walk-in");
+    rm.addEventListener("click", function(){
+      if (!rm.dataset.armed) { rm.dataset.armed = "1"; rm.textContent = "Tap again to remove"; setTimeout(function(){ if (rm.isConnected) { delete rm.dataset.armed; rm.textContent = "Remove this walk-in"; } }, 4000); return; }
+      var ix = roster.indexOf(p); if (ix >= 0) roster.splice(ix, 1); render();
+    });
+    panel.appendChild(rm);
     nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #dcd9e6;margin-top:14px";
     panel.appendChild(nameInput);
   }
