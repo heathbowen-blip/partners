@@ -50,6 +50,12 @@
   textarea{width:100%;min-height:104px;font-size:16px;line-height:1.35;padding:12px;border:1px solid var(--line);resize:vertical;color:var(--black)}
   textarea:focus,select:focus,input:focus{outline:2px solid var(--navy);outline-offset:-2px}
   .hint{font-size:13px;color:var(--grey);margin:6px 1px 0}
+  .voice{margin:14px 0 6px}
+  .voice .rec-btn{display:block;width:100%;padding:18px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+  .voice .rec-btn.on{background:var(--red);animation:pulse 1.2s infinite}
+  .voice audio{width:100%;margin-top:10px}
+  .voice .vrow{display:flex;gap:8px;margin-top:8px}
+  .voice .vrow button{flex:1;padding:12px;border:1px solid #dcd9e6;background:#fff;font-weight:700;font-size:14px}
   .outcomes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
   .outcomes button{padding:15px 8px;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:#fff;color:var(--navy)}
   .outcomes button.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -2545,7 +2551,7 @@ function card(p){
     panel.appendChild(nameInput);
   }
   var isMile = p.k === "Milestone" || p.k === "Birthday", isFirst = p.k === "First class";
-  var mic = null, ta = null, photo = null, photoName = "";
+  var mic = null, ta = null, photo = null, photoName = "", voice = null, voiceName = "", voiceBox = null;
   function addPhotoPicker(btnClass, label, hintText, nameTag){
     var pick = el("label", btnClass + " photo-btn", label);
     var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*,video/*"; fin.style.display = "none";
@@ -2582,9 +2588,15 @@ function card(p){
   if (isMile) {
     addPhotoPicker("mic", "Add a photo or video", "Snap a photo or a short clip at the celebration, or pick one from your camera roll. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else {
-    mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
-    ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
-    panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Tap the button (or the box), then the mic on your keyboard, bottom right. Talk naturally and edit before sending."));
+    if (CAN_RECORD) {
+      voiceBox = addVoiceRecorder(panel, function(b, n){ voice = b; voiceName = n; });
+      ta = el("textarea"); ta.placeholder = "Or type it: how did it go? What did you learn? What's the next step?"; panel.appendChild(ta);
+      panel.appendChild(el("div","hint","Talk naturally, up to 3 minutes. We type it out for the to-do. Typing is fine too."));
+    } else {
+      mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
+      ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
+      panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Tap the button (or the box), then the mic on your keyboard, bottom right. Talk naturally and edit before sending."));
+    }
     if (isFirst) addPhotoPicker("qbtn", "Add a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
@@ -2604,7 +2616,9 @@ function card(p){
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Pick your name at the top first."); bySel.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+    if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
+    if (voice && photo && (voice.size + photo.size) > VIDEO_MAX) { alertBox(result, "The voice note plus that video is too big to send together. Pick a photo or a shorter clip."); return; }
     send.disabled = true; send.textContent = "Sending…";
     if (!ENDPOINT) {
       result.innerHTML = ""; result.appendChild(el("div","sent","Demo mode: nothing sent. This is what would go to the sheet:"));
@@ -2612,12 +2626,13 @@ function card(p){
       send.textContent = "Send"; send.disabled = false; return;
     }
     var body;
-    if (photo) { body = new FormData(); Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); }); body.append("photoFile", photo, photoName); }
+    if (photo || voice) { body = new FormData(); Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); });
+      if (photo) body.append("photoFile", photo, photoName); if (voice) body.append("voiceFile", voice, voiceName); }
     else body = new URLSearchParams(payload);
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, by: payload.by, photo: payload.photo, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
@@ -2625,6 +2640,44 @@ function card(p){
   });
   c.appendChild(panel);
   return c;
+}
+// Voice notes: record a real audio clip (iPhone Chrome/Safari give audio/mp4, others webm). Max 3 minutes.
+var CAN_RECORD = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function addVoiceRecorder(panel, onDone){
+  var box = el("div","voice"); panel.appendChild(box);
+  var btn = el("button","rec-btn","Record voice note"); box.appendChild(btn);
+  var out = el("div"); box.appendChild(out);
+  var rec = null, chunks = [], t0 = 0, tick = null, stream = null, MAX = 180;
+  function fmt(s){ return Math.floor(s/60) + ":" + ("0" + (s%60)).slice(-2); }
+  function stop(){ if (rec && rec.state === "recording") rec.stop(); }
+  btn.addEventListener("click", function(){
+    if (rec && rec.state === "recording") { stop(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
+      stream = s; chunks = [];
+      var type = ["audio/mp4","audio/webm;codecs=opus","audio/webm"].filter(function(t){ return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || "";
+      rec = type ? new MediaRecorder(s, { mimeType: type, audioBitsPerSecond: 64000 }) : new MediaRecorder(s);
+      rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function(){
+        clearInterval(tick); stream.getTracks().forEach(function(t){ t.stop(); });
+        btn.classList.remove("on"); btn.textContent = "Record again";
+        var mt = (rec.mimeType || type || "audio/mp4").split(";")[0];
+        var blob = new Blob(chunks, { type: mt }); var ext = /webm/.test(mt) ? "webm" : "m4a";
+        out.innerHTML = "";
+        if (!blob.size) { out.appendChild(el("div","err","Nothing was recorded. Try again.")); onDone(null, ""); return; }
+        var a = document.createElement("audio"); a.controls = true; a.src = URL.createObjectURL(blob); out.appendChild(a);
+        var row = el("div","vrow"); var del = el("button", null, "Delete recording"); row.appendChild(del); out.appendChild(row);
+        del.addEventListener("click", function(){ out.innerHTML = ""; btn.textContent = "Record voice note"; onDone(null, ""); });
+        onDone(blob, "voice-note-" + Date.now() + "." + ext);
+      };
+      rec.start(1000); t0 = Date.now(); out.innerHTML = ""; onDone(null, "");
+      btn.classList.add("on"); btn.textContent = "Recording 0:00 · tap to stop";
+      tick = setInterval(function(){ var s = Math.round((Date.now() - t0) / 1000);
+        btn.textContent = "Recording " + fmt(s) + " · tap to stop"; if (s >= MAX) stop(); }, 500);
+    }).catch(function(){
+      out.innerHTML = ""; out.appendChild(el("div","err","The mic is blocked. Allow microphone access for this page in your browser settings, or type the note below."));
+    });
+  });
+  return { recording: function(){ return !!(rec && rec.state === "recording"); } };
 }
 function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","err", msg); where.appendChild(d); }
 // Phone photos are 3-8 MB; shrink to 1600px JPEG before sending so uploads are quick on studio wifi.
