@@ -2576,8 +2576,8 @@ function rebookSlots(){
 var TRIAL_CLASSES = 3;
 function doThis(p){
   // Aggregator first-timers (Heath, Dec 3 2026): the app keeps their contact details. Only ClassPass guests get the trial offer.
-  if (p.k === "First class" && p.a === "ClassPass") return "Get their phone number (type it in above), profile pic (ClassPass doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
-  if (p.k === "First class" && p.a) return "Get their phone number (type it in above), profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal and have them pick their next class before they leave.";
+  if (p.k === "First class" && p.a === "ClassPass") return "Get their phone number (type it in above), profile pic (ClassPass doesn't share them) and their waiver. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
+  if (p.k === "First class" && p.a) return "Get their phone number (type it in above), profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. Learn their goal and have them pick their next class before they leave.";
   if (p.k === "First class") return "Get their pic and waiver, learn their goal, introduce them to one member, and make the day-1 offer. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
   if (p.k === "Trial") return p.v >= TRIAL_CLASSES
     ? "Last trial class. Ask how it went against their goal, then make the membership offer. If it's not a yes, have them pick their next class."
