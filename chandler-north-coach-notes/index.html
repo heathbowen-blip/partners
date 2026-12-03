@@ -2593,15 +2593,14 @@ function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[
 // Default (Heath, Dec 3 2026): the coach on the floor right now, so the page opens on the right name.
 //   1. A class that started in the last COACH_AFTER_MIN minutes (notes after class), else one starting in the next
 //      COACH_BEFORE_MIN minutes (questionnaire before class). Tonight's roster coach wins over the weekly schedule, so subs show.
-//   2. Otherwise the name last picked on this device.
-//   3. Otherwise the first name alphabetically.
+//   2. Otherwise "Choose one", so nobody sends a note under someone else's name (Heath, Dec 3 2026). List is A-Z.
 var COACH_AFTER_MIN = 90, COACH_BEFORE_MIN = 60;
 var bySel = document.getElementById("by");
 var coaches = [];
 roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
 ["Michael Mckinzie","Angel Wade","Lindsey Sasser","Avery Paul","Cameron Poupard","Bailey Waters","Kyle Naope","Erin"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
 coaches.sort(function(a, b){ return a.localeCompare(b); });
-bySel.appendChild(new Option("Pick the coach", ""));
+bySel.appendChild(new Option("Choose one", ""));
 coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
 function coachOnNow(){
   var n = new Date(Date.now() + STUDIO_UTC_OFFSET * 3600e3);
@@ -2622,11 +2621,10 @@ function coachOnNow(){
   return next ? next.c : "";
 }
 (function(){
-  var pick = coachOnNow() || store("chandlerNorthCoachNotesBy") || coaches[0] || "";
+  var pick = coachOnNow();
   if (pick && coaches.indexOf(pick) < 0) bySel.appendChild(new Option(pick, pick));
   bySel.value = pick;
 })();
-bySel.addEventListener("change", function(){ store("chandlerNorthCoachNotesBy", bySel.value); });
 
 // Day and date at the top: the roster's class date, or today if the list is empty.
 (function(){
@@ -2799,7 +2797,7 @@ function card(p){
   if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
   send.addEventListener("click", function(){
-    if (!bySel.value) { alertBox(result, "Pick the coach at the top first."); bySel.focus(); return; }
+    if (!bySel.value) { alertBox(result, "Choose the coach at the top first."); bySel.focus(); return; }
     var phone = phoneInput ? phoneInput.value.trim() : "";
     if (phone && phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
