@@ -62,6 +62,14 @@
   .outcomes button{padding:15px 8px;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:#fff;color:var(--navy)}
   .outcomes button.on{background:var(--navy);border-color:var(--navy);color:#fff}
   .outcomes button:last-child:nth-child(odd){grid-column:1/-1}
+  .vq{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin:16px 1px 0}
+  .vq + .outcomes{margin-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+  .chips button{padding:10px 12px;font-size:13px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:18px}
+  .chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .slot{width:100%;font-size:16px;padding:12px;border:1px solid var(--navy);background:#fff;color:var(--navy);margin-top:8px}
+  .noshow{background:none;border:0;color:var(--grey);text-decoration:underline;font-size:13px;padding:6px 1px;margin-top:2px}
+  .noshow.on{color:var(--navy);font-weight:700}
   .send{width:100%;padding:17px;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase;border:0;background:var(--navy);color:#fff}
   .send:disabled{background:#b9b4cc}
   .privacy{font-size:13px;color:var(--grey);margin-top:10px;line-height:1.35}
@@ -2491,16 +2499,53 @@ var OUTCOMES = {
   "Milestone": ["Celebrated","No-show"],
   "Birthday": ["Celebrated","No-show"]
 };
+// Chandler North weekly class times for the rebook picker (phase starting Dec 7 2026, read from Mindbody Dec 3).
+// Update each phase. 0 = Sunday. Coach = the usual coach for that slot.
+var SCHEDULE = {
+  0: [["8:00am","Bailey Waters"],["9:00am","Bailey Waters"]],
+  1: [["5:00am","Lindsey Sasser"],["6:00am","Lindsey Sasser"],["8:30am","Angel Wade"],["12:00pm","Angel Wade"],["5:00pm","Michael Mckinzie"],["6:00pm","Michael Mckinzie"]],
+  2: [["5:00am","Avery Paul"],["6:00am","Avery Paul"],["12:00pm","Bailey Waters"],["5:00pm","Michael Mckinzie"],["6:00pm","Michael Mckinzie"]],
+  3: [["5:00am","Lindsey Sasser"],["6:00am","Lindsey Sasser"],["8:30am","Angel Wade"],["12:00pm","Angel Wade"],["5:00pm","Michael Mckinzie"],["6:00pm","Michael Mckinzie"]],
+  4: [["5:00am","Cameron Poupard"],["6:00am","Cameron Poupard"],["12:00pm","Cameron Poupard"],["5:00pm","Avery Paul"]],
+  5: [["5:00am","Michael Mckinzie"],["6:00am","Michael Mckinzie"],["8:30am","Michael Mckinzie"],["12:00pm","Angel Wade"],["5:00pm","Cameron Poupard"]],
+  6: [["7:00am","Michael Mckinzie"],["8:30am","Michael Mckinzie"]]
+};
+var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
+var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
+var REBOOK_HOURS = 72;                       // Heath, Dec 3 2026: rebooks further out than 72 hours don't stick
+var STUDIO_UTC_OFFSET = -7;                  // Arizona, no daylight saving
+var HESITATIONS = ["Price","Schedule","Wants to try more","Checking with partner","Not sure it's for them","Other"];
+var WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function minOf(t){ var m = t.match(/^(\d{1,2}):(\d{2})(am|pm)$/); return m ? ((+m[1] % 12) + (m[3] === "pm" ? 12 : 0)) * 60 + +m[2] : 0; }
+// Classes from now through the next 72 hours, in studio time.
+function rebookSlots(){
+  var nowMs = Date.now() + STUDIO_UTC_OFFSET * 3600e3, n = new Date(nowMs), out = [];
+  for (var d = 0; d <= Math.ceil(REBOOK_HOURS / 24); d++) {
+    var day = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + d));
+    var mmdd = ("0" + (day.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + day.getUTCDate()).slice(-2);
+    if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) continue;
+    var list = SCHEDULE[day.getUTCDay()] || [];
+    if (SHORT_DAYS.indexOf(mmdd) >= 0) list = list.slice(0, 2);
+    list.forEach(function(x){
+      var at = day.getTime() + minOf(x[0]) * 60000;
+      if (at <= nowMs || at > nowMs + REBOOK_HOURS * 3600e3) return;
+      var iso = day.toISOString().slice(0, 10);
+      out.push({ value: iso + " " + x[0], day: WD[day.getUTCDay()] + " " + (day.getUTCMonth() + 1) + "/" + day.getUTCDate(),
+                 label: x[0] + " · " + x[1].split(" ")[0], coach: x[1] });
+    });
+  }
+  return out;
+}
 // Coaching guidance per card type. The $30 trial is 3 classes, so trial class #3 is the last one.
 var TRIAL_CLASSES = 3;
 function doThis(p){
-  if (p.k === "First class") return "Learn their name and goal, introduce them to one member, and book their next class before they leave.";
+  if (p.k === "First class") return "Learn their name and goal, introduce them to one member, and make the offer before they leave. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
   if (p.k === "Trial") return p.v >= TRIAL_CLASSES
-    ? "Last trial class. Ask how it went against their goal, then make the membership offer before they leave."
-    : "Ask how it's going against their goal, and book their next trial class before they leave.";
+    ? "Last trial class. Ask how it went against their goal, then make the membership offer. If it's not a yes, have them pick their next class."
+    : "Ask how it's going against their goal and make the offer. If it's not a yes, have them pick their next class before they leave.";
   if (p.k === "Milestone") return "Shout them out in the class intro, get the room to celebrate, and grab a photo.";
   if (p.k === "Birthday") return "Wish them happy birthday in the class intro, get the room to celebrate, and grab a photo.";
-  if (p.k === "Walk-in") return "Get their name and goal, and book their next class before they leave.";
+  if (p.k === "Walk-in") return "Get their name and goal, make the offer, and if it's not a yes, have them pick their next class before they leave.";
   return "";
 }
 function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[1])+"/"+Number(p[2])) : d; }
@@ -2601,7 +2646,7 @@ function card(p){
     panel.appendChild(nameInput);
   }
   var isMile = p.k === "Milestone" || p.k === "Birthday", isFirst = p.k === "First class";
-  var mic = null, ta = null, photo = null, photoName = "", photoLink = "", voice = null, voiceName = "", voiceBox = null;
+  var verdict = null, mic = null, ta = null, photo = null, photoName = "", photoLink = "", voice = null, voiceName = "", voiceBox = null;
   function addPhotoPicker(btnClass, label, hintText, nameTag){
     var pick = el("label", btnClass + " photo-btn", label);
     var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*,video/*"; fin.style.display = "none";
@@ -2638,19 +2683,21 @@ function card(p){
   if (isMile) {
     addPhotoPicker("mic", "Add a photo or video", "Snap a photo or a short clip at the celebration, or pick one from your camera roll. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else {
+    verdict = buildVerdict(panel, p, function(){ upd(); });
+    panel.appendChild(el("div","vq","Anything sales should know? (optional)"));
     if (CAN_RECORD) {
       voiceBox = addVoiceRecorder(panel, function(b, n){ voice = b; voiceName = n; });
-      ta = el("textarea"); ta.placeholder = "Or type it: their goal, what they liked, any hesitation, next class booked?"; panel.appendChild(ta);
-      panel.appendChild(el("div","hint","Talk naturally, up to 3 minutes: their goal, what they liked, any hesitation, and whether they booked their next class. We type it out for the to-do."));
+      ta = el("textarea"); ta.placeholder = "Or type it: what would help close them?"; panel.appendChild(ta);
+      panel.appendChild(el("div","hint","Talk naturally, up to 3 minutes. Their goal is already on their questionnaire, so just add what would help sales close them. We type it out for the to-do."));
     } else {
       mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
-      ta = el("textarea"); ta.placeholder = "Their goal, what they liked, any hesitation, next class booked?"; panel.appendChild(ta);
+      ta = el("textarea"); ta.placeholder = "What would help sales close them?"; panel.appendChild(ta);
       panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Tap the button (or the box), then the mic on your keyboard, bottom right. Talk naturally and edit before sending."));
     }
     if (isFirst) addPhotoPicker("qbtn", "Add a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
-  (OUTCOMES[p.k] || OUTCOMES["Walk-in"]).forEach(function(o){
+  (isMile ? OUTCOMES[p.k] : []).forEach(function(o){
     var ob = el("button", null, o);
     ob.addEventListener("click", function(){ chosen = o; [].forEach.call(outs.children, function(x){ x.classList.remove("on"); }); ob.classList.add("on"); upd(); });
     outs.appendChild(ob);
@@ -2659,14 +2706,14 @@ function card(p){
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
   if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
   var result = el("div"); panel.appendChild(result);
-  function upd(){ send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); }
+  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); }
   if (nameInput) nameInput.addEventListener("input", upd);
   if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Pick your name at the top first."); bySel.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
@@ -2691,7 +2738,7 @@ function card(p){
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
@@ -2737,6 +2784,62 @@ function addVoiceRecorder(panel, onDone){
     });
   });
   return { recording: function(){ return !!(rec && rec.state === "recording"); } };
+}
+// Prospect verdict (Heath, Dec 3 2026): closed today? If not: did they pick their next class (next 72 hours)? What's holding them back?
+// Outcome sent: Joined / Rebooked / Not rebooked / No-show.
+function buildVerdict(panel, p, onChange){
+  var st = { closed: "", rebooked: "", slot: "", coach: "", hes: "" };
+  function choice(parent, opts, key, cls){
+    var box = el("div", cls || "outcomes");
+    opts.forEach(function(o){
+      var b = el("button", null, o[1]);
+      b.addEventListener("click", function(){ st[key] = o[0]; [].forEach.call(box.children, function(x){ x.classList.remove("on"); }); b.classList.add("on"); if (key === "closed") noshow.classList.remove("on"); draw(); });
+      box.appendChild(b);
+    });
+    parent.appendChild(box); return box;
+  }
+  panel.appendChild(el("div","vq","Did you close them today?"));
+  var q1 = choice(panel, [["yes","Yes, joined"],["no","Not yet"]], "closed");
+  var noshow = el("button","noshow","They didn't show");
+  if (p.k !== "Walk-in") panel.appendChild(noshow);
+  noshow.addEventListener("click", function(){ st.closed = "noshow"; [].forEach.call(q1.children, function(x){ x.classList.remove("on"); }); noshow.classList.add("on"); draw(); });
+  var more = el("div"); panel.appendChild(more);
+  function draw(){
+    more.innerHTML = "";
+    if (st.closed !== "no") { onChange(); return; }
+    more.appendChild(el("div","vq","Did they pick their next class?"));
+    var q2 = choice(more, [["yes","Yes"],["no","No"]], "rebooked");
+    if (st.rebooked) [].forEach.call(q2.children, function(x, i){ if ((i === 0) === (st.rebooked === "yes")) x.classList.add("on"); });
+    if (st.rebooked === "yes") {
+      var sel = el("select","slot"); sel.appendChild(new Option("Pick the class they chose", ""));
+      var slots = rebookSlots(), groups = {};
+      slots.forEach(function(x){
+        if (!groups[x.day]) { groups[x.day] = document.createElement("optgroup"); groups[x.day].label = x.day; sel.appendChild(groups[x.day]); }
+        var o = new Option(x.day + " · " + x.label, x.value); o.dataset.coach = x.coach; groups[x.day].appendChild(o);
+      });
+      if (!slots.length) sel.appendChild(new Option("No classes in the next 72 hours", ""));
+      sel.value = st.slot;
+      sel.addEventListener("change", function(){ st.slot = sel.value; st.coach = sel.value ? sel.options[sel.selectedIndex].dataset.coach : ""; onChange(); });
+      more.appendChild(sel);
+      more.appendChild(el("div","hint","Sales gets a to-do to book them into this class in Mindbody."));
+    } else { st.slot = ""; st.coach = ""; }
+    more.appendChild(el("div","vq","What's holding them back?"));
+    var q3 = choice(more, HESITATIONS.map(function(h){ return [h, h]; }), "hes", "chips");
+    [].forEach.call(q3.children, function(x){ if (x.textContent === st.hes) x.classList.add("on"); });
+    onChange();
+  }
+  return {
+    outcome: function(){
+      if (st.closed === "yes") return "Joined";
+      if (st.closed === "noshow") return "No-show";
+      if (st.closed !== "no" || !st.rebooked || !st.hes) return "";
+      if (st.rebooked === "yes") return st.slot ? "Rebooked" : "";
+      return "Not rebooked";
+    },
+    slot: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.slot : ""; },
+    slotCoach: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.coach : ""; },
+    hes: function(){ return st.closed === "no" ? st.hes : ""; }
+  };
 }
 function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","err", msg); where.appendChild(d); }
 // Phone photos are 3-8 MB; shrink to 1600px JPEG before sending so uploads are quick on studio wifi.
