@@ -65,6 +65,8 @@
   .qbox{border:1px solid var(--line);padding:14px;margin-top:14px;background:#fff}
   .qbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
   .qbtn{width:100%;padding:15px;font-weight:900;font-size:15px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
+  .qopen{display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--navy);color:#fff}
+  .qbox .hint.how{margin-top:10px}
   .qr{display:none;text-align:center;margin-top:14px}
   .qr.on{display:block}
   .qr svg{width:240px;height:240px;background:#fff}
@@ -2501,10 +2503,14 @@ function card(p){
   if (needsQ(p)) {
     var qb = el("div","qbox");
     qb.appendChild(el("b", null, "Before class: questionnaire not on file"));
+    qb.appendChild(el("div","hint how","Show the QR so they fill it out on their phone, or open it here and hand them your phone (or fill it in together)."));
+    // Each person's link carries their booking ID into the form's hidden Booking ID field, so answers match this exact booking.
+    var qUrl = QUESTIONNAIRE_URL + (p.i && p.i.indexOf("WALKIN") !== 0 ? "?bookingId=" + encodeURIComponent(p.i) : "");
     var qbtn = el("button","qbtn","Show questionnaire QR"); qb.appendChild(qbtn);
+    var qopen = el("a","qbtn qopen","Open questionnaire here"); qopen.href = qUrl; qopen.target = "_blank"; qopen.rel = "noopener"; qb.appendChild(qopen);
     var qr = el("div","qr");
-    qr.innerHTML = qrSvg(QUESTIONNAIRE_URL);
-    qr.appendChild(el("div","hint","Ask first: if they already filled it out today, skip this. Otherwise they scan with their own phone camera and fill it out themselves."));
+    qr.innerHTML = qrSvg(qUrl);
+    qr.appendChild(el("div","hint","Ask first: if they already filled it out today, skip this. They scan with their own phone camera and fill it out."));
     qb.appendChild(qr);
     qbtn.addEventListener("click", function(){ var on = qr.classList.toggle("on"); qbtn.textContent = on ? "Hide QR" : "Show questionnaire QR"; });
     panel.appendChild(qb);
