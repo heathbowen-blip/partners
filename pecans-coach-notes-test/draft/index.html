@@ -2612,7 +2612,12 @@ function card(p){
     var body;
     if (photo) { body = new FormData(); Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); }); body.append("photoFile", photo, photoName); }
     else body = new URLSearchParams(payload);
-    fetch(ENDPOINT, { method: "POST", mode: "no-cors", body: body })
+    // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
+    payload.ua = (navigator.userAgent || "").slice(0, 160);
+    var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, by: payload.by, photo: payload.photo, note: payload.note.slice(0, 1200), ua: payload.ua });
+    if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
+    fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
       .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
   });
