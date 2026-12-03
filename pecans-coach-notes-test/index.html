@@ -61,6 +61,8 @@
   .rmwalk{display:block;margin:14px 0 0 auto;padding:8px 0;border:0;background:none;color:var(--grey);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:underline}
   .walkin{width:100%;padding:15px;border:1px solid var(--navy);background:transparent;font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-top:14px}
   .photo-btn{display:block;text-align:center;cursor:pointer;margin-top:14px}
+  .photo-prev video{display:block;width:100%;max-height:340px;background:#000;margin-top:4px}
+  .bigvid{border:1px solid var(--line);padding:12px;margin-top:8px;font-size:14px;line-height:1.35}
   .photo-prev img{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:4px}
   .empty{background:#fff;border:1px solid var(--line);padding:16px;color:var(--grey)}
   .qflag{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-top:6px}
@@ -2426,6 +2428,9 @@ var roster = R.list;
 
 // ---------- Questionnaire (before class) ----------
 var QUESTIONNAIRE_URL = "https://partners.pluultra.com/pecans-of-queen-creek-checkin/";
+// Long videos go to Pecans' Studio Content Upload Jotform (saves to Studio Camera Uploads in Drive, no size issue).
+var CONTENT_UPLOAD_URL = "https://form.jotform.com/263226926386062";
+var VIDEO_MAX = 9 * 1000 * 1000;
 function needsQ(p){ return p.q === 0 && p.k !== "Milestone" && p.k !== "Walk-in"; }
 function qrSvg(url){
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
@@ -2538,27 +2543,44 @@ function card(p){
   var mic = null, ta = null, photo = null, photoName = "";
   function addPhotoPicker(btnClass, label, hintText, nameTag){
     var pick = el("label", btnClass + " photo-btn", label);
-    var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*"; fin.style.display = "none";
+    var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*,video/*"; fin.style.display = "none";
     pick.appendChild(fin); panel.appendChild(pick);
     var prev = el("div","photo-prev"); panel.appendChild(prev);
     panel.appendChild(el("div","hint", hintText));
+    var base = (p.n || "member").replace(/[^A-Za-z0-9]+/g, "-") + "-" + nameTag;
     fin.addEventListener("change", function(){
       var f = fin.files && fin.files[0]; if (!f) return;
+      prev.innerHTML = ""; photo = null;
+      if (/^video\//.test(f.type)) {
+        // Zapier takes up to 10 MB per send. Short clips go with the note; longer ones go to the studio content upload form.
+        if (f.size <= VIDEO_MAX) {
+          photo = f; photoName = base + "." + ((f.name.split(".").pop() || "mp4").toLowerCase());
+          var v = document.createElement("video"); v.src = URL.createObjectURL(f); v.controls = true; v.playsInline = true; v.muted = true; prev.appendChild(v);
+          pick.firstChild.nodeValue = "Change photo or video";
+        } else {
+          var big = el("div","bigvid");
+          big.appendChild(el("div", null, "That video is " + Math.round(f.size / 1e6) + " MB, too big to send here (limit " + Math.round(VIDEO_MAX / 1e6) + " MB, about 5 seconds). Upload it to the studio content folder instead:"));
+          var up = el("a","qbtn qopen","Upload the video"); up.href = CONTENT_UPLOAD_URL; up.target = "_blank"; up.rel = "noopener"; big.appendChild(up);
+          prev.appendChild(big);
+          pick.firstChild.nodeValue = "Pick a different photo or video";
+        }
+        return;
+      }
       pick.firstChild.nodeValue = "Working…";
       shrinkPhoto(f, function(blob){
-        photo = blob; photoName = (p.n || "member").replace(/[^A-Za-z0-9]+/g, "-") + "-" + nameTag + ".jpg";
-        prev.innerHTML = ""; var im = document.createElement("img"); im.src = URL.createObjectURL(blob); prev.appendChild(im);
-        pick.firstChild.nodeValue = "Change photo";
+        photo = blob; photoName = base + ".jpg";
+        var im = document.createElement("img"); im.src = URL.createObjectURL(blob); prev.appendChild(im);
+        pick.firstChild.nodeValue = "Change photo or video";
       });
     });
   }
   if (isMile) {
-    addPhotoPicker("mic", "Add a photo", "Snap one at the celebration or pick from your camera roll. Optional.", "class-" + p.v);
+    addPhotoPicker("mic", "Add a photo or video", "Snap a photo or a short clip at the celebration, or pick one from your camera roll. Optional.", "class-" + p.v);
   } else {
     mic = el("button","mic","Tap to talk"); panel.appendChild(mic);
     ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
     panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Voice typing: tap the mic on your phone keyboard."));
-    if (isFirst) addPhotoPicker("qbtn", "Add a first class photo", "Optional: a quick photo of them after their first class.", "first-class");
+    if (isFirst) addPhotoPicker("qbtn", "Add a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
   (OUTCOMES[p.k] || OUTCOMES["Walk-in"]).forEach(function(o){
@@ -2577,7 +2599,7 @@ function card(p){
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Pick your name at the top first."); bySel.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? "attached" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "" };
     send.disabled = true; send.textContent = "Sending…";
     if (!ENDPOINT) {
       result.innerHTML = ""; result.appendChild(el("div","sent","Demo mode: nothing sent. This is what would go to the sheet:"));
