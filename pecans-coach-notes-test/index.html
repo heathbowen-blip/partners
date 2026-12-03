@@ -2471,10 +2471,12 @@ bySel.addEventListener("change", function(){ store("pecansCoachNotesBy", bySel.v
 if (R.demo) document.getElementById("testbar").textContent = "Test version · demo people · notes go to Heath's test sheet only";
 
 // ---------- Speech ----------
-var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// iPhone/iPad: browser speech-to-text is unreliable (Chrome on iOS doesn't support it), so use the keyboard's own mic instead.
+var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var SR = IOS ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
 var active = null;
 function startDictation(btn, ta){
-  if (!SR) { ta.focus(); btn.textContent = "Use your keyboard mic to talk"; return; }
+  if (!SR) { ta.focus(); btn.textContent = "Now tap the mic on your keyboard"; setTimeout(function(){ btn.textContent = SR ? "Tap to talk" : "Tap, then use keyboard mic"; }, 6000); return; }
   if (active) { active.stop(); return; }
   var rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
   var base = ta.value ? ta.value.replace(/\s*$/, " ") : "";
@@ -2580,9 +2582,9 @@ function card(p){
   if (isMile) {
     addPhotoPicker("mic", "Add a photo or video", "Snap a photo or a short clip at the celebration, or pick one from your camera roll. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else {
-    mic = el("button","mic","Tap to talk"); panel.appendChild(mic);
+    mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
     ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
-    panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Voice typing: tap the mic on your phone keyboard."));
+    panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Tap the button (or the box), then the mic on your keyboard, bottom right. Talk naturally and edit before sending."));
     if (isFirst) addPhotoPicker("qbtn", "Add a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
