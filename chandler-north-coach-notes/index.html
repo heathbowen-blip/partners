@@ -36,6 +36,7 @@
   .b-first::before{content:"\2605";font-size:30px;line-height:1;letter-spacing:0}
   .b-trial{background:#1f5fbf;color:#fff}
   .b-mile{background:#f2b705;color:#000}
+  .aggtag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:10px;background:#efe9fb;color:#5b3fb0;font-size:12px;font-weight:700;letter-spacing:.02em}
   .b-bday{background:#7e61cf;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 4px}
   .b-bday::before{content:"";width:15px;height:26px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 40'%3E%3Cellipse cx='12' cy='11' rx='9.5' ry='11' fill='white'/%3E%3Cpath d='M9.5 23.5h5L12 21z' fill='white'/%3E%3Cpath d='M12 24c-2.5 3 2.5 6 0 9s2 5 0 7' stroke='white' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
   .b-walk{background:#fff;color:var(--grey);box-shadow:inset 0 0 0 1px var(--grey)}
@@ -81,6 +82,15 @@
   .rmwalk{display:block;margin:14px 0 0 auto;padding:8px 0;border:0;background:none;color:var(--grey);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:underline}
   .walkin{width:100%;padding:15px;border:1px solid var(--navy);background:transparent;font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-top:14px}
   .photo-btn{display:block;text-align:center;cursor:pointer;margin-top:14px}
+  .pp{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);background:#fff;margin:0 0 14px}
+  .pp.done{border-color:#12784a}
+  .pp-pic{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none}
+  .pp-pic img{width:64px;height:64px;object-fit:cover;display:block}
+  .pp-right{flex:1;min-width:0}
+  .pp-btn{display:block;text-align:center;cursor:pointer;padding:12px 8px;background:var(--navy);color:#fff;font-weight:900;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .pp-roll{margin-top:6px}
+  .pp-status{font-size:12px;color:var(--grey);margin-top:6px}
+  .pp.done .pp-status{color:#12784a;font-weight:700}
   .roll-btn{display:block;text-align:center;cursor:pointer;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--navy);text-decoration:underline}
   .photo-prev video{display:block;width:100%;max-height:340px;background:#000;margin-top:4px}
   .bigvid{border:1px solid var(--line);padding:12px;margin-top:8px;font-size:14px;line-height:1.35}
@@ -2486,6 +2496,20 @@ function uploadToDrive(file, name, kind, onPct){
   });
 }
 function needsQ(p){ return p.q === 0 && (p.k === "First class" || p.k === "Trial"); }
+// Questionnaire link pre-filled with what the booking already knows (Heath, Dec 3 2026): name, email, first-class date,
+// booking ID. Studio is set by the studio's check-in page. Phone stays for the guest to type.
+function questionnaireUrl(p){
+  if (!p.i || p.i.indexOf("WALKIN") === 0) return QUESTIONNAIRE_URL;
+  var q = new URLSearchParams();
+  var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
+  if (first) q.set("textbox1", first);
+  if (p.l) q.set("textbox2", p.l);
+  if (p.e) q.set("email4", p.e);
+  var d = (p.d || "").split("-");
+  if (d.length === 3) { q.set("datetime6[month]", d[1]); q.set("datetime6[day]", d[2]); q.set("datetime6[year]", d[0]); }
+  q.set("bookingId", p.i);
+  return QUESTIONNAIRE_URL + "?" + q.toString();
+}
 function qrSvg(url){
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
   catch (e) { return ""; }
@@ -2542,6 +2566,9 @@ function rebookSlots(){
 // Coaching guidance per card type. The $30 trial is 3 classes, so trial class #3 is the last one.
 var TRIAL_CLASSES = 3;
 function doThis(p){
+  // Aggregator first-timers (Heath, Dec 3 2026): the app keeps their contact details. Only ClassPass guests get the trial offer.
+  if (p.k === "First class" && p.a === "ClassPass") return "Get their phone number and profile pic (ClassPass doesn't share them) and their waiver. The questionnaire QR takes their phone number. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
+  if (p.k === "First class" && p.a) return "Get their phone number and profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. The questionnaire QR takes their phone number. Learn their goal and have them pick their next class before they leave.";
   if (p.k === "First class") return "Get their pic and waiver, learn their goal, introduce them to one member, and make the day-1 offer. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
   if (p.k === "Trial") return p.v >= TRIAL_CLASSES
     ? "Last trial class. Ask how it went against their goal, then make the membership offer. If it's not a yes, have them pick their next class."
@@ -2612,6 +2639,7 @@ function card(p){
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Walk-in" ? "Not booked" : "First visit"));
+  if (p.a) g.appendChild(el("div","aggtag","via " + (p.a === "Aggregator" ? "app" : p.a)));
   if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
@@ -2620,12 +2648,13 @@ function card(p){
   c.appendChild(head);
 
   var panel = el("div","panel");
+  if (p.k === "First class") addProfilePhoto(panel, p);
   if (needsQ(p)) {
     var qb = el("div","qbox");
     qb.appendChild(el("b", null, "Before class: questionnaire not on file"));
     qb.appendChild(el("div","hint how","Show the QR so they fill it out on their phone, or open it here and hand them your phone (or fill it in together)."));
     // Each person's link carries their booking ID into the form's hidden Booking ID field, so answers match this exact booking.
-    var qUrl = QUESTIONNAIRE_URL + (p.i && p.i.indexOf("WALKIN") !== 0 ? "?bookingId=" + encodeURIComponent(p.i) : "");
+    var qUrl = questionnaireUrl(p);
     var qbtn = el("button","qbtn","Show questionnaire QR"); qb.appendChild(qbtn);
     var qopen = el("a","qbtn qopen","Open questionnaire here"); qopen.href = qUrl; qopen.target = "_blank"; qopen.rel = "noopener"; qb.appendChild(qopen);
     var qr = el("div","qr");
@@ -2722,7 +2751,7 @@ function card(p){
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Pick your name at the top first."); bySel.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", aggregator: p.a || "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
@@ -2747,7 +2776,7 @@ function card(p){
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, aggregator: payload.aggregator, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
@@ -2797,7 +2826,8 @@ function addVoiceRecorder(panel, onDone){
 // Prospect verdict (Heath, Dec 3 2026): closed today? If not: did they pick their next class (next 72 hours)? What's holding them back?
 // Outcome sent: Joined / Rebooked / Not rebooked / No-show.
 function buildVerdict(panel, p, onChange){
-  var st = { closed: "", rebooked: "", slot: "", coach: "", hes: "" };
+  var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "" };
+  var askTrial = p.k === "First class" && p.a === "ClassPass";
   function choice(parent, opts, key, cls){
     var box = el("div", cls || "outcomes");
     opts.forEach(function(o){
@@ -2807,8 +2837,12 @@ function buildVerdict(panel, p, onChange){
     });
     parent.appendChild(box); return box;
   }
+  if (askTrial) {
+    panel.appendChild(el("div","vq","Did you offer them our trial?"));
+    choice(panel, [["Yes","Yes"],["No","No"]], "trial");
+  }
   panel.appendChild(el("div","vq","Did you close them today?"));
-  var q1 = choice(panel, [["yes","Yes, joined"],["no","Not yet"]], "closed");
+  var q1 = choice(panel, [["yes", askTrial ? "Yes, signed up" : "Yes, joined"],["no","Not yet"]], "closed");
   var noshow = el("button","noshow","They didn't show");
   if (p.k !== "Walk-in") panel.appendChild(noshow);
   noshow.addEventListener("click", function(){ st.closed = "noshow"; [].forEach.call(q1.children, function(x){ x.classList.remove("on"); }); noshow.classList.add("on"); draw(); });
@@ -2816,6 +2850,7 @@ function buildVerdict(panel, p, onChange){
   function draw(){
     more.innerHTML = "";
     if (st.closed !== "no") { onChange(); return; }
+    // (trial answer is required below for ClassPass first-timers who showed up)
     more.appendChild(el("div","vq","Did they pick their next class?"));
     var q2 = choice(more, [["yes","Yes"],["no","No"]], "rebooked");
     if (st.rebooked) [].forEach.call(q2.children, function(x, i){ if ((i === 0) === (st.rebooked === "yes")) x.classList.add("on"); });
@@ -2839,16 +2874,61 @@ function buildVerdict(panel, p, onChange){
   }
   return {
     outcome: function(){
-      if (st.closed === "yes") return "Joined";
       if (st.closed === "noshow") return "No-show";
+      if (askTrial && !st.trial) return "";
+      if (st.closed === "yes") return "Joined";
       if (st.closed !== "no" || !st.rebooked || !st.hes) return "";
       if (st.rebooked === "yes") return st.slot ? "Rebooked" : "";
       return "Not rebooked";
     },
     slot: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.slot : ""; },
     slotCoach: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.coach : ""; },
-    hes: function(){ return st.closed === "no" ? st.hes : ""; }
+    hes: function(){ return st.closed === "no" ? st.hes : ""; },
+    trial: function(){ return askTrial && st.closed !== "noshow" ? st.trial : ""; }
   };
+}
+// First-timer profile photo (Heath, Dec 3 2026): saved straight to the studio's First Classes Drive folder as
+// "<Name>-profile-<bookingId>.jpg". A nightly task attaches it to the client's Mindbody profile.
+var SILHOUETTE = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#d9d6e3"/><circle cx="32" cy="25" r="11" fill="#fff"/><path d="M12 54c2-11 10-17 20-17s18 6 20 17a30 30 0 0 1-40 0z" fill="#fff"/></svg>';
+function squarePhoto(file, done){
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){
+    var w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h), out = Math.min(800, side);
+    var cv = document.createElement("canvas"); cv.width = out; cv.height = out;
+    cv.getContext("2d").drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+    URL.revokeObjectURL(url);
+    cv.toBlob(function(b){ done(b || file); }, "image/jpeg", 0.88);
+  };
+  img.onerror = function(){ done(file); };
+  img.src = url;
+}
+function addProfilePhoto(panel, p){
+  var box = el("div","pp");
+  var pic = el("div","pp-pic"); pic.innerHTML = SILHOUETTE; box.appendChild(pic);
+  var right = el("div","pp-right"); box.appendChild(right);
+  var take = el("label","pp-btn","📷 Take profile photo");
+  var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*"; fin.setAttribute("capture", "environment"); fin.style.display = "none";
+  take.appendChild(fin); right.appendChild(take);
+  var roll = el("label","roll-btn pp-roll","Or choose from camera roll");
+  var fin2 = document.createElement("input"); fin2.type = "file"; fin2.accept = "image/*"; fin2.style.display = "none";
+  roll.appendChild(fin2); right.appendChild(roll);
+  var status = el("div","pp-status", store("pp:" + p.i) ? "Profile photo saved ✓" : "For their Mindbody profile. Face the camera, shoulders up."); right.appendChild(status);
+  if (store("pp:" + p.i)) box.classList.add("done");
+  panel.appendChild(box);
+  function handle(input){
+    var f = input.files && input.files[0]; if (!f) return;
+    status.textContent = "Saving…"; box.classList.remove("done");
+    squarePhoto(f, function(blob){
+      pic.innerHTML = ""; var im = document.createElement("img"); im.src = URL.createObjectURL(blob); pic.appendChild(im);
+      if (!ENDPOINT) { status.textContent = "Demo mode: not uploaded."; return; }
+      var name = (p.n || "guest").replace(/[^A-Za-z0-9]+/g, "-") + "-profile-" + (p.i || "walkin") + ".jpg";
+      uploadToDrive(blob, name, "first-class", function(pct){ status.textContent = "Saving… " + pct + "%"; })
+        .then(function(){ store("pp:" + p.i, "1"); box.classList.add("done"); status.textContent = "Profile photo saved ✓"; take.firstChild.nodeValue = "📷 Retake profile photo"; })
+        .catch(function(e){ status.textContent = "Didn't save (" + (e && e.message || "error") + "). Check your signal and try again."; });
+    });
+  }
+  fin.addEventListener("change", function(){ handle(fin); });
+  fin2.addEventListener("change", function(){ handle(fin2); });
 }
 function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","err", msg); where.appendChild(d); }
 // Phone photos are 3-8 MB; shrink to 1600px JPEG before sending so uploads are quick on studio wifi.
