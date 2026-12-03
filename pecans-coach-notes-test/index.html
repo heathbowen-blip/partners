@@ -2438,7 +2438,39 @@ var roster = R.list;
 var QUESTIONNAIRE_URL = "https://partners.pluultra.com/pecans-of-queen-creek-checkin/";
 // Long videos go to Pecans' Studio Content Upload Jotform (saves to Studio Camera Uploads in Drive, no size issue).
 var CONTENT_UPLOAD_URL = "https://form.jotform.com/263226926386062";
-var VIDEO_MAX = 9 * 1000 * 1000;
+// Photos and videos go straight to Drive (Pecans Milestones / First Class / Birthday folders) through the
+// "Plu Ultra Coach Uploads" Apps Script, which hands back a one-time upload URL. The file never passes through Zapier.
+var UPLOAD_API = "https://script.google.com/macros/s/AKfycbw-M3cxF0A9B8lwdEwVT-V96O8ARtdod6bB5NJf58524rbHa6-yop8dk24NsQtZnolK/exec";
+var UPLOAD_TOKEN = "gprjGwZWA5drEY2PHEEy4c9HzlSvWUrySFjL5fVxPAwo8ewD";
+var UPLOAD_STUDIO = "pecans";
+var UPLOAD_KIND = { "Milestone": "milestone", "Birthday": "birthday", "First class": "first-class" };
+var VIDEO_MAX = 500 * 1000 * 1000;
+function guessMime(f){
+  if (f.type) return f.type;
+  var ext = (f.name || "").split(".").pop().toLowerCase();
+  return ({ mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", heic: "image/heic", png: "image/png" })[ext] || "image/jpeg";
+}
+// Ask the Apps Script for an upload URL, then send the file to Drive. Resolves with the Drive link.
+function uploadToDrive(file, name, kind, onPct){
+  var mime = guessMime(file);
+  var q = new URLSearchParams({ token: UPLOAD_TOKEN, studio: UPLOAD_STUDIO, kind: kind, mime: mime, size: String(file.size), name: name, origin: location.origin });
+  return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || !j.ok || !j.uploadUrl) throw new Error((j && j.error) || "no upload link");
+    return new Promise(function(resolve, reject){
+      var x = new XMLHttpRequest();
+      x.open("PUT", j.uploadUrl);
+      x.setRequestHeader("Content-Type", mime);
+      x.upload.onprogress = function(e){ if (e.lengthComputable && onPct) onPct(Math.round(100 * e.loaded / e.total)); };
+      x.onload = function(){
+        if (x.status !== 200 && x.status !== 201) { reject(new Error("drive " + x.status)); return; }
+        var d = {}; try { d = JSON.parse(x.responseText); } catch (e) {}
+        resolve(d.webViewLink || (d.id ? "https://drive.google.com/file/d/" + d.id + "/view" : ""));
+      };
+      x.onerror = function(){ reject(new Error("network")); };
+      x.send(file);
+    });
+  });
+}
 function needsQ(p){ return p.q === 0 && (p.k === "First class" || p.k === "Trial"); }
 function qrSvg(url){
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
@@ -2551,7 +2583,7 @@ function card(p){
     panel.appendChild(nameInput);
   }
   var isMile = p.k === "Milestone" || p.k === "Birthday", isFirst = p.k === "First class";
-  var mic = null, ta = null, photo = null, photoName = "", voice = null, voiceName = "", voiceBox = null;
+  var mic = null, ta = null, photo = null, photoName = "", photoLink = "", voice = null, voiceName = "", voiceBox = null;
   function addPhotoPicker(btnClass, label, hintText, nameTag){
     var pick = el("label", btnClass + " photo-btn", label);
     var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*,video/*"; fin.style.display = "none";
@@ -2561,16 +2593,16 @@ function card(p){
     var base = (p.n || "member").replace(/[^A-Za-z0-9]+/g, "-") + "-" + nameTag;
     fin.addEventListener("change", function(){
       var f = fin.files && fin.files[0]; if (!f) return;
-      prev.innerHTML = ""; photo = null;
-      if (/^video\//.test(f.type)) {
-        // Zapier takes up to 10 MB per send. Short clips go with the note; longer ones go to the studio content upload form.
+      prev.innerHTML = ""; photo = null; photoLink = "";
+      if (/^video\//.test(guessMime(f))) {
+        // Clips up to 500 MB go straight to Drive; anything bigger goes to the studio content upload form.
         if (f.size <= VIDEO_MAX) {
           photo = f; photoName = base + "." + ((f.name.split(".").pop() || "mp4").toLowerCase());
           var v = document.createElement("video"); v.src = URL.createObjectURL(f); v.controls = true; v.playsInline = true; v.muted = true; prev.appendChild(v);
           pick.firstChild.nodeValue = "Change photo or video";
         } else {
           var big = el("div","bigvid");
-          big.appendChild(el("div", null, "That video is " + Math.round(f.size / 1e6) + " MB, too big to send here (limit " + Math.round(VIDEO_MAX / 1e6) + " MB, so keep clips short). Upload it to the studio content folder instead:"));
+          big.appendChild(el("div", null, "That video is " + Math.round(f.size / 1e6) + " MB, too big to send here (limit " + Math.round(VIDEO_MAX / 1e6) + " MB). Upload it to the studio content folder instead:"));
           var up = el("a","qbtn qopen","Upload the video"); up.href = CONTENT_UPLOAD_URL; up.target = "_blank"; up.rel = "noopener"; big.appendChild(up);
           prev.appendChild(big);
           pick.firstChild.nodeValue = "Pick a different photo or video";
@@ -2618,16 +2650,25 @@ function card(p){
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
                     coach: p.c || "", type: p.k, outcome: chosen, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
-    if (voice && photo && (voice.size + photo.size) > VIDEO_MAX) { alertBox(result, "The voice note plus that video is too big to send together. Pick a photo or a shorter clip."); return; }
     send.disabled = true; send.textContent = "Sending…";
+    // Photo or video first: straight to Drive. Only the Drive link travels with the note.
+    var kind = UPLOAD_KIND[p.k];
+    if (photo && kind && !photoLink) {
+      send.textContent = "Uploading… 0%";
+      uploadToDrive(photo, photoName, kind, function(pct){ send.textContent = "Uploading… " + pct + "%"; })
+        .then(function(link){ photoLink = link || "uploaded"; send.disabled = false; send.click(); })
+        .catch(function(e){ alertBox(result, "The photo or video didn't upload (" + (e && e.message || "error") + "). Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
+      return;
+    }
+    if (photoLink) payload.photo = payload.photo + " " + photoLink;
     if (!ENDPOINT) {
       result.innerHTML = ""; result.appendChild(el("div","sent","Demo mode: nothing sent. This is what would go to the sheet:"));
       result.appendChild(el("pre", null, JSON.stringify(payload, null, 2)));
       send.textContent = "Send"; send.disabled = false; return;
     }
     var body;
-    if (photo || voice) { body = new FormData(); Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); });
-      if (photo) body.append("photoFile", photo, photoName); if (voice) body.append("voiceFile", voice, voiceName); }
+    if (voice) { body = new FormData(); Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); });
+      body.append("voiceFile", voice, voiceName); }
     else body = new URLSearchParams(payload);
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
