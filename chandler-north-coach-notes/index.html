@@ -93,6 +93,9 @@
   .pp-btn{display:block;text-align:center;cursor:pointer;padding:12px 8px;background:var(--navy);color:#fff;font-weight:900;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
   .pp-roll{margin-top:6px}
   .pp-status{font-size:12px;color:var(--grey);margin-top:6px}
+  .phonebox{padding:12px;border:1px solid var(--line);background:#fff;margin:0 0 14px}
+  .phonebox label{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--grey);margin-bottom:6px}
+  .phonebox input{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);background:#fff;color:var(--black)}
   .pp.done .pp-status{color:#12784a;font-weight:700}
   .roll-btn{display:block;text-align:center;cursor:pointer;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--navy);text-decoration:underline}
   .photo-prev video{display:block;width:100%;max-height:340px;background:#000;margin-top:4px}
@@ -2573,8 +2576,8 @@ function rebookSlots(){
 var TRIAL_CLASSES = 3;
 function doThis(p){
   // Aggregator first-timers (Heath, Dec 3 2026): the app keeps their contact details. Only ClassPass guests get the trial offer.
-  if (p.k === "First class" && p.a === "ClassPass") return "Get their phone number and profile pic (ClassPass doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
-  if (p.k === "First class" && p.a) return "Get their phone number and profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal and have them pick their next class before they leave.";
+  if (p.k === "First class" && p.a === "ClassPass") return "Get their phone number (type it in above), profile pic (ClassPass doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
+  if (p.k === "First class" && p.a) return "Get their phone number (type it in above), profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. Add the phone number to their Mindbody profile. Learn their goal and have them pick their next class before they leave.";
   if (p.k === "First class") return "Get their pic and waiver, learn their goal, introduce them to one member, and make the day-1 offer. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
   if (p.k === "Trial") return p.v >= TRIAL_CLASSES
     ? "Last trial class. Ask how it went against their goal, then make the membership offer. If it's not a yes, have them pick their next class."
@@ -2683,6 +2686,19 @@ function card(p){
 
   var panel = el("div","panel");
   if (p.k === "First class") addProfilePhoto(panel, p);
+  // Aggregator first-timers (Heath, Dec 3 2026): the app doesn't share their phone, so ask for it up top with the
+  // profile photo (for class time changes and cancellations). No first class photo/video for them.
+  var phoneInput = null;
+  if (p.k === "First class" && p.a) {
+    var pb = el("div","phonebox");
+    var pl = el("label", null, "Their phone number"); pl.htmlFor = "ph-" + p.i; pb.appendChild(pl);
+    phoneInput = el("input"); phoneInput.type = "tel"; phoneInput.id = "ph-" + p.i; phoneInput.autocomplete = "off";
+    phoneInput.inputMode = "tel"; phoneInput.placeholder = "(480) 555-0123"; phoneInput.value = store("ph:" + p.i) || "";
+    phoneInput.addEventListener("input", function(){ store("ph:" + p.i, phoneInput.value); });
+    pb.appendChild(phoneInput);
+    pb.appendChild(el("div","hint", "For class time changes and cancellations. " + (p.a === "Aggregator" ? "The app doesn't" : p.a + " doesn't") + " share it with us."));
+    panel.appendChild(pb);
+  }
   if (needsQ(p)) {
     var qb = el("div","qbox");
     qb.appendChild(el("b", null, "Before class: questionnaire not on file"));
@@ -2766,7 +2782,7 @@ function card(p){
       ta = el("textarea"); ta.placeholder = "What would help sales close them?"; panel.appendChild(ta);
       panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Tap the button (or the box), then the mic on your keyboard, bottom right. Talk naturally and edit before sending."));
     }
-    if (isFirst) addPhotoPicker("qbtn", "\uD83D\uDCF7 Take a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
+    if (isFirst && !p.a) addPhotoPicker("qbtn", "\uD83D\uDCF7 Take a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
   (isMile ? OUTCOMES[p.k] : []).forEach(function(o){
@@ -2784,8 +2800,10 @@ function card(p){
 
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Pick the coach at the top first."); bySel.focus(); return; }
+    var phone = phoneInput ? phoneInput.value.trim() : "";
+    if (phone && phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", aggregator: p.a || "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", aggregator: p.a || "", phone: phone, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
@@ -2810,7 +2828,7 @@ function card(p){
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, aggregator: payload.aggregator, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, aggregator: payload.aggregator, phone: payload.phone, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
