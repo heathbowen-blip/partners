@@ -58,7 +58,7 @@
   .err{color:var(--black);font-weight:700;font-size:14px;padding:12px 1px 2px}
   pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;overflow:auto}
   .walkin{width:100%;padding:15px;border:1px solid var(--navy);background:transparent;font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-top:14px}
-  .photo-btn{text-align:center;cursor:pointer}
+  .photo-btn{display:block;text-align:center;cursor:pointer;margin-top:14px}
   .photo-prev img{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:4px}
   .empty{background:#fff;border:1px solid var(--line);padding:16px;color:var(--grey)}
   .qflag{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-top:6px}
@@ -2514,27 +2514,31 @@ function card(p){
     nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #dcd9e6;margin-top:14px";
     panel.appendChild(nameInput);
   }
-  var isMile = p.k === "Milestone";
+  var isMile = p.k === "Milestone", isFirst = p.k === "First class";
   var mic = null, ta = null, photo = null, photoName = "";
-  if (isMile) {
-    var pick = el("label","mic photo-btn","Add a photo");
+  function addPhotoPicker(btnClass, label, hintText, nameTag){
+    var pick = el("label", btnClass + " photo-btn", label);
     var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*"; fin.style.display = "none";
     pick.appendChild(fin); panel.appendChild(pick);
     var prev = el("div","photo-prev"); panel.appendChild(prev);
-    panel.appendChild(el("div","hint","Snap one at the celebration or pick from your camera roll. Optional."));
+    panel.appendChild(el("div","hint", hintText));
     fin.addEventListener("change", function(){
       var f = fin.files && fin.files[0]; if (!f) return;
       pick.firstChild.nodeValue = "Working…";
       shrinkPhoto(f, function(blob){
-        photo = blob; photoName = (p.n || "milestone").replace(/[^A-Za-z0-9]+/g, "-") + "-class-" + p.v + ".jpg";
+        photo = blob; photoName = (p.n || "member").replace(/[^A-Za-z0-9]+/g, "-") + "-" + nameTag + ".jpg";
         prev.innerHTML = ""; var im = document.createElement("img"); im.src = URL.createObjectURL(blob); prev.appendChild(im);
         pick.firstChild.nodeValue = "Change photo";
       });
     });
+  }
+  if (isMile) {
+    addPhotoPicker("mic", "Add a photo", "Snap one at the celebration or pick from your camera roll. Optional.", "class-" + p.v);
   } else {
     mic = el("button","mic","Tap to talk"); panel.appendChild(mic);
     ta = el("textarea"); ta.placeholder = "How did it go? What did you learn about them? What's the next step?"; panel.appendChild(ta);
     panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Voice typing: tap the mic on your phone keyboard."));
+    if (isFirst) addPhotoPicker("qbtn", "Add a first class photo", "Optional: a quick photo of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
   (OUTCOMES[p.k] || OUTCOMES["Walk-in"]).forEach(function(o){
