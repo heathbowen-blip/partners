@@ -124,7 +124,7 @@
 <div class="test" id="testbar">Test version · notes go to Heath's test sheet only · nothing posts to Basecamp</div>
 <main>
   <div class="who">
-    <label for="by">I'm</label>
+    <label for="by">Coach</label>
     <select id="by"></select>
   </div>
   <div id="list"></div>
@@ -2586,14 +2586,43 @@ function doThis(p){
 }
 function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[1])+"/"+Number(p[2])) : d; }
 
-// ---------- "I'm" picker ----------
+// ---------- "Coach" picker ----------
+// Default (Heath, Dec 3 2026): the coach on the floor right now, so the page opens on the right name.
+//   1. A class that started in the last COACH_AFTER_MIN minutes (notes after class), else one starting in the next
+//      COACH_BEFORE_MIN minutes (questionnaire before class). Tonight's roster coach wins over the weekly schedule, so subs show.
+//   2. Otherwise the name last picked on this device.
+//   3. Otherwise the first name alphabetically.
+var COACH_AFTER_MIN = 90, COACH_BEFORE_MIN = 60;
 var bySel = document.getElementById("by");
 var coaches = [];
 roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
 ["Michael Mckinzie","Angel Wade","Lindsey Sasser","Avery Paul","Cameron Poupard","Bailey Waters","Kyle Naope","Erin"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
-bySel.appendChild(new Option("Pick your name", ""));
+coaches.sort(function(a, b){ return a.localeCompare(b); });
+bySel.appendChild(new Option("Pick the coach", ""));
 coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
-var saved = store("chandlerNorthCoachNotesBy"); if (saved) bySel.value = saved;
+function coachOnNow(){
+  var n = new Date(Date.now() + STUDIO_UTC_OFFSET * 3600e3);
+  var iso = n.toISOString().slice(0, 10), mmdd = iso.slice(5), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
+  if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) return "";
+  var slots = (SCHEDULE[n.getUTCDay()] || []).slice(0, SHORT_DAYS.indexOf(mmdd) >= 0 ? 2 : undefined)
+    .map(function(x){ return { t: x[0], c: x[1] }; });
+  roster.forEach(function(p){   // tonight's roster: the real coach for that class
+    if (p.d !== iso || !p.t || !p.c) return;
+    var s = slots.filter(function(x){ return x.t === p.t; })[0];
+    if (s) s.c = p.c; else slots.push({ t: p.t, c: p.c });
+  });
+  var started = slots.filter(function(x){ var d = nowMin - minOf(x.t); return d >= 0 && d <= COACH_AFTER_MIN; })
+    .sort(function(a, b){ return minOf(b.t) - minOf(a.t); })[0];
+  if (started) return started.c;
+  var next = slots.filter(function(x){ var d = minOf(x.t) - nowMin; return d > 0 && d <= COACH_BEFORE_MIN; })
+    .sort(function(a, b){ return minOf(a.t) - minOf(b.t); })[0];
+  return next ? next.c : "";
+}
+(function(){
+  var pick = coachOnNow() || store("chandlerNorthCoachNotesBy") || coaches[0] || "";
+  if (pick && coaches.indexOf(pick) < 0) bySel.appendChild(new Option(pick, pick));
+  bySel.value = pick;
+})();
 bySel.addEventListener("change", function(){ store("chandlerNorthCoachNotesBy", bySel.value); });
 
 // Day and date at the top: the roster's class date, or today if the list is empty.
@@ -2754,7 +2783,7 @@ function card(p){
   if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
   send.addEventListener("click", function(){
-    if (!bySel.value) { alertBox(result, "Pick your name at the top first."); bySel.focus(); return; }
+    if (!bySel.value) { alertBox(result, "Pick the coach at the top first."); bySel.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
                     coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", aggregator: p.a || "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
