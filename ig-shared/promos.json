@@ -1,5 +1,5 @@
 {
-  "_how_to_use": "One file controls the promo button on every studio's Instagram link page. Add an entry to show a button; it appears only between start and end (dates are inclusive, studio local time). studios: list of page slugs (e.g. \"chandler-north\") or \"all\". url: full link to the promo page. Remove the entry, or let it expire, to hide it. Add \"featured\": true to put that promo above the main button as the most prominent button while it runs.",
+  "_how_to_use": "One file controls the promo button on every studio's Instagram link page. Add an entry to show a button; it appears only between start and end (dates are inclusive, studio local time). studios: list of page slugs (e.g. \"chandler-north\") or \"all\". url: full link to the promo page. Remove the entry, or let it expire, to hide it. Every promo MUST have an end date; a promo without one is hidden unless it has \"permanent\": true (use that only for always-on buttons). Add \"featured\": true to put that promo above the main button as the most prominent button while it runs.",
   "_example": {
     "label": "Friends & family week: bring a guest free",
     "url": "https://partners.pluultra.com/example-promo/",
@@ -67,6 +67,7 @@
     {
       "label": "Host a private class or group event",
       "url": "https://form.jotform.com/263350478984066",
+      "permanent": true,
       "studios": [
         "fs8-downtown-tempe",
         "fs8-lohi"
@@ -77,10 +78,12 @@
       "url": "https://form.jotform.com/263285869995079",
       "studios": [
         "fs8-parker-road-centennial"
-      ]
+      ],
+      "end": "2026-12-02"
     },
     {
       "label": "Specials, membership, events, reviews, app & more",
+      "permanent": true,
       "url": "https://portal.fitforms.training/form/view/NzQ5/MTQzMjA=/FS8_Parker_Road_Centennial/FS8_PARKER_ROAD_CENTENNIAL%252526nbsp%25253B",
       "studios": [
         "fs8-parker-road-centennial"

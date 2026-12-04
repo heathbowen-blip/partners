@@ -42,6 +42,11 @@
       var list = (data.promos || []).filter(function (p) {
         // "all" means all studios of the same brand: F45 by default; add "brand": "fs8" to a promo for all FS8 studios.
         var forStudio = (p.studios === "all" && (p.brand || "f45") === (cfg.brand || "f45")) || (Array.isArray(p.studios) && p.studios.indexOf(cfg.slug) !== -1);
+        // Every promo needs an end date so it drops off on its own; only "permanent": true buttons may skip it.
+        if (forStudio && !p.end && p.permanent !== true) {
+          console.warn("Promo hidden: no end date and not marked permanent:", p.label);
+          return false;
+        }
         return forStudio && p.url && p.label && (!p.start || p.start <= d) && (!p.end || d <= p.end);
       });
       var box = document.getElementById("promos");
