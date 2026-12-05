@@ -61,7 +61,7 @@
   textarea{width:100%;min-height:104px;font-size:16px;line-height:1.35;padding:12px;border:1px solid var(--line);resize:vertical;color:var(--black)}
   textarea:focus,select:focus,input:focus{outline:2px solid var(--navy);outline-offset:-2px}
   .hint{font-size:13px;color:var(--grey);margin:6px 1px 0}
-  .dothis{border-left:4px solid var(--navy);background:#f4f2fa;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4}
+  .dothis{border-left:4px solid var(--navy);background:#f4f2fa;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4;white-space:pre-line}
   .dothis b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:4px}
   .voice{margin:14px 0 6px}
   .voice .rec-btn{display:block;width:100%;padding:18px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
@@ -2450,7 +2450,7 @@ var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/TQcRcCUglkOnSpt3/"
 // Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,q:1|0,
 //   f:first,l:last,e:email (questionnaire prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
 //   p:pass label ("Drop-In", "One Week Pass"...) for Non-member cards and pass-aware first visits,
-//   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.)}]>
+//   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial)}]>
 // q = 1 questionnaire on file, 0 = not yet (page shows the questionnaire QR). Missing q = unknown, no flag.
 var DEMO = [
   {i:"DEMO-1", n:"DEMO Jane D.", f:"DEMO Jane", l:"Doe", e:"demo.jane@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:1},
@@ -2596,23 +2596,41 @@ function rebookSlots(){
   }
   return out;
 }
-// Coaching guidance per card type. The $30 trial is 3 classes, so trial class #3 is the last one.
+// Coaching guidance per card type: the Coach Companion playbook (Heath, Dec 5 2026; sheet 1dgacVOyNH9Eg5-Wlqs6sZ2_iBcPOe2DRzC84X4b3FY0,
+// tab "Refined v1"). Same words as the nightly SALES OPS post (Zapier lib/salesops.ts personLines); change both together.
+// 👋 Welcome (how we show up) · 🎯 Win (the sale we go for) · 🔁 Backup (if it's not a yes today).
+// The $30 trial is 3 classes, so trial class #3 is the last one.
 var TRIAL_CLASSES = 3;
+var COPY = {
+  welcomeNew: "Intentional welcome. Pair them with a great partner. Make them want more.",
+  pic: "Snap their first-class pic in Coach Companion.",
+  welcomeApp: "Intentional welcome. Waiver and phone in Coach Companion. Make them want more.",
+  welcomeTrial: "Warm check-in. Get to know them as a person.",
+  welcomeLastTrial: "Warm check-in. Find out what they want from today's class, then deliver it.",
+  welcomeBack: "Warm welcome back. Get to know them and what brought them back.",
+  birthday: "Wish them a happy birthday and celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
+  milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits."
+};
+function beats(welcome, win, backup, backupLabel){
+  var lines = ["👋 " + welcome];
+  if (win) lines.push("🎯 " + win);
+  if (backup) lines.push("🔁 " + (backupLabel || "Backup") + ": " + backup);
+  return lines.join("\n");
+}
 function doThis(p){
-  // Aggregator first-timers (Heath, Dec 3 2026): the app keeps their contact details. Only ClassPass guests get the trial offer.
-  if (p.k === "First class" && p.a === "ClassPass") return "Get their waiver signed with the QR above (it collects their phone number) and their profile pic. ClassPass doesn't share either. Learn their goal, then offer our trial. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
-  if (p.k === "First class" && p.a) return "Get their phone number (type it in above), profile pic (" + (p.a === "Aggregator" ? "the app" : p.a) + " doesn't share them) and their waiver. Learn their goal and have them pick their next class before they leave.";
-  // Non-member rules (Heath, Dec 3 2026). One intro offer per new person: First Class Free OR the trial, never both.
-  if (p.k === "First class" && p.x === "fcf") return "Close only. Their free class was their intro offer, so no trial pitch and no rebook. Get their pic and waiver, learn their goal, introduce them to one member, and make the day-1 membership offer.";
-  if (p.k === "First class" && p.x === "nm") return "Get their pic and waiver, learn their goal, and introduce them to one member. Local? Sell the trial. Not local? Have them pick their next class on a Drop In or One Week Pass before they leave.";
-  if (p.k === "Non-member") return "Welcome them back and have them pick their next class before they leave. Local and hasn't used an intro offer? Offer it (check Mindbody first). Not local? Their next class is a Drop In or One Week Pass.";
-  if (p.k === "First class") return "Get their pic and waiver, learn their goal, introduce them to one member, and make the day-1 offer. If it's not a yes, have them pick their next class: \"Tuesday 5pm or Thursday 6am?\"";
+  if (p.k === "First class" && p.a === "ClassPass") return beats(COPY.welcomeApp, "Our trial, card on file in Mindbody.", "suggest their next visit day and time.");
+  if (p.k === "First class" && p.a) return beats(COPY.welcomeApp, "Book their next visit.");
+  if (p.k === "First class" && p.x === "fcf") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership or class pack.", "2 more trial classes for $30, card on file in Mindbody.");
+  if (p.k === "First class" && p.x === "nm") return beats(COPY.welcomeNew, "Local: day-1 membership or our trial.", "book another Drop In or One Week Pass.", "Not local");
+  if (p.k === "First class" && p.x === "trial") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership.", "book their next trial class and cheer them on.");
+  if (p.k === "First class") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership.", "book their next class and cheer them on.");
+  if (p.k === "Non-member") return beats(COPY.welcomeBack, "Membership or class pack.", /drop/i.test(p.p || "") ? "book their next drop-in." : "book their next class.");
   if (p.k === "Trial") return p.v >= TRIAL_CLASSES
-    ? "Last trial class. Ask how it went against their goal, then make the membership offer. If it's not a yes, have them pick their next class."
-    : "Ask how it's going against their goal and make the offer. If it's not a yes, have them pick their next class before they leave.";
-  if (p.k === "Milestone") return "Shout them out in the class intro, get the room to celebrate, and grab a photo.";
-  if (p.k === "Birthday") return "Wish them happy birthday in the class intro, get the room to celebrate, and grab a photo.";
-  if (p.k === "Walk-in") return "Get their name and goal, make the offer, and if it's not a yes, have them pick their next class before they leave.";
+    ? beats(COPY.welcomeLastTrial, "Membership after class.")
+    : beats(COPY.welcomeTrial, "Ask how the studio feels so far. Book their next class and cheer them on.");
+  if (p.k === "Milestone") return beats(COPY.milestone);
+  if (p.k === "Birthday") return beats(COPY.birthday);
+  if (p.k === "Walk-in") return beats(COPY.welcomeNew, "Day-1 membership or our trial.", "book their next class and cheer them on.");
   return "";
 }
 function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[1])+"/"+Number(p[2])) : d; }
@@ -2925,8 +2943,8 @@ function addVoiceRecorder(panel, onDone){
 function buildVerdict(panel, p, onChange){
   var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "" };
   var askTrial = p.k === "First class" && p.a === "ClassPass";
-  // First Class Free (Heath, Dec 3 2026): close only, so no next-class question or rebook to-do.
-  var closeOnly = p.x === "fcf";
+  // First Class Free was close-only (Dec 3); since Dec 5 its backup is 2 more trial classes for $30, so it gets the next-class question too.
+  var closeOnly = false;
   function choice(parent, opts, key, cls){
     var box = el("div", cls || "outcomes");
     opts.forEach(function(o){
