@@ -146,7 +146,6 @@
   <h1>Let's take care of our people.</h1>
   <p id="sub">Coach Companion · questionnaire before class, notes after.</p>
 </header>
-<div class="test" id="testbar">Test version · notes go to Heath's test sheet only · nothing posts to Basecamp</div>
 <nav class="tabs" id="tabs"><button data-v="coach" class="on">Coaches</button><button data-v="leader">Leader</button></nav>
 <main>
   <div id="leaderview" style="display:none"></div>
@@ -2728,7 +2727,6 @@ function coachOnNow(){
   var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
   document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 })();
-if (R.demo) document.getElementById("testbar").textContent = "Test version · demo people · notes go to Heath's test sheet only";
 
 // ---------- Speech ----------
 // iPhone/iPad: browser speech-to-text is unreliable (Chrome on iOS doesn't support it), so use the keyboard's own mic instead.
