@@ -2605,6 +2605,7 @@ var COPY = {
   welcomeNew: "Intentional welcome. Pair them with a great partner. Make them want more.",
   pic: "Snap their first-class pic in Coach Companion.",
   welcomeApp: "Intentional welcome. Waiver and phone in Coach Companion. Make them want more.",
+  welcomeOtherApp: "Intentional welcome. Phone number in Coach Companion. Make them want more.",
   welcomeTrial: "Warm check-in. Get to know them as a person.",
   welcomeLastTrial: "Warm check-in. Find out what they want from today's class, then deliver it.",
   welcomeBack: "Warm welcome back. Get to know them and what brought them back.",
@@ -2619,7 +2620,7 @@ function beats(welcome, win, backup, backupLabel){
 }
 function doThis(p){
   if (p.k === "First class" && p.a === "ClassPass") return beats(COPY.welcomeApp, "Our trial, card on file in Mindbody.", "suggest their next visit day and time.");
-  if (p.k === "First class" && p.a) return beats(COPY.welcomeApp, "Book their next visit.");
+  if (p.k === "First class" && p.a) return beats(COPY.welcomeOtherApp, "Book their next visit."); // Wellhub/other apps: their own waiver covers it (Heath, Dec 5 2026)
   if (p.k === "First class" && p.x === "fcf") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership or class pack.", "2 more trial classes for $30, card on file in Mindbody.");
   if (p.k === "First class" && p.x === "nm") return beats(COPY.welcomeNew, "Local: day-1 membership or our trial.", "book another Drop In or One Week Pass.", "Not local");
   if (p.k === "First class" && p.x === "trial") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership.", "book their next trial class and cheer them on.");
