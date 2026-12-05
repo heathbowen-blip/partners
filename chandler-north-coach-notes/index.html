@@ -120,6 +120,23 @@
   .qsum .dot{width:5px;align-self:stretch;background:#fff;flex:none}
   .qsum div{font-size:15px;line-height:1.3}
   .qsum strong{font-weight:900;text-transform:uppercase;letter-spacing:.02em}
+  /* Onboarding upgrades (Heath, Dec 5 2026): Yes-joined agreement QR, leader notes, past visits, Leader tab */
+  .joinbox{border:1px solid #12784a;padding:14px;margin-top:10px;background:#fff}
+  .joinbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#12784a;margin-bottom:8px}
+  .joinbox .qr svg{width:260px;height:260px}
+  .lnote{border-left:4px solid #f2b705;background:#fffaf0;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4;white-space:pre-line}
+  .lnote b,.hist b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:4px}
+  .hist{border:1px solid var(--line);background:#fff;padding:12px 14px;margin:0 0 14px;font-size:13px;line-height:1.4}
+  .hist div+div{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+  .lflag{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#9a6b00;margin-top:6px}
+  .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;padding:13px 6px;border:0;background:none;font-weight:700;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--grey);border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
+  .lcard{background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:14px}
+  .lcard .lsave{margin-top:8px;width:100%;padding:13px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+  .lcard .lsave:disabled{background:#b9b4cc}
+  .lcard textarea{min-height:80px;margin-top:10px}
+  .lintro{background:#fff;border:1px solid var(--line);padding:12px 14px;font-size:14px;line-height:1.4;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -130,13 +147,17 @@
   <p id="sub">Coach Companion · questionnaire before class, notes after.</p>
 </header>
 <div class="test" id="testbar">Test version · notes go to Heath's test sheet only · nothing posts to Basecamp</div>
+<nav class="tabs" id="tabs"><button data-v="coach" class="on">Coaches</button><button data-v="leader">Leader</button></nav>
 <main>
+  <div id="leaderview" style="display:none"></div>
+  <div id="coachview">
   <div class="who">
     <label for="by">Coach</label>
     <select id="by"></select>
   </div>
   <div id="list"></div>
   <button class="walkin" id="walkin">+ Someone not on the list</button>
+  </div>
 </main>
 
 <script>
@@ -2444,6 +2465,34 @@ var qrcode = function() {
 // ---------- Config ----------
 // Backend: "Chandler North Coach Notes" (shown to coaches as Coach Companion) in Zapier (TEST_MODE on until go-live). Empty = demo mode (shows what would be sent).
 var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/TQcRcCUglkOnSpt3/";
+// Leader tab (Heath, Dec 5 2026): the sales leader's notes go to the "Chandler North Leader Notes" Zapier workflow
+// (Leader Notes tab of the check-in sheet). The 6pm prep puts them on the person's card and in the SALES OPS post.
+// Empty = demo mode (shows what would be sent).
+var LEADER_ENDPOINT = "";
+var LEADER_DEFAULT = "Erin";
+// "Yes, joined" (Heath, Dec 5 2026): the coach picks what they bought and shows a QR to the matching Plu Ultra agreement,
+// prefilled with name, email, phone (only if the coach typed it on this card), studio, product and Referred By = coach.
+// The member adds date of birth, card details and signature on their own phone. Option text must match the Jotform exactly.
+var AGREEMENT_STUDIO = "Chandler North";
+var AGREEMENTS = {
+  membership: { label: "Membership", url: "https://form.jotform.com/231076672631152", email: "email", ref: "referredBy", product: "selectMembership",
+    options: ["Monthly - $199/month","3 Month - $189/month","6 Month - $179/month","Flex 8x/Month - $140/month *Home studio only"] },
+  package: { label: "Class pack", url: "https://form.jotform.com/232415048956056", email: "eMail", ref: "whoReferred", product: "selectPackage",
+    options: ["10 Pack: $259 - One Studio - 3 Month Expiration","20 Pack: $399 - One Studio - 4 Month Expiration","30 Pack: $549 - One Studio - 5 Month Expiration","Annual Pass: $1999 - One Studio - 12 Month Expiration"] }
+};
+// No agreement form: rung up in Mindbody only.
+var NO_AGREEMENT = ["3 Day Trial ($30)","Something else (ring it up in Mindbody)"];
+function agreementUrl(p, kind, product, coach, phone){
+  var a = AGREEMENTS[kind]; if (!a) return "";
+  var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
+  var parts = [];
+  function add(k, v){ if (v) parts.push(k + "=" + encodeURIComponent(v)); }
+  add("name[first]", first); add("name[last]", p.l || "");
+  add(a.email, p.e || "");
+  add("cellPhone", (phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""));
+  add("studio", AGREEMENT_STUDIO); add(a.product, product); add(a.ref, coach);
+  return a.url + "?" + parts.join("&");
+}
 
 // ---------- Roster ----------
 // The 7pm Sales Ops post links here with the roster in the #hash (never sent to any server; stays in the private Basecamp chat link).
@@ -2460,7 +2509,7 @@ var DEMO = [
   {i:"DEMO-8", n:"DEMO Dee N.", f:"DEMO Dee", l:"Newbie", e:"demo.dee@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0, p:"Drop-In", x:"nm"},
   {i:"DEMO-9", n:"DEMO Kenda P.", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Non-member", v:2, q:1, p:"Drop-In"},
   {i:"DEMO-10", n:"DEMO Olive W.", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Non-member", v:4, q:1, p:"One Week Pass"},
-  {i:"DEMO-2", n:"DEMO Phil E.", f:"DEMO Phil", l:"Evans", e:"demo.phil@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Trial", v:3, q:1},
+  {i:"DEMO-2", n:"DEMO Phil E.", f:"DEMO Phil", l:"Evans", e:"demo.phil@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Trial", v:3, q:1, ln:"Works nights, likes the 12pm. Ask about her half marathon.", lb:"Erin", h:[{d:"12/1", c:"Angel", o:"Not closed · rebooked Wed 12pm", n:"Loved the partner work, wants to bring her husband."},{d:"11/29", c:"Michael", o:"Not closed · holding back: Price"}]},
   {i:"DEMO-3", n:"DEMO Sam K.", d:"2026-12-03", t:"9:30am", c:"Angel Wade", k:"Milestone", v:100, q:1},
   {i:"DEMO-5", n:"DEMO Ava R.", d:"2026-12-03", t:"9:30am", c:"Angel Wade", k:"Birthday", v:0, q:1}
 ];
@@ -2724,6 +2773,7 @@ function card(p){
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : ("First visit" + (p.p ? " · " + p.p : ""))));
   if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
+  if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
   if (store("sent:"+p.i)) c.classList.add("done");
@@ -2778,6 +2828,9 @@ function card(p){
   }
   var todo = doThis(p);
   if (todo) { var dt = el("div","dothis"); dt.appendChild(el("b", null, "Do this")); dt.appendChild(document.createTextNode(todo)); panel.appendChild(dt); }
+  // Sales leader's note (Leader tab, read by the 6pm prep) and a short summary of past Coach Companion notes on return visits.
+  if (p.ln) { var ln = el("div","lnote"); ln.appendChild(el("b", null, "📌 From " + (p.lb || "the sales lead"))); ln.appendChild(document.createTextNode(p.ln)); panel.appendChild(ln); }
+  if (p.h && p.h.length) panel.appendChild(histBox(p.h));
   var nameInput = null;
   if (p.k === "Walk-in") {
     var rm = el("button","rmwalk","Remove this walk-in");
@@ -2833,7 +2886,7 @@ function card(p){
   if (isMile) {
     addPhotoPicker("mic", "\uD83D\uDCF7 Take photo or video", "Snap a photo or a short clip at the celebration. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else {
-    verdict = buildVerdict(panel, p, function(){ upd(); });
+    verdict = buildVerdict(panel, p, function(){ upd(); }, function(){ return phoneInput ? phoneInput.value.trim() : ""; });
     panel.appendChild(el("div","vq","Anything sales should know? (optional)"));
     if (CAN_RECORD) {
       voiceBox = addVoiceRecorder(panel, function(b, n){ voice = b; voiceName = n; });
@@ -2866,7 +2919,7 @@ function card(p){
     var phone = phoneInput ? phoneInput.value.trim() : "";
     if (phone && phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", phone: phone, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", product: verdict ? verdict.product() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", phone: phone, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
@@ -2892,7 +2945,7 @@ function card(p){
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     // Phone never rides in the URL (Heath, Dec 3 2026): it travels only in the POST body.
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, product: payload.product, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
@@ -2941,8 +2994,8 @@ function addVoiceRecorder(panel, onDone){
 }
 // Prospect verdict (Heath, Dec 3 2026): closed today? If not: did they pick their next class (next 72 hours)? What's holding them back?
 // Outcome sent: Joined / Rebooked / Not rebooked / No-show.
-function buildVerdict(panel, p, onChange){
-  var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "" };
+function buildVerdict(panel, p, onChange, getPhone){
+  var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "", product: "", agreement: "" };
   var askTrial = p.k === "First class" && p.a === "ClassPass";
   // First Class Free was close-only (Dec 3); since Dec 5 its backup is 2 more trial classes for $30, so it gets the next-class question too.
   var closeOnly = false;
@@ -2967,6 +3020,7 @@ function buildVerdict(panel, p, onChange){
   var more = el("div"); panel.appendChild(more);
   function draw(){
     more.innerHTML = "";
+    if (st.closed === "yes") { drawJoined(); onChange(); return; }
     if (st.closed !== "no") { onChange(); return; }
     // (trial answer is required below for ClassPass first-timers who showed up)
     if (closeOnly) { st.rebooked = "no"; st.slot = ""; st.coach = ""; }
@@ -2993,11 +3047,46 @@ function buildVerdict(panel, p, onChange){
     [].forEach.call(q3.children, function(x){ if (x.textContent === st.hes) x.classList.add("on"); });
     onChange();
   }
+  // "Yes, joined": what did they buy? Membership / class pack = QR to the prefilled agreement they finish on their own phone.
+  function drawJoined(){
+    more.appendChild(el("div","vq","What did they buy?"));
+    var sel = el("select","slot"); sel.appendChild(new Option("Pick the membership or pack", ""));
+    Object.keys(AGREEMENTS).forEach(function(k){
+      var g = document.createElement("optgroup"); g.label = AGREEMENTS[k].label; sel.appendChild(g);
+      AGREEMENTS[k].options.forEach(function(o){ g.appendChild(new Option(o.replace(/\s*\*Home studio only/, " (home studio only)"), k + "|" + o)); });
+    });
+    var g2 = document.createElement("optgroup"); g2.label = "No agreement form"; sel.appendChild(g2);
+    NO_AGREEMENT.forEach(function(o){ g2.appendChild(new Option(o, "none|" + o)); });
+    sel.value = st.agreement ? st.agreement + "|" + st.product : "";
+    more.appendChild(sel);
+    var box = el("div"); more.appendChild(box);
+    function paint(){
+      box.innerHTML = "";
+      if (!st.product) return;
+      if (st.agreement === "none") { box.appendChild(el("div","hint","No agreement form for this one. Ring it up in Mindbody with a card on file.")); return; }
+      var coach = bySel.value;
+      var jb = el("div","joinbox"); jb.appendChild(el("b", null, "Agreement: have them scan and sign"));
+      if (!coach) { jb.appendChild(el("div","hint","Choose your name in Coach at the top first. It fills in Referred By.")); box.appendChild(jb); return; }
+      var phone = getPhone ? getPhone() : "";
+      var url = agreementUrl(p, st.agreement, st.product, coach, phone);
+      var qr = el("div","qr on"); qr.innerHTML = qrSvg(url); jb.appendChild(qr);
+      jb.appendChild(el("div","hint","Name, email, studio, " + (phone ? "phone, " : "") + "plan and you as Referred By are filled in. They add date of birth, card and signature on their own phone."));
+      var op = el("a","qbtn qopen","Open agreement here"); op.href = url; op.target = "_blank"; op.rel = "noopener"; jb.appendChild(op);
+      box.appendChild(jb);
+    }
+    sel.addEventListener("change", function(){
+      var v = sel.value.split("|"); st.agreement = v[0] || ""; st.product = v.slice(1).join("|"); paint(); onChange();
+    });
+    bySel.addEventListener("change", function(){ if (st.closed === "yes") paint(); });
+    paint();
+  }
   return {
+    product: function(){ return st.closed === "yes" ? st.product : ""; },
+    agreement: function(){ return st.closed !== "yes" || !st.agreement ? "" : st.agreement === "none" ? "No form" : st.agreement === "package" ? "Package agreement" : "Membership agreement"; },
     outcome: function(){
       if (st.closed === "noshow") return "No-show";
       if (askTrial && !st.trial) return "";
-      if (st.closed === "yes") return "Joined";
+      if (st.closed === "yes") return st.product ? "Joined" : "";
       if (st.closed !== "no" || !st.rebooked || !st.hes) return "";
       if (st.rebooked === "yes") return st.slot ? "Rebooked" : "";
       return "Not rebooked";
@@ -3073,6 +3162,70 @@ document.getElementById("walkin").addEventListener("click", function(){
 });
 
 render();
+
+// ---------- Past visits + Leader tab (Heath, Dec 5 2026) ----------
+// p.h = the person's last 2-3 Coach Companion outcomes [{d:"12/3", c:"Angel", o:"Not closed, rebooked Fri 5pm", n:"note"}],
+// added by the 6pm prep on return visits. p.ln / p.lb = the sales leader's note and who wrote it.
+function histBox(h){
+  var hb = el("div","hist"); hb.appendChild(el("b", null, "Past visits"));
+  h.forEach(function(x){ hb.appendChild(el("div", null, [x.d, x.c, x.o].filter(Boolean).join(" · ") + (x.n ? ": " + x.n : ""))); });
+  return hb;
+}
+// The sales leader's own notes, one box per person on the roster. Saved notes reach the 6pm prep (Leader Notes tab),
+// which shows them on the person's card (📌) and as a line in the SALES OPS post. The roster link rides in SALES OPS,
+// so the team sees these notes too: no health details.
+var leaderView = document.getElementById("leaderview"), coachView = document.getElementById("coachview");
+function renderLeader(){
+  leaderView.innerHTML = "";
+  var who = el("div","who"); var wl = el("label", null, "Leader"); wl.htmlFor = "lby"; who.appendChild(wl);
+  var lby = el("input"); lby.id = "lby"; lby.value = store("leaderName") || LEADER_DEFAULT; who.appendChild(lby);
+  lby.addEventListener("input", function(){ store("leaderName", lby.value.trim()); });
+  leaderView.appendChild(who);
+  leaderView.appendChild(el("div","lintro","Add anything the coach should know before they meet them. Notes saved by 6pm the day before show on the coach's card and in that night's SALES OPS post. The team sees these, so no health details."));
+  var people = roster.filter(function(p){ return p.k !== "Walk-in"; });
+  if (!people.length) { leaderView.appendChild(el("div","empty","Nobody on this list yet.")); return; }
+  function gk(p){ return (p.d ? pretty(p.d) + " · " : "") + (p.t || "") + " · Coach " + (p.c || "TBD"); }
+  var groups = []; people.forEach(function(p){ if (groups.indexOf(gk(p)) < 0) groups.push(gk(p)); });
+  groups.forEach(function(gname){
+    leaderView.appendChild(el("h2", null, gname));
+    people.filter(function(p){ return gk(p) === gname; }).forEach(function(p){
+      var c = el("div","lcard");
+      c.appendChild(el("div","name", p.n));
+      var b = BADGE[p.k] || BADGE["Walk-in"];
+      c.appendChild(el("div","meta", (p.k === "First class" ? "First visit" : p.k === "Trial" ? "Trial class #" + p.v : b[1]) + (p.p ? " · " + p.p : "") + (p.a ? " · via " + p.a : "")));
+      if (p.ln) { var cur = el("div","lnote"); cur.style.margin = "10px 0 0"; cur.appendChild(el("b", null, "On their card now (" + (p.lb || "leader") + ")")); cur.appendChild(document.createTextNode(p.ln)); c.appendChild(cur); }
+      if (p.h && p.h.length) { var hb = histBox(p.h); hb.style.margin = "10px 0 0"; c.appendChild(hb); }
+      var ta = el("textarea"); ta.placeholder = "e.g. Works nights, likes the 12pm. Ask about her half marathon."; ta.value = store("ln:" + p.i) || ""; c.appendChild(ta);
+      var save = el("button","lsave", store("lsent:" + p.i) ? "Saved ✓ · Save again" : "Save note"); c.appendChild(save);
+      var res = el("div"); c.appendChild(res);
+      ta.addEventListener("input", function(){ store("ln:" + p.i, ta.value); save.textContent = "Save note"; });
+      save.addEventListener("click", function(){
+        var note = ta.value.trim(), by = lby.value.trim();
+        if (!note) { alertBox(res, "Type a note first."); return; }
+        if (!by) { alertBox(res, "Add your name at the top first."); lby.focus(); return; }
+        var payload = { bookingId: p.i, name: p.n, first: p.f || "", last: p.l || "", email: p.e || "", classDate: p.d || "", classTime: p.t || "",
+                        coach: p.c || "", type: p.k, note: note, by: by, ua: (navigator.userAgent || "").slice(0, 160) };
+        if (!LEADER_ENDPOINT) { res.innerHTML = ""; res.appendChild(el("div","sent","Demo mode: nothing sent. This is what would be saved:")); res.appendChild(el("pre", null, JSON.stringify(payload, null, 2))); return; }
+        save.disabled = true; save.textContent = "Saving…";
+        fetch(LEADER_ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(payload) })
+          .then(function(){ store("lsent:" + p.i, "1"); res.innerHTML = ""; save.textContent = "Saved ✓ · Save again"; save.disabled = false; })
+          .catch(function(){ alertBox(res, "Couldn't save. Check your signal and try again."); save.textContent = "Save note"; save.disabled = false; });
+      });
+      leaderView.appendChild(c);
+    });
+  });
+}
+function showView(v){
+  var leader = v === "leader";
+  leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader ? "none" : "";
+  [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
+  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · questionnaire before class, notes after.";
+  if (leader) renderLeader();
+}
+[].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ showView(b.dataset.v); }); });
+// The noon "Leader notes for tomorrow" to-do links here with &m=leader so it opens on this tab.
+if (/[#&]m=leader/.test(location.hash)) showView("leader");
+
 </script>
 </body>
 </html>
