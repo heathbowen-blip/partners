@@ -3025,7 +3025,9 @@ function buildVerdict(panel, p, onChange, getPhone){
     // (trial answer is required below for ClassPass first-timers who showed up)
     if (closeOnly) { st.rebooked = "no"; st.slot = ""; st.coach = ""; }
     else {
-    more.appendChild(el("div","vq","Did they pick their next class?"));
+    // App guests (ClassPass, Wellhub, other apps) book on their own app (Heath, Dec 5 2026): the coach invites them back
+    // with a specific class; Erin gets no rebook to-do for them. Non-app prospects: the class they picked goes to Erin to book.
+    more.appendChild(el("div","vq", p.a ? "Did they say when they're coming back?" : "Did they pick their next class?"));
     var q2 = choice(more, [["yes","Yes"],["no","No"]], "rebooked");
     if (st.rebooked) [].forEach.call(q2.children, function(x, i){ if ((i === 0) === (st.rebooked === "yes")) x.classList.add("on"); });
     if (st.rebooked === "yes") {
@@ -3039,7 +3041,7 @@ function buildVerdict(panel, p, onChange, getPhone){
       sel.value = st.slot;
       sel.addEventListener("change", function(){ st.slot = sel.value; st.coach = sel.value ? sel.options[sel.selectedIndex].dataset.coach : ""; onChange(); });
       more.appendChild(sel);
-      more.appendChild(el("div","hint","Sales gets a to-do to book them into this class in Mindbody."));
+      more.appendChild(el("div","hint", p.a ? "They book it on " + (p.a === "Aggregator" ? "their app" : p.a) + " themselves. This just logs it; no to-do for sales." : "Sales gets a to-do to book them into this class in Mindbody."));
     } else { st.slot = ""; st.coach = ""; }
     }
     more.appendChild(el("div","vq","What's holding them back?"));
