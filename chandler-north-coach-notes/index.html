@@ -2919,7 +2919,7 @@ function card(p){
     var phone = phoneInput ? phoneInput.value.trim() : "";
     if (phone && phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", product: verdict ? verdict.product() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", phone: phone, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", phone: phone, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
@@ -2945,7 +2945,7 @@ function card(p){
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     // Phone never rides in the URL (Heath, Dec 3 2026): it travels only in the POST body.
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, product: payload.product, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
@@ -2995,7 +2995,7 @@ function addVoiceRecorder(panel, onDone){
 // Prospect verdict (Heath, Dec 3 2026): closed today? If not: did they pick their next class (next 72 hours)? What's holding them back?
 // Outcome sent: Joined / Rebooked / Not rebooked / No-show.
 function buildVerdict(panel, p, onChange, getPhone){
-  var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "", product: "", agreement: "" };
+  var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "", product: "", agreement: "", invited: "" };
   var askTrial = p.k === "First class" && p.a === "ClassPass";
   // First Class Free was close-only (Dec 3); since Dec 5 its backup is 2 more trial classes for $30, so it gets the next-class question too.
   var closeOnly = false;
@@ -3025,9 +3025,14 @@ function buildVerdict(panel, p, onChange, getPhone){
     // (trial answer is required below for ClassPass first-timers who showed up)
     if (closeOnly) { st.rebooked = "no"; st.slot = ""; st.coach = ""; }
     else {
-    // App guests (ClassPass, Wellhub, other apps) book on their own app (Heath, Dec 5 2026): the coach invites them back
-    // with a specific class; Erin gets no rebook to-do for them. Non-app prospects: the class they picked goes to Erin to book.
-    more.appendChild(el("div","vq", p.a ? "Did they say when they're coming back?" : "Did they pick their next class?"));
+    // App guests (ClassPass, Wellhub, other apps) book on their own app (Heath, Dec 5 2026): a simple "Did you invite them
+    // back?" yes/no, a coaching reminder rather than data to act on. No class picker, no to-do for sales.
+    if (p.a) {
+      more.appendChild(el("div","vq","Did you invite them back?"));
+      var qi = choice(more, [["Yes","Yes"],["No","No"]], "invited");
+      if (st.invited) [].forEach.call(qi.children, function(x){ if (x.textContent === st.invited) x.classList.add("on"); });
+    } else {
+    more.appendChild(el("div","vq","Did they pick their next class?"));
     var q2 = choice(more, [["yes","Yes"],["no","No"]], "rebooked");
     if (st.rebooked) [].forEach.call(q2.children, function(x, i){ if ((i === 0) === (st.rebooked === "yes")) x.classList.add("on"); });
     if (st.rebooked === "yes") {
@@ -3041,8 +3046,9 @@ function buildVerdict(panel, p, onChange, getPhone){
       sel.value = st.slot;
       sel.addEventListener("change", function(){ st.slot = sel.value; st.coach = sel.value ? sel.options[sel.selectedIndex].dataset.coach : ""; onChange(); });
       more.appendChild(sel);
-      more.appendChild(el("div","hint", p.a ? "They book it on " + (p.a === "Aggregator" ? "their app" : p.a) + " themselves. This just logs it; no to-do for sales." : "Sales gets a to-do to book them into this class in Mindbody."));
+      more.appendChild(el("div","hint","Sales gets a to-do to book them into this class in Mindbody."));
     } else { st.slot = ""; st.coach = ""; }
+    }
     }
     more.appendChild(el("div","vq","What's holding them back?"));
     var q3 = choice(more, HESITATIONS.map(function(h){ return [h, h]; }), "hes", "chips");
@@ -3089,12 +3095,14 @@ function buildVerdict(panel, p, onChange, getPhone){
       if (st.closed === "noshow") return "No-show";
       if (askTrial && !st.trial) return "";
       if (st.closed === "yes") return st.product ? "Joined" : "";
+      if (st.closed === "no" && p.a) return st.invited && st.hes ? "Not rebooked" : "";
       if (st.closed !== "no" || !st.rebooked || !st.hes) return "";
       if (st.rebooked === "yes") return st.slot ? "Rebooked" : "";
       return "Not rebooked";
     },
     slot: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.slot : ""; },
     slotCoach: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.coach : ""; },
+    invited: function(){ return st.closed === "no" && p.a ? st.invited : ""; },
     hes: function(){ return st.closed === "no" ? st.hes : ""; },
     trial: function(){ return askTrial && st.closed !== "noshow" ? st.trial : ""; }
   };
