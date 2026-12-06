@@ -2494,36 +2494,46 @@ function agreementUrl(p, kind, product, coach, phone){
 }
 
 // ---------- Roster ----------
-// The 7pm Sales Ops post links here with the roster in the #hash (never sent to any server; stays in the private Basecamp chat link).
+// Permanent link (Heath, Dec 6 2026): coaches keep ONE link, https://partners.pluultra.com/chandler-north-coach-notes/#k=<token>.
+// On open the page asks the "Plu Ultra Coach Roster" Apps Script for the current roster (today's and, after the 7pm post,
+// tomorrow's). The roster is saved by the SALES OPS workflows when the post goes out (check-off or 7pm) and again at 4am
+// for late adds. A missing or wrong token shows no list. Changing the token (Apps Script newChandlerNorthToken) cuts off old links.
+// Fallback: the SALES OPS post still links here with that night's roster in the #r= hash (never sent to any server).
 // Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,q:1|0,
 //   f:first,l:last,e:email (questionnaire prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
 //   p:pass label ("Drop-In", "One Week Pass"...) for Non-member cards and pass-aware first visits,
-//   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial)}]>
+//   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial),
+//   ln/lb: leader note and who wrote it, h:[{d,c,o,n}] past visits}]>
 // q = 1 questionnaire on file, 0 = not yet (page shows the questionnaire QR). Missing q = unknown, no flag.
-var DEMO = [
-  {i:"DEMO-1", n:"DEMO Jane D.", f:"DEMO Jane", l:"Doe", e:"demo.jane@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:1},
-  {i:"DEMO-4", n:"DEMO Noq S.", f:"DEMO Noq", l:"Smith", e:"demo.noq@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0},
-  {i:"DEMO-6", n:"DEMO Cody P.", f:"DEMO Cody", l:"Pass", a:"ClassPass", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0},
-  {i:"DEMO-7", n:"DEMO Fran F.", f:"DEMO Fran", l:"Free", e:"demo.fran@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0, p:"First Class Free", x:"fcf"},
-  {i:"DEMO-8", n:"DEMO Dee N.", f:"DEMO Dee", l:"Newbie", e:"demo.dee@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"First class", v:1, q:0, p:"Drop-In", x:"nm"},
-  {i:"DEMO-9", n:"DEMO Kenda P.", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Non-member", v:2, q:1, p:"Drop-In"},
-  {i:"DEMO-10", n:"DEMO Olive W.", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Non-member", v:4, q:1, p:"One Week Pass"},
-  {i:"DEMO-2", n:"DEMO Phil E.", f:"DEMO Phil", l:"Evans", e:"demo.phil@example.com", d:"2026-12-03", t:"5:00am", c:"Michael Mckinzie", k:"Trial", v:3, q:1, ln:"Works nights, likes the 12pm. Ask about her half marathon.", lb:"Erin", h:[{d:"12/1", c:"Angel", o:"Not closed · rebooked Wed 12pm", n:"Loved the partner work, wants to bring her husband."},{d:"11/29", c:"Michael", o:"Not closed · holding back: Price"}]},
-  {i:"DEMO-3", n:"DEMO Sam K.", d:"2026-12-03", t:"9:30am", c:"Angel Wade", k:"Milestone", v:100, q:1},
-  {i:"DEMO-5", n:"DEMO Ava R.", d:"2026-12-03", t:"9:30am", c:"Angel Wade", k:"Birthday", v:0, q:1}
-];
-function readRoster(){
-  var m = location.hash.match(/r=([A-Za-z0-9_\-]+)/);
-  if (!m) return {list: DEMO, demo: true};
+var ROSTER_API = ""; // "Plu Ultra Coach Roster" Apps Script web app URL (…/exec). Empty = live list off, #r= links only.
+var ROSTER_STUDIO = "chandler-north";
+var NO_LIST_MSG = "No list loaded. Open today\u2019s Coach Companion link from the SALES OPS post.";
+function hashParam(k){ var m = location.hash.match(new RegExp("[#&]" + k + "=([^&]+)")); return m ? m[1] : ""; }
+function hashRoster(){
+  var r = hashParam("r");
+  if (!/^[A-Za-z0-9_\-]+$/.test(r)) return null;
   try {
-    var b64 = m[1].replace(/-/g,"+").replace(/_/g,"/");
+    var b64 = r.replace(/-/g,"+").replace(/_/g,"/");
     while (b64.length % 4) b64 += "=";
-    var json = decodeURIComponent(escape(atob(b64)));
-    return {list: JSON.parse(json), demo: false};
-  } catch (e) { return {list: DEMO, demo: true}; }
+    var list = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    return Array.isArray(list) ? list : null;
+  } catch (e) { return null; }
 }
-var R = readRoster();
-var roster = R.list;
+var HASH_LIST = hashRoster();
+var ROSTER_KEY = hashParam("k");
+var roster = HASH_LIST ? HASH_LIST.slice() : [];
+// "live" = from the Apps Script; "hash" = from the #r= link; "loading"; "none" = no list (no token, wrong token, nothing saved);
+// "offline" = couldn't reach the Apps Script and the link has no #r= list.
+var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "none");
+// Calls done(list, state) with the list to show.
+function loadLiveRoster(done){
+  var url = ROSTER_API + "?studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
+  fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    if (j && j.ok && Array.isArray(j.roster) && j.roster.length) done(j.roster, "live");
+    else if (j && j.ok && HASH_LIST) done(HASH_LIST.slice(), "hash"); // right token, nothing saved yet: the post's own list
+    else done([], "none");                                            // wrong token, or nothing saved
+  }).catch(function(){ done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
+}
 
 // ---------- Questionnaire (before class) ----------
 var QUESTIONNAIRE_URL = "https://partners.pluultra.com/chandler-north-checkin/";
@@ -2692,11 +2702,20 @@ function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[
 var COACH_AFTER_MIN = 90, COACH_BEFORE_MIN = 60;
 var bySel = document.getElementById("by");
 var coaches = [];
-roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
-["Michael Mckinzie","Angel Wade","Lindsey Sasser","Avery Paul","Cameron Poupard","Bailey Waters","Kyle Naope","Erin"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
-coaches.sort(function(a, b){ return a.localeCompare(b); });
-bySel.appendChild(new Option("Choose one", ""));
-coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
+bySel.addEventListener("change", function(){ bySel.dataset.touched = "1"; });
+function fillCoaches(){   // re-run when the live roster arrives, so tonight's subs show
+  var keep = bySel.dataset.touched ? bySel.value : "";   // the coach's own pick survives; an automatic pick is redone
+  coaches = [];
+  roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
+  ["Michael Mckinzie","Angel Wade","Lindsey Sasser","Avery Paul","Cameron Poupard","Bailey Waters","Kyle Naope","Erin"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
+  coaches.sort(function(a, b){ return a.localeCompare(b); });
+  bySel.innerHTML = "";
+  bySel.appendChild(new Option("Choose one", ""));
+  coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
+  var pick = keep || coachOnNow();
+  if (pick && coaches.indexOf(pick) < 0) bySel.appendChild(new Option(pick, pick));
+  bySel.value = pick;
+}
 function coachOnNow(){
   var n = new Date(Date.now() + STUDIO_UTC_OFFSET * 3600e3);
   var iso = n.toISOString().slice(0, 10), mmdd = iso.slice(5), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
@@ -2715,18 +2734,13 @@ function coachOnNow(){
     .sort(function(a, b){ return minOf(a.t) - minOf(b.t); })[0];
   return next ? next.c : "";
 }
-(function(){
-  var pick = coachOnNow();
-  if (pick && coaches.indexOf(pick) < 0) bySel.appendChild(new Option(pick, pick));
-  bySel.value = pick;
-})();
 
-// Day and date at the top: the roster's class date, or today if the list is empty.
-(function(){
+// Day and date at the top: the roster's (first) class date, or today if the list is empty.
+function setDayline(){
   var iso = roster[0] && roster[0].d;
   var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
   document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-})();
+}
 
 // ---------- Speech ----------
 // iPhone/iPad: browser speech-to-text is unreliable (Chrome on iOS doesn't support it), so use the keyboard's own mic instead.
@@ -2752,9 +2766,17 @@ function startDictation(btn, ta){
 var list = document.getElementById("list");
 function render(){
   list.innerHTML = "";
-  if (!roster.length) { list.appendChild(el("div","empty","No first-timers, trials, non-members or milestones on the list. Use “Someone not on the list” for walk-ins.")); return; }
+  if (!roster.length) {
+    var msg = rosterState === "loading" ? "Loading today\u2019s list\u2026"
+      : rosterState === "offline" ? "Couldn\u2019t load the list. Check your signal and reopen this page, or open today\u2019s Coach Companion link from the SALES OPS post."
+      : rosterState === "none" ? NO_LIST_MSG
+      : "No first-timers, trials, non-members or milestones on the list. Use “Someone not on the list” for walk-ins.";
+    list.appendChild(el("div","empty", msg)); return;
+  }
   // No summary banner (Heath, Dec 3 2026): each card already flags "No questionnaire yet".
-  function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : (p.t + " · Coach " + (p.c || "TBD")); }
+  // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
+  var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
+  function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : ((days.length > 1 ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + p.t + " · Coach " + (p.c || "TBD")); }
   var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
   times.forEach(function(group){
     list.appendChild(el("h2", null, group));
@@ -3165,11 +3187,30 @@ function shrinkPhoto(file, done){
 
 document.getElementById("walkin").addEventListener("click", function(){
   var p = { i: "WALKIN-" + Date.now(), n: "Walk-in", d: roster[0] ? roster[0].d : "", t: "", c: "", k: "Walk-in", v: 1 };
-  roster.push(p); render();
+  roster.push(p); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render();
   var cards = list.querySelectorAll(".card"); var last = cards[cards.length - 1]; last.classList.add("open"); last.scrollIntoView({behavior:"smooth"});
 });
 
-render();
+// Start: show what we have now (the #r= list, or "Loading"), then swap in the live list when it arrives.
+function boot(){ fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+var leaderView = null;
+boot();
+if (rosterState === "loading") {
+  var shownRoster = JSON.stringify(roster);
+  loadLiveRoster(function(fresh, state){
+    function apply(){ roster = fresh; rosterState = state; boot(); }
+    if (JSON.stringify(fresh) === shownRoster) { rosterState = state; if (!fresh.length) boot(); return; }
+    // A coach already working on a card (from the #r= list) keeps it until they tap to load the newer list.
+    if (document.querySelector(".card.open")) {
+      var bar = el("button","walkin","Newer list ready \u00b7 tap to load it");
+      bar.style.marginTop = "0"; bar.style.marginBottom = "12px";
+      bar.addEventListener("click", function(){ bar.remove(); apply(); window.scrollTo(0, 0); });
+      list.parentNode.insertBefore(bar, list);
+      return;
+    }
+    apply();
+  });
+}
 
 // ---------- Past visits + Leader tab (Heath, Dec 5 2026) ----------
 // p.h = the person's last 2-3 Coach Companion outcomes [{d:"12/3", c:"Angel", o:"Not closed, rebooked Fri 5pm", n:"note"}],
@@ -3182,7 +3223,7 @@ function histBox(h){
 // The sales leader's own notes, one box per person on the roster. Saved notes reach the 6pm prep (Leader Notes tab),
 // which shows them on the person's card (📌) and as a line in the SALES OPS post. The roster link rides in SALES OPS,
 // so the team sees these notes too: no health details.
-var leaderView = document.getElementById("leaderview"), coachView = document.getElementById("coachview");
+leaderView = document.getElementById("leaderview"); var coachView = document.getElementById("coachview");
 function renderLeader(){
   leaderView.innerHTML = "";
   var who = el("div","who"); var wl = el("label", null, "Leader"); wl.htmlFor = "lby"; who.appendChild(wl);
@@ -3191,7 +3232,7 @@ function renderLeader(){
   leaderView.appendChild(who);
   leaderView.appendChild(el("div","lintro","Add anything the coach should know before they meet them. Notes saved by 6pm the day before show on the coach's card and in that night's SALES OPS post. The team sees these, so no health details."));
   var people = roster.filter(function(p){ return p.k !== "Walk-in"; });
-  if (!people.length) { leaderView.appendChild(el("div","empty","Nobody on this list yet.")); return; }
+  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list\u2026" : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
   function gk(p){ return (p.d ? pretty(p.d) + " · " : "") + (p.t || "") + " · Coach " + (p.c || "TBD"); }
   var groups = []; people.forEach(function(p){ if (groups.indexOf(gk(p)) < 0) groups.push(gk(p)); });
   groups.forEach(function(gname){
