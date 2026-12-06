@@ -2505,7 +2505,7 @@ function agreementUrl(p, kind, product, coach, phone){
 //   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial),
 //   ln/lb: leader note and who wrote it, h:[{d,c,o,n}] past visits}]>
 // q = 1 questionnaire on file, 0 = not yet (page shows the questionnaire QR). Missing q = unknown, no flag.
-var ROSTER_API = ""; // "Plu Ultra Coach Roster" Apps Script web app URL (…/exec). Empty = live list off, #r= links only.
+var ROSTER_API = "https://script.google.com/macros/s/AKfycbxS0Y_c7e2zu4XMcwIC7AFsuyk3l74i1iCm1AcIgipkh08Us0a-NATcgGbXLILGdcJN5w/exec"; // "Plu Ultra Coach Roster" Apps Script web app (…/exec). Needs #k=<token> in the page link; without it the page falls back to #r= links.
 var ROSTER_STUDIO = "chandler-north";
 var NO_LIST_MSG = "No list loaded. Open today\u2019s Coach Companion link from the SALES OPS post.";
 function hashParam(k){ var m = location.hash.match(new RegExp("[#&]" + k + "=([^&]+)")); return m ? m[1] : ""; }
