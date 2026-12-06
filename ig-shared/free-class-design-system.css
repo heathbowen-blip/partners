@@ -1,0 +1,78 @@
+/* Shared Plu Ultra design layer for the FREE-CLASS family (studio-leader free-class pages, ambassador pages, friendofheath).
+   Gotham Narrow only, navy #211551 ground, white text, square corners, ONE red (#D6001C) = the main button(s) only.
+   Load after the page's own <style> and after /ig-shared/fonts/gotham-narrow.css. Edit here and every page updates. */
+:root{
+  --navy:#211551;--red:#D6001C;
+  --paper:#211551;--card:transparent;--ink:#fff;--muted:#fff;--line:rgba(255,255,255,.35);--gray:#fff;--gray-soft:#fff;--panel:transparent;
+  --num-bg:#fff;--num-fg:#211551;--eyebrow:#fff;--accent:#fff;--accent-fg:#211551;
+  --display-font:"Gotham Narrow","Arial Narrow",Arial,sans-serif;
+  --font:"Gotham Narrow","Arial Narrow",Arial,sans-serif;
+  --cta-bg:#D6001C;--cta-fg:#fff;
+}
+html,body{background:#211551!important;color-scheme:dark}
+*,*::before,*::after{border-radius:0!important;box-shadow:none!important}
+body,input,button,.cta,.copy,.copy-btn,.claim-btn,.code,.signed,.studio-tag,.tagline{font-family:"Gotham Narrow","Arial Narrow",Arial,sans-serif!important}
+body{color:#fff;font-weight:400;font-size:18px;line-height:1.5}
+a{color:#fff}
+
+/* Headlines: 900, caps, tight, one line per row (nowrap + vw-scaled size) */
+h1,h2,h3,.code,.sec,.studio-tag,.brand-mark,.steps h2,.steps h3{font-weight:900!important;text-transform:uppercase;letter-spacing:0!important;line-height:.9!important}
+h1{white-space:normal;text-wrap:balance;margin-bottom:18px}
+/* font-size fits the longest headline line (~14.6em wide in Gotham Narrow Black) inside wrap(16px)+hero padding(16px) */
+.hero-grid h1{font-size:clamp(34px,9.4vw,56px)!important}
+.hero-grid>div{min-width:0}
+div.hero{padding-inline:16px!important}
+@media(min-width:760px){div.hero{padding-inline:40px!important}.hero-grid h1{font-size:56px!important}}
+/* friendofheath: single sentence headline, scaled to fit one line (~19.6em) inside 720px/20px wrap */
+section.hero h1{font-size:clamp(30px,8.6vw,44px)!important}
+h1 em{color:#fff!important;font-style:normal}
+h2.sec{font-size:clamp(26px,8vw,40px)!important;color:#fff!important}
+.steps h3{font-size:19px!important;line-height:1!important;color:#fff!important}
+.signed{font-style:normal;font-weight:700}
+
+/* Labels / kickers */
+.eyebrow,.code-card h2,.code-label,.picker-label,.studios-eyebrow,.tagline,.brand-sub{
+  font-size:12px!important;font-weight:700!important;letter-spacing:.24em!important;text-transform:uppercase;color:#fff!important}
+.studios-eyebrow::after{background:#fff!important}
+
+/* Body copy */
+.lede,.sub,.steps p,.steps ol,.band address,.code-fine,.code-card p{font-size:18px!important;font-weight:400;color:#fff!important;line-height:1.45}
+.fine,footer,.band .fine{font-size:14px!important;font-weight:400;color:#fff!important}
+.locations strong,.locations address{color:#fff!important}
+
+/* Header (white band keeps the navy/red logo art legible) */
+.top{background:#fff!important;border-bottom:0!important}
+.top .studio-tag{color:#211551!important;font-size:16px!important;letter-spacing:.12em!important;text-align:center;line-height:1!important}
+header.brand{background:#fff;padding:28px 0 20px!important;margin:0 -20px}
+header.brand .tagline{color:#211551!important}
+.divider{display:none}
+
+/* Cards / steps: navy ground, hairline white borders */
+.code-card{background:transparent!important;border:2px solid #fff!important;border-top:2px solid #fff!important;color:#fff}
+.code{background:transparent!important;border:2px dashed #fff!important;color:#fff!important;font-size:clamp(24px,8vw,40px)!important}
+.steps li,.studio-card,.steps{background:transparent!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff}
+.num{background:#fff!important;color:#211551!important;font-weight:900}
+.band{background:#211551!important;border-top:1px solid rgba(255,255,255,.35)}
+.hero{border-radius:0!important}
+.brand-head{border-bottom:1px solid rgba(255,255,255,.35)!important}
+footer{border-top:1px solid rgba(255,255,255,.35)!important}
+footer .pu{color:#fff!important}
+
+/* Copy buttons: white on navy (no red) */
+.copy,.copy-btn{background:#fff!important;color:#211551!important;border:0!important;font-weight:900!important;text-transform:uppercase;font-size:18px!important;min-height:56px;letter-spacing:0}
+.copy.ok,.copy-btn[data-copied="true"]{background:#fff!important;color:#211551!important;border:0!important}
+
+/* Studio picker (chandler-north / santan-village-michelle variant): no red active state */
+.studio-picker a{background:transparent!important;border:2px solid #fff!important;color:#fff!important;font-weight:700;font-size:16px;min-height:44px;align-items:center}
+.studio-picker a.active{background:#fff!important;color:#211551!important;border-color:#fff!important}
+
+/* The ONE red: main button(s). Full width, 56px, 900 caps 18-19px */
+.cta,.claim-btn{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:56px;background:#D6001C!important;color:#fff!important;border:0!important;font-weight:900!important;font-size:18px!important;text-transform:uppercase;letter-spacing:0!important;padding:0 24px;transform:none!important;filter:none!important;text-align:center}
+.cta:hover,.cta:active,.claim-btn:hover{background:#D6001C!important;transform:none!important;filter:none!important}
+.cta:focus-visible,.copy:focus-visible,.claim-btn:focus-visible{outline:3px solid #fff!important;outline-offset:3px}
+
+/* friendofheath studio cards: stack name over a full-width button */
+.studio-card{flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+.studio-name{font-weight:900!important;font-size:18px!important;text-transform:uppercase;color:#fff}
+.brand-mark{font-size:22px!important}
+.claim-btn{flex:none}
