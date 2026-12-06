@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Coach Companion | F45 Chandler North</title>
+<!-- Saved to the Home Screen (studio COACH iPad, or a coach's own phone): opens full screen as "Coach Companion". -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coach Companion">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="/ig-shared/fonts/GothamNarrow-Black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
 <style>
@@ -2508,6 +2514,7 @@ function agreementUrl(p, kind, product, coach, phone){
 var ROSTER_API = "https://script.google.com/macros/s/AKfycbxS0Y_c7e2zu4XMcwIC7AFsuyk3l74i1iCm1AcIgipkh08Us0a-NATcgGbXLILGdcJN5w/exec"; // "Plu Ultra Coach Roster" Apps Script web app (…/exec). Needs #k=<token> in the page link; without it the page falls back to #r= links.
 var ROSTER_STUDIO = "chandler-north";
 var NO_LIST_MSG = "No list loaded. Open today\u2019s Coach Companion link from the SALES OPS post.";
+var OLD_KEY_MSG = "This Coach Companion link has changed. Ask your studio leader for the new link, then save it again.";
 function hashParam(k){ var m = location.hash.match(new RegExp("[#&]" + k + "=([^&]+)")); return m ? m[1] : ""; }
 function hashRoster(){
   var r = hashParam("r");
@@ -2520,10 +2527,14 @@ function hashRoster(){
   } catch (e) { return null; }
 }
 var HASH_LIST = hashRoster();
+// The permanent link's code (#k=) is remembered on this device, so the Home Screen app and the SALES OPS post links
+// still load the live list if the code drops off the address. A changed code is forgotten (see loadLiveRoster).
+var KEY_STORE = "rosterKey:" + "chandler-north";
 var ROSTER_KEY = hashParam("k");
+try { if (ROSTER_KEY) localStorage.setItem(KEY_STORE, ROSTER_KEY); else ROSTER_KEY = localStorage.getItem(KEY_STORE) || ""; } catch (e) {}
 var roster = HASH_LIST ? HASH_LIST.slice() : [];
 // "live" = from the Apps Script; "hash" = from the #r= link; "loading"; "none" = no list (no token, wrong token, nothing saved);
-// "offline" = couldn't reach the Apps Script and the link has no #r= list.
+// "offline" = couldn't reach the Apps Script and the link has no #r= list; "oldkey" = the code was changed (old bookmark).
 var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "none");
 // Calls done(list, state) with the list to show.
 function loadLiveRoster(done){
@@ -2531,7 +2542,11 @@ function loadLiveRoster(done){
   fetch(url).then(function(r){ return r.json(); }).then(function(j){
     if (j && j.ok && Array.isArray(j.roster) && j.roster.length) done(j.roster, "live");
     else if (j && j.ok && HASH_LIST) done(HASH_LIST.slice(), "hash"); // right token, nothing saved yet: the post's own list
-    else done([], "none");                                            // wrong token, or nothing saved
+    else if (j && j.ok) done([], "none");                             // right token, nothing saved
+    else {                                                            // wrong or changed token: forget it
+      try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+      done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "oldkey");
+    }
   }).catch(function(){ done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
 }
 
@@ -2769,6 +2784,7 @@ function render(){
   if (!roster.length) {
     var msg = rosterState === "loading" ? "Loading today\u2019s list\u2026"
       : rosterState === "offline" ? "Couldn\u2019t load the list. Check your signal and reopen this page, or open today\u2019s Coach Companion link from the SALES OPS post."
+      : rosterState === "oldkey" ? OLD_KEY_MSG
       : rosterState === "none" ? NO_LIST_MSG
       : "No first-timers, trials, non-members or milestones on the list. Use “Someone not on the list” for walk-ins.";
     list.appendChild(el("div","empty", msg)); return;
@@ -3232,7 +3248,7 @@ function renderLeader(){
   leaderView.appendChild(who);
   leaderView.appendChild(el("div","lintro","Add anything the coach should know before they meet them. Notes saved by 6pm the day before show on the coach's card and in that night's SALES OPS post. The team sees these, so no health details."));
   var people = roster.filter(function(p){ return p.k !== "Walk-in"; });
-  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list\u2026" : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
+  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list\u2026" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
   function gk(p){ return (p.d ? pretty(p.d) + " · " : "") + (p.t || "") + " · Coach " + (p.c || "TBD"); }
   var groups = []; people.forEach(function(p){ if (groups.indexOf(gk(p)) < 0) groups.push(gk(p)); });
   groups.forEach(function(gname){
