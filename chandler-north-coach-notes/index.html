@@ -150,7 +150,7 @@
   <div class="hrow"><img src="/ig-shared/f45-logo-white.png" alt="F45 Training"><span class="lab">Chandler North</span></div>
   <div class="lab dayline" id="dayline"></div>
   <h1>Let's take care of our people.</h1>
-  <p id="sub">Coach Companion · questionnaire before class, notes after.</p>
+  <p id="sub">Coach Companion · your notes after class.</p>
 </header>
 <nav class="tabs" id="tabs"><button data-v="coach" class="on">Coaches</button><button data-v="leader">Leader</button></nav>
 <main>
@@ -2588,7 +2588,9 @@ function uploadToDrive(file, name, kind, onPct){
   });
 }
 // Questionnaire only for regular first classes, the green stars (Heath, Dec 3 2026): not trials, not ClassPass/Wellhub/other app guests.
-function needsQ(p){ return p.q === 0 && p.k === "First class" && !p.a; }
+// Questionnaire off for v1.1 (Heath, Dec 6 2026): returns in v1.2 once the team has the basics and the athletics team weighs in.
+var QUESTIONNAIRE_ON = false;
+function needsQ(p){ return QUESTIONNAIRE_ON && p.q === 0 && p.k === "First class" && !p.a; }
 // Questionnaire link pre-filled with what the booking already knows (Heath, Dec 3 2026): name, email, first-class date,
 // booking ID. Studio is set by the studio's check-in page. Phone stays for the guest to type.
 // Liability waiver (Heath, Dec 3 2026): required for ClassPass first visits; the phone number is collected as part of
@@ -3284,7 +3286,7 @@ function showView(v){
   var leader = v === "leader";
   leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader ? "none" : "";
   [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
-  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · questionnaire before class, notes after.";
+  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · your notes after class.";
   if (leader) renderLeader();
 }
 [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ showView(b.dataset.v); }); });
