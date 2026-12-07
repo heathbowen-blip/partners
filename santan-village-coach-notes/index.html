@@ -2664,8 +2664,14 @@ var OUTCOMES = {
 };
 // Santan Village weekly class times for the rebook picker (phase starting Dec 7 2026, read from Mindbody Dec 3).
 // Update each phase. 0 = Sunday. Coach = the usual coach for that slot.
-var SCHEDULE = {   // TODO: Santan weekly class times + usual coach, from Mindbody 437452 (0 = Sunday). Empty until supplied.
-  0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: []
+var SCHEDULE = {   // Santan weekly times + coach, read from the public f45training.com/studio/santanvillage schedule on Dec 7 2026 (Sun-Sat, Dec 7-13; Monday from Dec 14). Coaches rotate: re-check each phase.
+  0: [["8:30am","Nicole Charley"]],
+  1: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["9:00am","Evan Williams"],["12:00pm","Niki Moreira"],["4:30pm","Michael McKinzie"],["5:30pm","Michael McKinzie"]],
+  2: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["9:00am","Evan Williams"],["12:00pm","Lindsey Sasser"],["5:00pm","Jack Kentopp"]],
+  3: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["7:00am","Michelle Roth"],["9:00am","Michelle Roth"],["12:00pm","Nicole Charley"],["4:30pm","Jack Kentopp"],["5:30pm","Jack Kentopp"]],
+  4: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["9:00am","Evan Williams"],["12:00pm","Lindsey Sasser"],["5:00pm","Aaron Wyner"]],
+  5: [["5:00am","Nicole Charley"],["6:00am","Nicole Charley"],["9:00am","Nicole Charley"],["12:00pm","Nicole Charley"],["4:30pm","Amanda Levy"]],
+  6: [["7:15am","Cameron Poupard"],["8:30am","Cameron Poupard"]]
 };
 var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
 var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
@@ -2746,7 +2752,7 @@ function fillCoaches(){   // re-run when the live roster arrives, so tonight's s
   var keep = bySel.dataset.touched ? bySel.value : "";   // the coach's own pick survives; an automatic pick is redone
   coaches = [];
   roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
-  [] /* TODO: Santan coaches */.forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
+  ["Evan Williams","Daniel Oliver","Kyle Naope","Lindsey Sasser","Jack Kentopp","Michelle Roth","Nicole Charley","Aaron Wyner","Amanda Levy","Cameron Poupard","Niki Moreira","Michael McKinzie","Maren"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
   coaches.sort(function(a, b){ return a.localeCompare(b); });
   bySel.innerHTML = "";
   bySel.appendChild(new Option("Choose one", ""));
