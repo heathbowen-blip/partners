@@ -143,6 +143,40 @@
   .lcard .lsave:disabled{background:#b9b4cc}
   .lcard textarea{min-height:80px;margin-top:10px}
   .lintro{background:#fff;border:1px solid var(--line);padding:12px 14px;font-size:14px;line-height:1.4;margin-bottom:6px}
+  /* Leader tab "All notes" view (Heath, Dec 7 2026): every person on one screen, paste-and-match, one Save all. */
+  .seg{display:flex;margin-bottom:6px;border:1px solid var(--navy)}
+  .seg button{flex:1;padding:13px 6px;border:0;background:#fff;color:var(--navy);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+  .seg button.on{background:var(--navy);color:#fff}
+  .deadline{background:var(--navy);color:#fff;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px}
+  .pastebox{background:#fff;border:1px solid var(--line);padding:14px;margin-bottom:6px}
+  .pastebox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:6px}
+  .pastebox textarea{min-height:120px;margin-top:8px}
+  .btn2{display:flex;gap:8px;margin-top:8px}
+  .btn2 button{flex:1;padding:14px 8px;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
+  .btn2 button.pri{background:var(--navy);color:#fff}
+  .mres{margin-top:12px;font-size:14px;line-height:1.4}
+  .mres .ok{border-left:4px solid #12784a;background:#f1f9f4;padding:10px 12px;margin-bottom:8px}
+  .mres .bad{border-left:4px solid var(--red);background:#fff5f6;padding:10px 12px;margin-bottom:8px}
+  .mres .bad + .bad{margin-top:-2px}
+  .mres h3{margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy)}
+  .fix{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+  .fix:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .fix .why{font-size:12px;color:var(--grey);margin:2px 0 6px}
+  .fix select{width:100%;font-size:16px;padding:10px;border:1px solid var(--line);background:#fff;color:var(--black);-webkit-appearance:none;appearance:none}
+  .fix button{margin-top:6px;width:100%;padding:11px;border:1px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .arow{background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:12px}
+  .arow.chg{border-color:var(--navy);box-shadow:inset 4px 0 0 var(--navy)}
+  .arow.ok{border-color:#12784a}
+  .arow.fail{border-color:var(--red)}
+  .arow .top{display:flex;gap:12px;align-items:center}
+  .arow textarea{min-height:76px;margin-top:10px}
+  .astat{font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px;color:var(--grey)}
+  .arow.chg .astat{color:var(--navy)}
+  .arow.ok .astat{color:#12784a}
+  .arow.fail .astat{color:var(--red)}
+  .savebar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:6px}
+  .savebar .send{display:block}
+  .savesum{font-size:13px;color:var(--grey);margin-top:6px;text-align:center}
 </style>
 </head>
 <body>
@@ -2471,7 +2505,8 @@ var qrcode = function() {
 // Backend: "Chandler North Coach Notes" (shown to coaches as Coach Companion) in Zapier (TEST_MODE on until go-live). Empty = demo mode (shows what would be sent).
 var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/TQcRcCUglkOnSpt3/";
 // Leader tab (Heath, Dec 5 2026): the sales leader's notes go to the "Chandler North Leader Notes" Zapier workflow
-// (Leader Notes tab of the check-in sheet). The 6pm prep puts them on the person's card and in the SALES OPS post.
+// (Leader Notes tab of the check-in sheet). Publish on Check-off / the 7pm Fallback read them up to post time (Dec 5 2026)
+// and put them on the person's card and in the SALES OPS post.
 // Empty = demo mode (shows what would be sent).
 var LEADER_ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/SKoqLWocfE7lCRCJ/"; // Chandler North Leader Notes (Zapier, live Dec 5 2026)
 var LEADER_DEFAULT = "Erin";
@@ -2799,12 +2834,17 @@ function render(){
     roster.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(card(p)); });
   });
 }
-function card(p){
-  var c = el("div","card");
-  var head = el("button","row");
+// Tag badge [class, label] for a person: also used by the Leader tab's All notes view.
+function badgeFor(p){
   var b = BADGE[p.k] || BADGE["Walk-in"];
   if (p.k === "First class" && p.a) b = p.a === "ClassPass" ? ["b-cp","ClassPass\nFirst Visit"] : ["b-agg",(p.a === "Aggregator" ? "Other" : p.a) + "\nFirst Visit"];
   if (p.k === "Non-member" && p.p) b = ["b-nm", p.p];
+  return b;
+}
+function card(p){
+  var c = el("div","card");
+  var head = el("button","row");
+  var b = badgeFor(p);
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : ("First visit" + (p.p ? " · " + p.p : ""))));
@@ -3236,9 +3276,19 @@ function histBox(h){
   h.forEach(function(x){ hb.appendChild(el("div", null, [x.d, x.c, x.o].filter(Boolean).join(" · ") + (x.n ? ": " + x.n : ""))); });
   return hb;
 }
-// The sales leader's own notes, one box per person on the roster. Saved notes reach the 6pm prep (Leader Notes tab),
+// The sales leader's own notes, one box per person on the roster. Saved notes (Leader Notes tab) are read up to post time,
 // which shows them on the person's card (📌) and as a line in the SALES OPS post. The roster link rides in SALES OPS,
 // so the team sees these notes too: no health details.
+// The one save path for leader notes (One at a time and All notes both use it). POSTs to LEADER_ENDPOINT; the post
+// workflows read the Leader Notes tab up to post time. mode "no-cors" means the reply can't be read: "saved" = Zapier took the request.
+// Resolves { demo: payload } in demo mode (no endpoint), nothing sent. Remembers the saved text (lsaved:) to spot changes.
+function sendLeaderNote(p, note, by){
+  var payload = { bookingId: p.i, name: p.n, first: p.f || "", last: p.l || "", email: p.e || "", classDate: p.d || "", classTime: p.t || "",
+                  coach: p.c || "", type: p.k, note: note, by: by, ua: (navigator.userAgent || "").slice(0, 160) };
+  if (!LEADER_ENDPOINT) return Promise.resolve({ demo: payload });
+  return fetch(LEADER_ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(payload) })
+    .then(function(){ store("lsent:" + p.i, "1"); store("lsaved:" + p.i, note); return {}; });
+}
 leaderView = document.getElementById("leaderview"); var coachView = document.getElementById("coachview");
 function renderLeader(){
   leaderView.innerHTML = "";
@@ -3246,7 +3296,16 @@ function renderLeader(){
   var lby = el("input"); lby.id = "lby"; lby.value = store("leaderName") || LEADER_DEFAULT; who.appendChild(lby);
   lby.addEventListener("input", function(){ store("leaderName", lby.value.trim()); });
   leaderView.appendChild(who);
-  leaderView.appendChild(el("div","lintro","Add anything the coach should know before they meet them. Notes saved by 6pm the day before show on the coach's card and in that night's SALES OPS post. The team sees these, so no health details."));
+  var mode = store("leaderMode") === "all" ? "all" : "one";
+  var seg = el("div","seg"); seg.setAttribute("role","tablist");
+  [["one","One at a time"],["all","All notes"]].forEach(function(m){
+    var b = el("button", m[0] === mode ? "on" : null, m[1]); b.type = "button"; b.setAttribute("aria-pressed", m[0] === mode ? "true" : "false");
+    b.addEventListener("click", function(){ if (m[0] === mode) return; if (allNotesDirty() && !confirm("You have notes that aren't saved yet. They stay in the boxes on this device. Switch anyway?")) return; store("leaderMode", m[0]); renderLeader(); });
+    seg.appendChild(b);
+  });
+  leaderView.appendChild(seg);
+  if (mode === "all") { renderAllNotes(lby); return; }
+  leaderView.appendChild(el("div","lintro","Add anything the coach should know before they meet them. Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Saved notes show on the coach's card and in the SALES OPS post. The team sees these, so no health details."));
   var people = roster.filter(function(p){ return p.k !== "Walk-in"; });
   if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list\u2026" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
   function gk(p){ return (p.d ? pretty(p.d) + " · " : "") + (p.t || "") + " · Coach " + (p.c || "TBD"); }
@@ -3268,18 +3327,196 @@ function renderLeader(){
         var note = ta.value.trim(), by = lby.value.trim();
         if (!note) { alertBox(res, "Type a note first."); return; }
         if (!by) { alertBox(res, "Add your name at the top first."); lby.focus(); return; }
-        var payload = { bookingId: p.i, name: p.n, first: p.f || "", last: p.l || "", email: p.e || "", classDate: p.d || "", classTime: p.t || "",
-                        coach: p.c || "", type: p.k, note: note, by: by, ua: (navigator.userAgent || "").slice(0, 160) };
-        if (!LEADER_ENDPOINT) { res.innerHTML = ""; res.appendChild(el("div","sent","Demo mode: nothing sent. This is what would be saved:")); res.appendChild(el("pre", null, JSON.stringify(payload, null, 2))); return; }
         save.disabled = true; save.textContent = "Saving…";
-        fetch(LEADER_ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(payload) })
-          .then(function(){ store("lsent:" + p.i, "1"); res.innerHTML = ""; save.textContent = "Saved ✓ · Save again"; save.disabled = false; })
+        sendLeaderNote(p, note, by)
+          .then(function(r){
+            save.disabled = false;
+            if (r.demo) { save.textContent = "Save note"; res.innerHTML = ""; res.appendChild(el("div","sent","Demo mode: nothing sent. This is what would be saved:")); res.appendChild(el("pre", null, JSON.stringify(r.demo, null, 2))); return; }
+            res.innerHTML = ""; save.textContent = "Saved ✓ · Save again"; })
           .catch(function(){ alertBox(res, "Couldn't save. Check your signal and try again."); save.textContent = "Save note"; save.disabled = false; });
       });
       leaderView.appendChild(c);
     });
   });
 }
+// ---------- Leader tab: All notes (Heath, Dec 7 2026) ----------
+// Every person on the roster in one column with an always-open note box, a "Paste notes" box that matches
+// "Name: note" lines to people, and one Save all that sends only changed notes through sendLeaderNote (the same
+// path as One at a time). Box text is kept on this device as it's typed (ln:<bookingId>, shared with One at a time).
+// Portable: needs only roster, store, el, badgeFor, pretty, WD, sendLeaderNote, leaderView and the .seg/.arow CSS.
+var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out; those stay in the questionnaire to-do.";
+var allRows = [];   // [{p, ta, row, stat, base}] for the view on screen
+function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in"; }); }
+function savedNote(p){ var s = store("lsaved:" + p.i); return (s != null ? s : (p.ln || "")).trim(); }
+function rowChanged(r){ var v = r.ta.value.trim(); return !!v && v !== r.base; }
+function allNotesDirty(){ return allRows.some(function(r){ return document.body.contains(r.ta) && rowChanged(r); }); }
+window.addEventListener("beforeunload", function(e){ if (allNotesDirty()) { e.preventDefault(); e.returnValue = ""; } });
+// Names compare lowercase, letters only: "Sarah K." -> "sarah k".
+function normName(s){ return (s || "").toLowerCase().replace(/[^a-z\s'-]/g, " ").replace(/['-]/g, "").replace(/\s+/g, " ").trim(); }
+function firstOf(p){ return normName(p.f || (p.n || "").split(/\s+/)[0]); }
+// Who a pasted name means: full name, first name, or first name + last initial. Returns the matching people.
+function whoIs(name, people){
+  var n = normName(name); if (!n) return [];
+  var full = people.filter(function(p){ return normName(p.n) === n || (p.f && p.l && normName(p.f + " " + p.l) === n); });
+  if (full.length) return full;
+  var parts = n.split(" ");
+  return people.filter(function(p){
+    if (firstOf(p) !== parts[0]) return false;
+    if (parts.length === 1) return true;
+    var last = normName(p.l || (p.n || "").split(/\s+/).slice(1).join(" "));
+    return !!last && last.indexOf(parts.slice(1).join(" ")) === 0;   // "Sarah K" or "Sarah Kim"
+  });
+}
+// Split the pasted text into { matched:[{p, note, line}], problems:[{line, name, note, why, options}] }.
+function matchPaste(text, people){
+  var matched = [], problems = [], used = {};
+  text.split(/\r?\n/).forEach(function(raw){
+    var line = raw.replace(/^\s*[-*•]\s*/, "").trim(); if (!line) return;
+    var m = line.match(/^([^:]{1,60}):\s*([\s\S]*)$/);
+    if (!m) { problems.push({ line: line, name: "", note: line, why: "No “Name:” at the start.", options: people }); return; }
+    var name = m[1].trim(), note = m[2].trim();
+    if (!note) { problems.push({ line: line, name: name, note: "", why: "No note after the name.", options: [] }); return; }
+    var hits = whoIs(name, people);
+    if (hits.length === 1 && used[hits[0].i]) problems.push({ line: line, name: name, note: note, why: hits[0].n + " already has a line above. Pick who this one is for.", options: people });
+    else if (hits.length === 1) { used[hits[0].i] = 1; matched.push({ p: hits[0], note: note, line: line }); }
+    else if (hits.length > 1) problems.push({ line: line, name: name, note: note, why: "More than one " + name + " tonight. Pick one.", options: hits });
+    else problems.push({ line: line, name: name, note: note, why: "Nobody called " + name + " on this list.", options: people });
+  });
+  return { matched: matched, problems: problems };
+}
+function personLabel(p, multiDay){ return p.n + " · " + (multiDay && p.d ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " " : "") + (p.t || "") + (p.c ? " · " + p.c : ""); }
+
+function renderAllNotes(lby){
+  allRows = [];
+  leaderView.appendChild(el("div","deadline", ALL_DEADLINE));
+  var people = leaderPeople();
+  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list…" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
+  var days = []; people.forEach(function(p){ if (p.d && days.indexOf(p.d) < 0) days.push(p.d); });
+  var multiDay = days.length > 1;
+  var byId = {};
+
+  // Paste box
+  var pb = el("div","pastebox"); pb.appendChild(el("b", null, "Paste notes"));
+  pb.appendChild(el("div","hint","One line per person: “Name: note”. First name or full name. Nothing saves until you tap Save all."));
+  var pta = el("textarea"); pta.placeholder = "Sarah: Works nights, likes the 12pm.\nMarcus Lee: Ask about his half marathon."; pta.setAttribute("aria-label","Paste notes"); pb.appendChild(pta);
+  var pbtns = el("div","btn2"); var mbtn = el("button","pri","Match"); var ubtn = el("button", null, "Undo paste"); ubtn.style.display = "none";
+  pbtns.appendChild(mbtn); pbtns.appendChild(ubtn); pb.appendChild(pbtns);
+  var mres = el("div","mres"); pb.appendChild(mres);
+  leaderView.appendChild(pb);
+
+  // One row per person
+  var listBox = el("div");
+  people.forEach(function(p){
+    var row = el("div","arow"); var top = el("div","top");
+    var b = badgeFor(p); top.appendChild(el("span","badge " + b[0], b[1]));
+    var g = el("div","grow"); g.appendChild(el("div","name", p.n));
+    g.appendChild(el("div","meta", (multiDay && p.d ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + (p.t || "Time TBD") + " · Coach " + (p.c || "TBD")));
+    var stat = el("div","astat"); g.appendChild(stat);
+    top.appendChild(g); row.appendChild(top);
+    var ta = el("textarea"); ta.setAttribute("aria-label", "Note for " + p.n);
+    var draft = store("ln:" + p.i);
+    ta.value = draft != null && draft !== "" ? draft : (p.ln || "");
+    row.appendChild(ta);
+    var r = { p: p, ta: ta, row: row, stat: stat, base: savedNote(p), result: "" };
+    ta.addEventListener("input", function(){ store("ln:" + p.i, ta.value); r.result = ""; r.fromPaste = false; paint(r); updateBar(); });
+    allRows.push(r); byId[p.i] = r; listBox.appendChild(row); paint(r);
+  });
+
+  // Save all
+  var bar = el("div","savebar"); var sbtn = el("button","send","Save all"); var ssum = el("div","savesum");
+  bar.appendChild(sbtn); bar.appendChild(ssum);
+  leaderView.appendChild(listBox); leaderView.appendChild(bar);
+
+  function paint(r){
+    var chg = rowChanged(r);
+    r.row.className = "arow" + (r.result === "fail" ? " fail" : r.result === "ok" && !chg ? " ok" : chg ? " chg" : "");
+    r.stat.textContent = r.result === "saving" ? "Saving…"
+      : r.result === "fail" ? "Failed · not saved. Tap Save all to try again"
+      : r.result === "demo" ? "Demo mode · nothing sent"
+      : r.result === "ok" && !chg ? "Saved ✓"
+      : chg ? (r.fromPaste ? "From paste · not saved yet" : "Changed · not saved yet")
+      : r.base ? "Saved note on their card" : "";
+  }
+  function updateBar(){
+    var n = allRows.filter(rowChanged).length;
+    sbtn.textContent = n ? "Save all (" + n + ")" : "Save all"; sbtn.disabled = !n;
+    if (!ssum.dataset.keep) ssum.textContent = n ? n + (n === 1 ? " note" : " notes") + " to save" : "No changes to save";
+  }
+  updateBar();
+
+  // Match: fill the right boxes now (marked "From paste · not saved yet"), list the rest to fix by hand.
+  var undo = null;
+  function fill(p, note){
+    var r = byId[p.i]; if (!r) return;
+    if (!(p.i in undo)) undo[p.i] = r.ta.value;
+    r.ta.value = note; store("ln:" + p.i, note); r.fromPaste = true; r.result = ""; paint(r);
+  }
+  mbtn.addEventListener("click", function(){
+    var res = matchPaste(pta.value, people);
+    mres.innerHTML = "";
+    if (!res.matched.length && !res.problems.length) { mres.appendChild(el("div","bad","Paste some “Name: note” lines first.")); return; }
+    undo = undo || {};
+    var replaced = 0;
+    res.matched.forEach(function(x){ var r = byId[x.p.i]; if (r.ta.value.trim() && r.ta.value.trim() !== x.note) replaced++; fill(x.p, x.note); });
+    if (res.matched.length) {
+      var ok = el("div","ok"); ok.appendChild(el("h3", null, "Matched · " + res.matched.length + " filled in below"));
+      res.matched.forEach(function(x){ ok.appendChild(el("div", null, x.p.n + " ← " + x.note)); });
+      if (replaced) ok.appendChild(el("div","hint", replaced + " box" + (replaced === 1 ? " had" : "es had") + " other text, now replaced. Undo paste puts it back."));
+      ok.appendChild(el("div","hint","Check the boxes, then tap Save all."));
+      mres.appendChild(ok);
+    }
+    if (res.problems.length) {
+      var bad = el("div","bad"); bad.appendChild(el("h3", null, "Fix by hand · " + res.problems.length));
+      res.problems.forEach(function(x){
+        var f = el("div","fix"); f.appendChild(el("div", null, x.line)); f.appendChild(el("div","why", x.why));
+        if (x.note && x.options.length) {
+          var sel = el("select"); sel.setAttribute("aria-label","Who is this for");
+          sel.appendChild(new Option("Who is this for?", ""));
+          x.options.forEach(function(p){ sel.appendChild(new Option(personLabel(p, multiDay), p.i)); });
+          var put = el("button", null, "Put in their box");
+          put.addEventListener("click", function(){
+            var r = byId[sel.value]; if (!r) { sel.focus(); return; }
+            fill(r.p, x.note); f.innerHTML = ""; f.appendChild(el("div", null, r.p.n + " ← " + x.note)); updateBar();
+          });
+          f.appendChild(sel); f.appendChild(put);
+        }
+        bad.appendChild(f);
+      });
+      mres.appendChild(bad);
+    }
+    ubtn.style.display = ""; updateBar();
+  });
+  ubtn.addEventListener("click", function(){
+    if (!undo) return;
+    Object.keys(undo).forEach(function(i){ var r = byId[i]; if (!r) return; r.ta.value = undo[i]; store("ln:" + i, undo[i]); r.fromPaste = false; r.result = ""; paint(r); });
+    undo = null; mres.innerHTML = ""; ubtn.style.display = "none"; updateBar();
+  });
+
+  // Save all: only changed boxes, one at a time through sendLeaderNote, each row shows Saved or Failed.
+  sbtn.addEventListener("click", function(){
+    var by = lby.value.trim();
+    if (!by) { ssum.dataset.keep = ""; ssum.textContent = "Add your name at the top first."; lby.focus(); return; }
+    var todo = allRows.filter(rowChanged); if (!todo.length) return;
+    sbtn.disabled = true; sbtn.textContent = "Saving…"; ssum.dataset.keep = "1"; ssum.textContent = "Saving " + todo.length + "…";
+    var okN = 0, failN = 0, demoN = 0;
+    todo.forEach(function(r){ r.result = "saving"; paint(r); });
+    todo.reduce(function(chain, r){
+      return chain.then(function(){
+        var note = r.ta.value.trim();
+        return sendLeaderNote(r.p, note, by).then(function(x){
+          if (x.demo) { r.result = "demo"; demoN++; } else { r.result = "ok"; r.base = note; r.fromPaste = false; okN++; }
+        }, function(){ r.result = "fail"; failN++; }).then(function(){ paint(r); });
+      });
+    }, Promise.resolve()).then(function(){
+      delete ssum.dataset.keep; updateBar();
+      ssum.textContent = demoN ? "Demo mode: " + demoN + " not sent (no Leader endpoint set)."
+        : failN ? okN + " saved, " + failN + " failed. Check your signal and tap Save all again."
+        : okN + " saved ✓ They’ll show on the cards and in the SALES OPS post.";
+      if (!failN && !demoN) { undo = null; ubtn.style.display = "none"; }
+    });
+  });
+}
+
 function showView(v){
   var leader = v === "leader";
   leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader ? "none" : "";
