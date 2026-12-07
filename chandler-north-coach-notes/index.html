@@ -138,15 +138,7 @@
   .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}
   .tabs button{flex:1;padding:13px 6px;border:0;background:none;font-weight:700;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--grey);border-bottom:3px solid transparent}
   .tabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
-  .lcard{background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:14px}
-  .lcard .lsave{margin-top:8px;width:100%;padding:13px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
-  .lcard .lsave:disabled{background:#b9b4cc}
-  .lcard textarea{min-height:80px;margin-top:10px}
-  .lintro{background:#fff;border:1px solid var(--line);padding:12px 14px;font-size:14px;line-height:1.4;margin-bottom:6px}
   /* Leader tab "All notes" view (Heath, Dec 7 2026): every person on one screen, paste-and-match, one Save all. */
-  .seg{display:flex;margin-bottom:6px;border:1px solid var(--navy)}
-  .seg button{flex:1;padding:13px 6px;border:0;background:#fff;color:var(--navy);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
-  .seg button.on{background:var(--navy);color:#fff}
   .deadline{background:var(--navy);color:#fff;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px}
   .pastebox{background:#fff;border:1px solid var(--line);padding:14px;margin-bottom:6px}
   .pastebox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:6px}
@@ -170,6 +162,9 @@
   .arow.fail{border-color:var(--red)}
   .arow .top{display:flex;gap:12px;align-items:center}
   .arow textarea{min-height:76px;margin-top:10px}
+  /* Row Save (Heath, Dec 7 2026): hidden while the box is empty, navy = something to save, grey = Saved ✓, Retry after a failed save. */
+  .rsave{display:block;margin-top:8px;width:100%;padding:13px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+  .rsave:disabled{background:#b9b4cc;color:#fff}
   .astat{font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px;color:var(--grey)}
   .arow.chg .astat{color:var(--navy)}
   .arow.ok .astat{color:#12784a}
@@ -3279,7 +3274,7 @@ function histBox(h){
 // The sales leader's own notes, one box per person on the roster. Saved notes (Leader Notes tab) are read up to post time,
 // which shows them on the person's card (📌) and as a line in the SALES OPS post. The roster link rides in SALES OPS,
 // so the team sees these notes too: no health details.
-// The one save path for leader notes (One at a time and All notes both use it). POSTs to LEADER_ENDPOINT; the post
+// The one save path for leader notes (row Save and Save all both use it). POSTs to LEADER_ENDPOINT; the post
 // workflows read the Leader Notes tab up to post time. mode "no-cors" means the reply can't be read: "saved" = Zapier took the request.
 // Resolves { demo: payload } in demo mode (no endpoint), nothing sent. Remembers the saved text (lsaved:) to spot changes.
 function sendLeaderNote(p, note, by){
@@ -3290,60 +3285,20 @@ function sendLeaderNote(p, note, by){
     .then(function(){ store("lsent:" + p.i, "1"); store("lsaved:" + p.i, note); return {}; });
 }
 leaderView = document.getElementById("leaderview"); var coachView = document.getElementById("coachview");
+// Leader tab = the All notes list only (Heath, Dec 7 2026: One at a time view and toggle removed).
 function renderLeader(){
   leaderView.innerHTML = "";
   var who = el("div","who"); var wl = el("label", null, "Leader"); wl.htmlFor = "lby"; who.appendChild(wl);
   var lby = el("input"); lby.id = "lby"; lby.value = store("leaderName") || LEADER_DEFAULT; who.appendChild(lby);
   lby.addEventListener("input", function(){ store("leaderName", lby.value.trim()); });
   leaderView.appendChild(who);
-  var mode = store("leaderMode") === "all" ? "all" : "one";
-  var seg = el("div","seg"); seg.setAttribute("role","tablist");
-  [["one","One at a time"],["all","All notes"]].forEach(function(m){
-    var b = el("button", m[0] === mode ? "on" : null, m[1]); b.type = "button"; b.setAttribute("aria-pressed", m[0] === mode ? "true" : "false");
-    b.addEventListener("click", function(){ if (m[0] === mode) return; if (allNotesDirty() && !confirm("You have notes that aren't saved yet. They stay in the boxes on this device. Switch anyway?")) return; store("leaderMode", m[0]); renderLeader(); });
-    seg.appendChild(b);
-  });
-  leaderView.appendChild(seg);
-  if (mode === "all") { renderAllNotes(lby); return; }
-  leaderView.appendChild(el("div","lintro","Add anything the coach should know before they meet them. Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Saved notes show on the coach's card and in the SALES OPS post. The team sees these, so no health details."));
-  var people = roster.filter(function(p){ return p.k !== "Walk-in"; });
-  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list\u2026" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
-  function gk(p){ return (p.d ? pretty(p.d) + " · " : "") + (p.t || "") + " · Coach " + (p.c || "TBD"); }
-  var groups = []; people.forEach(function(p){ if (groups.indexOf(gk(p)) < 0) groups.push(gk(p)); });
-  groups.forEach(function(gname){
-    leaderView.appendChild(el("h2", null, gname));
-    people.filter(function(p){ return gk(p) === gname; }).forEach(function(p){
-      var c = el("div","lcard");
-      c.appendChild(el("div","name", p.n));
-      var b = BADGE[p.k] || BADGE["Walk-in"];
-      c.appendChild(el("div","meta", (p.k === "First class" ? "First visit" : p.k === "Trial" ? "Trial class #" + p.v : b[1]) + (p.p ? " · " + p.p : "") + (p.a ? " · via " + p.a : "")));
-      if (p.ln) { var cur = el("div","lnote"); cur.style.margin = "10px 0 0"; cur.appendChild(el("b", null, "On their card now (" + (p.lb || "leader") + ")")); cur.appendChild(document.createTextNode(p.ln)); c.appendChild(cur); }
-      if (p.h && p.h.length) { var hb = histBox(p.h); hb.style.margin = "10px 0 0"; c.appendChild(hb); }
-      var ta = el("textarea"); ta.placeholder = "e.g. Works nights, likes the 12pm. Ask about her half marathon."; ta.value = store("ln:" + p.i) || ""; c.appendChild(ta);
-      var save = el("button","lsave", store("lsent:" + p.i) ? "Saved ✓ · Save again" : "Save note"); c.appendChild(save);
-      var res = el("div"); c.appendChild(res);
-      ta.addEventListener("input", function(){ store("ln:" + p.i, ta.value); save.textContent = "Save note"; });
-      save.addEventListener("click", function(){
-        var note = ta.value.trim(), by = lby.value.trim();
-        if (!note) { alertBox(res, "Type a note first."); return; }
-        if (!by) { alertBox(res, "Add your name at the top first."); lby.focus(); return; }
-        save.disabled = true; save.textContent = "Saving…";
-        sendLeaderNote(p, note, by)
-          .then(function(r){
-            save.disabled = false;
-            if (r.demo) { save.textContent = "Save note"; res.innerHTML = ""; res.appendChild(el("div","sent","Demo mode: nothing sent. This is what would be saved:")); res.appendChild(el("pre", null, JSON.stringify(r.demo, null, 2))); return; }
-            res.innerHTML = ""; save.textContent = "Saved ✓ · Save again"; })
-          .catch(function(){ alertBox(res, "Couldn't save. Check your signal and try again."); save.textContent = "Save note"; save.disabled = false; });
-      });
-      leaderView.appendChild(c);
-    });
-  });
+  renderAllNotes(lby);
 }
 // ---------- Leader tab: All notes (Heath, Dec 7 2026) ----------
 // Every person on the roster in one column with an always-open note box, a "Paste notes" box that matches
-// "Name: note" lines to people, and one Save all that sends only changed notes through sendLeaderNote (the same
-// path as One at a time). Box text is kept on this device as it's typed (ln:<bookingId>, shared with One at a time).
-// Portable: needs only roster, store, el, badgeFor, pretty, WD, sendLeaderNote, leaderView and the .seg/.arow CSS.
+// "Name: note" lines to people, a Save button on each row, and one Save all that sends only changed notes. Both go
+// through sendLeaderNote. Box text is kept on this device as it's typed (ln:<bookingId>).
+// Portable: needs only roster, store, el, badgeFor, pretty, WD, sendLeaderNote, leaderView and the All notes CSS.
 var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out; those stay in the questionnaire to-do.";
 var allRows = [];   // [{p, ta, row, stat, base}] for the view on screen
 function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in"; }); }
@@ -3397,7 +3352,7 @@ function renderAllNotes(lby){
 
   // Paste box
   var pb = el("div","pastebox"); pb.appendChild(el("b", null, "Paste notes"));
-  pb.appendChild(el("div","hint","One line per person: “Name: note”. First name or full name. Nothing saves until you tap Save all."));
+  pb.appendChild(el("div","hint","One line per person: “Name: note”. First name or full name. Nothing saves until you tap Save or Save all."));
   var pta = el("textarea"); pta.placeholder = "Sarah: Works nights, likes the 12pm.\nMarcus Lee: Ask about his half marathon."; pta.setAttribute("aria-label","Paste notes"); pb.appendChild(pta);
   var pbtns = el("div","btn2"); var mbtn = el("button","pri","Match"); var ubtn = el("button", null, "Undo paste"); ubtn.style.display = "none";
   pbtns.appendChild(mbtn); pbtns.appendChild(ubtn); pb.appendChild(pbtns);
@@ -3417,8 +3372,15 @@ function renderAllNotes(lby){
     var draft = store("ln:" + p.i);
     ta.value = draft != null && draft !== "" ? draft : (p.ln || "");
     row.appendChild(ta);
-    var r = { p: p, ta: ta, row: row, stat: stat, base: savedNote(p), result: "" };
+    var btn = el("button","rsave","Save"); btn.type = "button"; row.appendChild(btn);
+    var r = { p: p, ta: ta, row: row, stat: stat, btn: btn, base: savedNote(p), result: "" };
     ta.addEventListener("input", function(){ store("ln:" + p.i, ta.value); r.result = ""; r.fromPaste = false; paint(r); updateBar(); });
+    btn.addEventListener("click", function(){
+      var by = lby.value.trim();
+      if (!by) { r.stat.textContent = "Add your name at the top first."; lby.focus(); return; }
+      if (!rowChanged(r) || r.result === "saving") return;
+      saveRow(r, by).then(function(){ updateBar(); });
+    });
     allRows.push(r); byId[p.i] = r; listBox.appendChild(row); paint(r);
   });
 
@@ -3431,11 +3393,24 @@ function renderAllNotes(lby){
     var chg = rowChanged(r);
     r.row.className = "arow" + (r.result === "fail" ? " fail" : r.result === "ok" && !chg ? " ok" : chg ? " chg" : "");
     r.stat.textContent = r.result === "saving" ? "Saving…"
-      : r.result === "fail" ? "Failed · not saved. Tap Save all to try again"
+      : r.result === "fail" ? "Failed · not saved. Tap Retry"
       : r.result === "demo" ? "Demo mode · nothing sent"
       : r.result === "ok" && !chg ? "Saved ✓"
       : chg ? (r.fromPaste ? "From paste · not saved yet" : "Changed · not saved yet")
       : r.base ? "Saved note on their card" : "";
+    // Button: hidden while the box is empty; Saving… / Retry / Save (changed, navy) / Saved ✓ (grey, the only grey state).
+    var v = r.ta.value.trim();
+    r.btn.style.display = v ? "" : "none";
+    r.btn.disabled = r.result === "saving" || !chg;
+    r.btn.textContent = r.result === "saving" ? "Saving…" : r.result === "fail" && chg ? "Retry" : chg ? "Save" : "Saved ✓";
+  }
+  // One row through the shared save path. Resolves "ok" | "fail" | "demo"; never rejects.
+  function saveRow(r, by){
+    var note = r.ta.value.trim();
+    r.result = "saving"; paint(r);
+    return sendLeaderNote(r.p, note, by).then(function(x){
+      if (x.demo) r.result = "demo"; else { r.result = "ok"; r.base = note; r.fromPaste = false; }
+    }, function(){ r.result = "fail"; }).then(function(){ paint(r); return r.result; });
   }
   function updateBar(){
     var n = allRows.filter(rowChanged).length;
@@ -3462,7 +3437,7 @@ function renderAllNotes(lby){
       var ok = el("div","ok"); ok.appendChild(el("h3", null, "Matched · " + res.matched.length + " filled in below"));
       res.matched.forEach(function(x){ ok.appendChild(el("div", null, x.p.n + " ← " + x.note)); });
       if (replaced) ok.appendChild(el("div","hint", replaced + " box" + (replaced === 1 ? " had" : "es had") + " other text, now replaced. Undo paste puts it back."));
-      ok.appendChild(el("div","hint","Check the boxes, then tap Save all."));
+      ok.appendChild(el("div","hint","Check the boxes, then tap Save all (or Save on each row)."));
       mres.appendChild(ok);
     }
     if (res.problems.length) {
@@ -3496,21 +3471,18 @@ function renderAllNotes(lby){
   sbtn.addEventListener("click", function(){
     var by = lby.value.trim();
     if (!by) { ssum.dataset.keep = ""; ssum.textContent = "Add your name at the top first."; lby.focus(); return; }
-    var todo = allRows.filter(rowChanged); if (!todo.length) return;
+    var todo = allRows.filter(function(r){ return rowChanged(r) && r.result !== "saving"; }); if (!todo.length) return;
     sbtn.disabled = true; sbtn.textContent = "Saving…"; ssum.dataset.keep = "1"; ssum.textContent = "Saving " + todo.length + "…";
     var okN = 0, failN = 0, demoN = 0;
     todo.forEach(function(r){ r.result = "saving"; paint(r); });
     todo.reduce(function(chain, r){
       return chain.then(function(){
-        var note = r.ta.value.trim();
-        return sendLeaderNote(r.p, note, by).then(function(x){
-          if (x.demo) { r.result = "demo"; demoN++; } else { r.result = "ok"; r.base = note; r.fromPaste = false; okN++; }
-        }, function(){ r.result = "fail"; failN++; }).then(function(){ paint(r); });
+        return saveRow(r, by).then(function(res){ if (res === "ok") okN++; else if (res === "fail") failN++; else demoN++; });
       });
     }, Promise.resolve()).then(function(){
       delete ssum.dataset.keep; updateBar();
       ssum.textContent = demoN ? "Demo mode: " + demoN + " not sent (no Leader endpoint set)."
-        : failN ? okN + " saved, " + failN + " failed. Check your signal and tap Save all again."
+        : failN ? okN + " saved, " + failN + " failed. Check your signal and tap Retry or Save all."
         : okN + " saved ✓ They’ll show on the cards and in the SALES OPS post.";
       if (!failN && !demoN) { undo = null; ubtn.style.display = "none"; }
     });
