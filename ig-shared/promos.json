@@ -11,6 +11,15 @@
   },
   "promos": [
     {
+      "label": "RSVP: FS8 Pilates, Sat Jan 9 ($15)",
+      "url": "https://events.sweatpals.com/3a6ea6da",
+      "studios": [
+        "uptown-phoenix"
+      ],
+      "start": "2026-12-08",
+      "end": "2027-01-09"
+    },
+    {
       "label": "Cyber Monday: buy 10 get 15, buy 20 get 30 class packs",
       "url": "https://form.jotform.com/263135923897166",
       "studios": "all",
