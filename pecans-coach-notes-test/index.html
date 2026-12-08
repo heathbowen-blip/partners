@@ -2559,6 +2559,10 @@ function hashRoster(){
   } catch (e) { return null; }
 }
 var HASH_LIST = hashRoster();
+// DEMO mode = no #r= list on the link (the built-in demo people). Questionnaire was removed in v1.1 (Heath, Dec 8 2026),
+// so demo mode hides the questionnaire wording; a #r= list keeps the original text.
+var DEMO_MODE = !HASH_LIST;
+var DEMO_SUB = "Coach Companion · your notes after class.";
 // The permanent link's code (#k=) is remembered on this device, so the Home Screen app and the SALES OPS post links
 // still load the live list if the code drops off the address. A changed code is forgotten (see loadLiveRoster).
 var KEY_STORE = "rosterKey:demo";
@@ -2864,7 +2868,7 @@ function card(p){
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : ("First visit" + (p.p ? " · " + p.p : ""))));
-  if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
+  if (needsQ(p) && !DEMO_MODE) g.appendChild(el("div","qflag","No questionnaire yet"));
   if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
@@ -3514,11 +3518,12 @@ function showView(v){
   var leader = v === "leader";
   leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader ? "none" : "";
   [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
-  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · questionnaire before class, notes after.";
+  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : (DEMO_MODE ? DEMO_SUB : "Coach Companion · questionnaire before class, notes after.");
   if (leader) renderLeader();
 }
 [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ showView(b.dataset.v); }); });
 // The noon "Leader notes for tomorrow" to-do links here with &m=leader so it opens on this tab.
+if (DEMO_MODE) document.getElementById("sub").textContent = DEMO_SUB;
 if (/[#&]m=leader/.test(location.hash)) showView("leader");
 
 </script>
