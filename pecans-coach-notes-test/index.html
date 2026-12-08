@@ -3115,7 +3115,7 @@ function buildVerdict(panel, p, onChange){
       AGREEMENTS[k].options.forEach(function(o){ g.appendChild(new Option(o.replace(/\s*\*Home studio only/, " (home studio only)"), k + "|" + o)); });
     });
     var g2 = document.createElement("optgroup"); g2.label = "No agreement form"; sel.appendChild(g2);
-    NO_AGREEMENT.forEach(function(o){ g2.appendChild(new Option(o, "none|" + o)); });
+    NO_AGREEMENT.filter(function(o){ return !(p.a && /trial/i.test(o)); }).forEach(function(o){ g2.appendChild(new Option(o, "none|" + o)); });
     sel.value = st.agreement ? st.agreement + "|" + st.product : "";
     more.appendChild(sel);
     var box = el("div"); more.appendChild(box);
