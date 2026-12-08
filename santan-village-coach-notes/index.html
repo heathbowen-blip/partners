@@ -14,7 +14,7 @@
 <link rel="preload" href="/ig-shared/fonts/GothamNarrow-Black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
 <style>
-  /* Plu Ultra design system: Gotham Narrow only, F45 navy, one red accent (the questionnaire flag), square corners */
+  /* Plu Ultra design system: Gotham Narrow only, F45 navy, one red accent, square corners */
   :root{--navy:#211551;--red:#D6001C;--white:#fff;--black:#000;--grey:#646464;--navy70:#605482;--line:#dcd9e6;--bg:#f4f3f8}
   *{box-sizing:border-box;border-radius:0}
   body{margin:0;font-family:"Gotham Narrow","Arial Narrow",Arial,sans-serif;background:var(--bg);color:var(--black);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
@@ -38,12 +38,12 @@
   .row{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit}
   .badge{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:6px 4px;white-space:nowrap;width:94px;flex:none;text-align:center}
   /* Content-type colors: internal coach tool only, matching the SALES OPS post (green first class, blue trial, gold milestone). Not for member-facing pieces. */
-  .b-first{background:none;color:#12784a;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px}
+  .b-first{background:none;color:#12784a;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px;white-space:pre-line;line-height:1.25}
   .b-first::before{content:"\2605";font-size:30px;line-height:1;letter-spacing:0}
-  .b-trial{background:#1f5fbf;color:#fff}
-  .b-mile{background:#f2b705;color:#000}
+  .b-trial{background:#1f5fbf;color:#fff;white-space:pre-line;line-height:1.3}
+  .b-mile{background:#f2b705;color:#000;white-space:pre-line;line-height:1.3}
   /* Non-member passes (Heath, Dec 3 2026): Drop-In, Guest, Free Week, One Week, Gift of Health, Fit Pass. Orange, matching the post. */
-  .b-nm{background:#e8750f;color:#fff;white-space:normal;line-height:1.25}
+  .b-nm{background:#e8750f;color:#fff;white-space:pre-line;line-height:1.25}
   /* Aggregator first visits (Heath, Dec 3 2026): ClassPass = green bar, Wellhub/other = light green bar. */
   .wbox{border-color:#12784a}
   .wconfirm{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:15px}
@@ -113,7 +113,6 @@
   .bigvid{border:1px solid var(--line);padding:12px;margin-top:8px;font-size:14px;line-height:1.35}
   .photo-prev img{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:4px}
   .empty{background:#fff;border:1px solid var(--line);padding:16px;color:var(--grey)}
-  .qflag{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-top:6px}
   .qbox{border:1px solid var(--line);padding:14px;margin-top:14px;background:#fff}
   .qbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
   .qbtn{width:100%;padding:15px;font-weight:900;font-size:15px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
@@ -179,7 +178,7 @@
   <div class="hrow"><img src="/ig-shared/f45-logo-white.png" alt="F45 Training"><span class="lab">Santan Village</span></div>
   <div class="lab dayline" id="dayline"></div>
   <h1>Let's take care of our people.</h1>
-  <p id="sub">Coach Companion · questionnaire before class, notes after.</p>
+  <p id="sub">Coach Companion · your notes after class.</p>
 </header>
 <nav class="tabs" id="tabs"><button data-v="coach" class="on">Coaches</button><button data-v="leader">Leader</button></nav>
 <main>
@@ -2506,7 +2505,7 @@ var ENDPOINT = "https://code-substrate-workflows.zapier.com/api/v0/workflows/tri
 var LEADER_ENDPOINT = "https://code-substrate-workflows.zapier.com/api/v0/workflows/trigger/AsEmESLSbEO4xhvhpWb65SI"; // Santan Village Leader Notes (Zapier workflow, dry run: not enabled yet)
 var LEADER_DEFAULT = "Maren";
 // "Yes, joined" (Heath, Dec 5 2026): the coach picks what they bought and shows a QR to the matching Plu Ultra agreement,
-// prefilled with name, email, phone (only if the coach typed it on this card), studio, product and Referred By = coach.
+// prefilled with name, email, studio, product and Referred By = coach.
 // The member adds date of birth, card details and signature on their own phone. Option text must match the Jotform exactly.
 var AGREEMENT_STUDIO = "Santan Village"; // verified Dec 7 2026: exact Studio option on both Plu Ultra agreement Jotforms
 var AGREEMENTS = {
@@ -2517,14 +2516,13 @@ var AGREEMENTS = {
 };
 // No agreement form: rung up in Mindbody only.
 var NO_AGREEMENT = ["3 Day Trial ($30)","Something else (ring it up in Mindbody)"];
-function agreementUrl(p, kind, product, coach, phone){
+function agreementUrl(p, kind, product, coach){
   var a = AGREEMENTS[kind]; if (!a) return "";
   var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
   var parts = [];
   function add(k, v){ if (v) parts.push(k + "=" + encodeURIComponent(v)); }
   add("name[first]", first); add("name[last]", p.l || "");
   add(a.email, p.e || "");
-  add("cellPhone", (phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""));
   add("studio", AGREEMENT_STUDIO); add(a.product, product); add(a.ref, coach);
   return a.url + "?" + parts.join("&");
 }
@@ -2535,12 +2533,12 @@ function agreementUrl(p, kind, product, coach, phone){
 // tomorrow's). The roster is saved by the SALES OPS workflows when the post goes out (check-off or 7pm) and again at 4am
 // for late adds. A missing or wrong token shows no list. Changing the token (Apps Script newChandlerNorthToken) cuts off old links.
 // Fallback: the SALES OPS post still links here with that night's roster in the #r= hash (never sent to any server).
-// Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,q:1|0,
-//   f:first,l:last,e:email (questionnaire prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
+// Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,
+//   f:first,l:last,e:email (waiver / agreement prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
 //   p:pass label ("Drop-In", "One Week Pass"...) for Non-member cards and pass-aware first visits,
 //   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial),
+//   r/z: sessions left / pass expiry (Trial rows only): "TRIAL · LAST CLASS" uses the same rule as the SALES OPS post,
 //   ln/lb: leader note and who wrote it, h:[{d,c,o,n}] past visits}]>
-// q = 1 questionnaire on file, 0 = not yet (page shows the questionnaire QR). Missing q = unknown, no flag.
 var ROSTER_API = "https://script.google.com/macros/s/AKfycbxS0Y_c7e2zu4XMcwIC7AFsuyk3l74i1iCm1AcIgipkh08Us0a-NATcgGbXLILGdcJN5w/exec"; // "Plu Ultra Coach Roster" Apps Script web app (…/exec). Needs #k=<token> in the page link; without it the page falls back to #r= links.
 var ROSTER_STUDIO = "santan-village"; // TODO: needs a santan-village entry + token in the Coach Roster Apps Script
 var NO_LIST_MSG = "No list loaded. Open today\u2019s Coach Companion link from the SALES OPS post.";
@@ -2580,8 +2578,7 @@ function loadLiveRoster(done){
   }).catch(function(){ done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
 }
 
-// ---------- Questionnaire (before class) ----------
-var QUESTIONNAIRE_URL = "https://partners.pluultra.com/santan-village-checkin/";
+// ---------- Uploads, waiver, QR ----------
 // Long videos go to Chandler North's Studio Content Upload Jotform (saves to Studio Camera Uploads in Drive, no size issue).
 var CONTENT_UPLOAD_URL = "https://form.jotform.com/263226472807056";
 // Photos and videos go straight to Drive (Chandler North Milestones / First Classes / Birthdays folders) through the
@@ -2617,10 +2614,6 @@ function uploadToDrive(file, name, kind, onPct){
     });
   });
 }
-// Questionnaire only for regular first classes, the green stars (Heath, Dec 3 2026): not trials, not ClassPass/Wellhub/other app guests.
-function needsQ(p){ return p.q === 0 && p.k === "First class" && !p.a; }
-// Questionnaire link pre-filled with what the booking already knows (Heath, Dec 3 2026): name, email, first-class date,
-// booking ID. Studio is set by the studio's check-in page. Phone stays for the guest to type.
 // Liability waiver (Heath, Dec 3 2026; Santan also Wellhub, Dec 7 2026): required for ClassPass/Wellhub first visits; the phone number is collected as part of
 // validating the waiver. Prefill: first, last, email (when we have it) and the booking ID. Phone is never in the link.
 var WAIVER_URL = "https://form.jotform.com/263407341445050"; // Santan Village liability waiver (cloned from Chandler North, entity/dba swapped only)
@@ -2634,18 +2627,6 @@ function waiverUrl(p){
   return WAIVER_URL + "?" + q.toString();
 }
 function needsWaiver(p){ return !!WAIVER_URL && p.k === "First class" && (p.a === "ClassPass" || p.a === "Wellhub"); }
-function questionnaireUrl(p){
-  if (!p.i || p.i.indexOf("WALKIN") === 0) return QUESTIONNAIRE_URL;
-  var q = new URLSearchParams();
-  var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
-  if (first) q.set("textbox1", first);
-  if (p.l) q.set("textbox2", p.l);
-  if (p.e) q.set("email4", p.e);
-  var d = (p.d || "").split("-");
-  if (d.length === 3) { q.set("datetime6[month]", d[1]); q.set("datetime6[day]", d[2]); q.set("datetime6[year]", d[0]); }
-  q.set("bookingId", p.i);
-  return QUESTIONNAIRE_URL + "?" + q.toString();
-}
 function qrSvg(url){
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
   catch (e) { return ""; }
@@ -2702,15 +2683,22 @@ function rebookSlots(){
 // Coaching guidance per card type: the Coach Companion playbook (Heath, Dec 5 2026; sheet 1dgacVOyNH9Eg5-Wlqs6sZ2_iBcPOe2DRzC84X4b3FY0,
 // tab "Refined v1"). Same words as the nightly SALES OPS post (Zapier lib/salesops.ts personLines); change both together.
 // 👋 Welcome (how we show up) · 🎯 Win (the sale we go for) · 🔁 Backup (if it's not a yes today).
-// The $30 trial is 3 classes, so trial class #3 is the last one.
-var TRIAL_CLASSES = 3;
+// "Last trial class": the same rule as the SALES OPS post (lastTrialClass in lib/salesops.ts): no sessions left (r), or the pass
+// ends by the day after class (z). Never a visit count. Rosters without r/z (saved before Dec 8) read as a middle class.
+function addDaysIso(iso, n){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function lastTrial(p){
+  if (p.r != null && p.r !== "" && Number(p.r) <= 0) return true;
+  return !!p.z && !!p.d && String(p.z) <= addDaysIso(p.d, 1);
+}
 var COPY = {
   welcomeNew: "Intentional welcome. Pair them with a great partner. Make them want more.",
-  pic: "Snap their first-class pic in Coach Companion.",
+  // First Class Free and trial class 1 (Heath, Dec 8 2026): coaches take BOTH photos (profile pic + first-class pic).
+  welcomeFirstClass: "Intentional welcome. Profile Pic. Pair them with a great partner. Post class first-class pic in Coach Companion.",
   welcomeApp: "Intentional welcome. Waiver and phone in Coach Companion. Make them want more.",
-  welcomeOtherApp: "Intentional welcome. Phone number in Coach Companion. Make them want more.",
-  welcomeTrial: "Warm check-in. Get to know them as a person.",
+  welcomeOtherApp: "Intentional welcome. Make them want more.", // Wellhub / other apps: we already have the phone
+  welcomeTrial: "Warm check-in. Get to know them on a more personal level.",
   welcomeLastTrial: "Warm check-in. Find out what they want from today's class, then deliver it.",
+  winLastTrial: "Close a membership. Last chance to close them live!",
   welcomeBack: "Warm welcome back. Get to know them and what brought them back.",
   birthday: "Wish them a happy birthday and celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
   milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits."
@@ -2722,15 +2710,15 @@ function beats(welcome, win, backup, backupLabel){
   return lines.join("\n");
 }
 function doThis(p){
-  if (p.k === "First class" && p.a === "ClassPass") return beats(COPY.welcomeApp, "Our trial, card on file in Mindbody.", "suggest their next visit day and time.");
-  if (p.k === "First class" && p.a) return beats(COPY.welcomeOtherApp, "Book their next visit."); // Wellhub/other apps: their own waiver covers it (Heath, Dec 5 2026)
-  if (p.k === "First class" && p.x === "fcf") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership or class pack.", "2 more trial classes for $30, card on file in Mindbody.");
+  if (p.k === "First class" && p.a === "ClassPass") return beats(COPY.welcomeApp, "Suggest their next visit day and time."); // no trial offer, no backup
+  if (p.k === "First class" && p.a) return beats(COPY.welcomeOtherApp, "Book their next visit.");
+  if (p.k === "First class" && p.x === "fcf") return beats(COPY.welcomeFirstClass, "Day-1 membership or class pack.", "2 more trial classes for $30. Card on file in Mindbody.");
   if (p.k === "First class" && p.x === "nm") return beats(COPY.welcomeNew, "Local: day-1 membership or our trial.", "book another Drop In or One Week Pass.", "Not local");
-  if (p.k === "First class" && p.x === "trial") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership.", "book their next trial class and cheer them on.");
-  if (p.k === "First class") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership.", "book their next class and cheer them on.");
+  if (p.k === "First class" && p.x === "trial") return beats(COPY.welcomeFirstClass, "Day-1 membership.", "Book their next trial class and cheer them on.");
+  if (p.k === "First class") return beats(COPY.welcomeFirstClass, "Day-1 membership.", "book their next class and cheer them on.");
   if (p.k === "Non-member") return beats(COPY.welcomeBack, "Membership or class pack.", /drop/i.test(p.p || "") ? "book their next drop-in." : "book their next class.");
-  if (p.k === "Trial") return p.v >= TRIAL_CLASSES
-    ? beats(COPY.welcomeLastTrial, "Membership after class.")
+  if (p.k === "Trial") return lastTrial(p)
+    ? beats(COPY.welcomeLastTrial, COPY.winLastTrial, "Class Pack.")
     : beats(COPY.welcomeTrial, "Ask how the studio feels so far. Book their next class and cheer them on.");
   if (p.k === "Milestone") return beats(COPY.milestone);
   if (p.k === "Birthday") return beats(COPY.birthday);
@@ -2742,7 +2730,7 @@ function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[
 // ---------- "Coach" picker ----------
 // Default (Heath, Dec 3 2026): the coach on the floor right now, so the page opens on the right name.
 //   1. A class that started in the last COACH_AFTER_MIN minutes (notes after class), else one starting in the next
-//      COACH_BEFORE_MIN minutes (questionnaire before class). Tonight's roster coach wins over the weekly schedule, so subs show.
+//      COACH_BEFORE_MIN minutes (before class). Tonight's roster coach wins over the weekly schedule, so subs show.
 //   2. Otherwise "Choose one", so nobody sends a note under someone else's name (Heath, Dec 3 2026). List is A-Z.
 var COACH_AFTER_MIN = 90, COACH_BEFORE_MIN = 60;
 var bySel = document.getElementById("by");
@@ -2819,7 +2807,6 @@ function render(){
       : "No first-timers, trials, non-members or milestones on the list. Use “Someone not on the list” for walk-ins.";
     list.appendChild(el("div","empty", msg)); return;
   }
-  // No summary banner (Heath, Dec 3 2026): each card already flags "No questionnaire yet".
   // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
   var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
   function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : ((days.length > 1 ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + p.t + " · Coach " + (p.c || "TBD")); }
@@ -2831,10 +2818,20 @@ function render(){
 }
 // Tag badge [class, label] for a person: also used by the Leader tab's All notes view.
 function badgeFor(p){
-  var b = BADGE[p.k] || BADGE["Walk-in"];
-  if (p.k === "First class" && p.a) b = p.a === "ClassPass" ? ["b-cp","ClassPass\nFirst Visit"] : ["b-agg",(p.a === "Aggregator" ? "Other" : p.a) + "\nFirst Visit"];
-  if (p.k === "Non-member" && p.p) b = ["b-nm", p.p];
-  return b;
+  // Labels are the sheet's column B (Refined v1, Dec 8 2026), same as the SALES OPS post; the circle emoji is the badge colour.
+  if (p.k === "First class") {
+    if (p.a === "ClassPass") return ["b-cp","CLASSPASS\nFIRST VISIT"];
+    if (p.a) return ["b-agg",(p.a === "Aggregator" ? "APP GUEST" : p.a.toUpperCase()) + "\nFIRST VISIT"];
+    if (p.x === "fcf") return ["b-first","FIRST CLASS FREE"];
+    if (p.x === "trial") return ["b-first","TRIAL\nCLASS 1"];
+    if (p.x === "nm") return ["b-nm",(p.p || "Drop-In").toUpperCase() + "\nFIRST VISIT"];
+    return ["b-first","FIRST CLASS"];
+  }
+  if (p.k === "Trial") return ["b-trial", lastTrial(p) ? "TRIAL\nLAST CLASS" : "TRIAL\nCLASS " + p.v];
+  if (p.k === "Non-member") return ["b-nm",(p.p || "Drop-In").toUpperCase() + "\nWELCOME BACK"];
+  if (p.k === "Milestone") return ["b-mile","MILESTONE\nCLASS #" + p.v];
+  if (p.k === "Birthday") return ["b-bday","BIRTHDAY"];
+  return BADGE[p.k] || BADGE["Walk-in"];
 }
 function card(p){
   var c = el("div","card");
@@ -2843,7 +2840,6 @@ function card(p){
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : ("First visit" + (p.p ? " · " + p.p : ""))));
-  if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
   if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
@@ -2856,46 +2852,17 @@ function card(p){
   var waiverChk = null;
   if (needsWaiver(p)) {
     var wb = el("div","qbox wbox");
-    wb.appendChild(el("b", null, "Required: liability waiver + phone number"));
-    wb.appendChild(el("div","hint how","ClassPass doesn't give us their waiver or phone. Show the QR so they sign on their phone. Their phone number is part of the waiver."));
+    wb.appendChild(el("b", null, p.a === "ClassPass" ? "Required: liability waiver + phone number" : "Required: liability waiver"));
+    wb.appendChild(el("div","hint how", p.a === "ClassPass" ? "ClassPass doesn't give us their waiver or phone. Show the QR so they sign on their phone. Their phone number is part of the waiver." : "Show the QR so they sign the waiver on their phone."));
     var wUrl = waiverUrl(p);
     var wbtn = el("button","qbtn","Show waiver QR"); wb.appendChild(wbtn);
     var wopen = el("a","qbtn qopen","Open waiver here"); wopen.href = wUrl; wopen.target = "_blank"; wopen.rel = "noopener"; wb.appendChild(wopen);
     var wqr = el("div","qr"); wqr.innerHTML = qrSvg(wUrl); wb.appendChild(wqr);
     wbtn.addEventListener("click", function(){ var on = wqr.classList.toggle("on"); wbtn.textContent = on ? "Hide QR" : "Show waiver QR"; });
     var wl = el("label","wconfirm"); waiverChk = document.createElement("input"); waiverChk.type = "checkbox";
-    wl.appendChild(waiverChk); wl.appendChild(document.createTextNode(" They signed the waiver (with their phone number)"));
+    wl.appendChild(waiverChk); wl.appendChild(document.createTextNode(p.a === "ClassPass" ? " They signed the waiver (with their phone number)" : " They signed the waiver"));
     wb.appendChild(wl);
     panel.appendChild(wb);
-  }
-  // Aggregator first-timers (Heath, Dec 3 2026): the app doesn't share their phone, so ask for it up top with the
-  // profile photo (for class time changes and cancellations). No first class photo/video for them.
-  var phoneInput = null;
-  // ClassPass (Heath, Dec 3 2026): no phone box; their phone is required on the liability waiver instead.
-  if (p.k === "First class" && p.a && p.a !== "ClassPass") {
-    var pb = el("div","phonebox");
-    var pl = el("label", null, "Their phone number"); pl.htmlFor = "ph-" + p.i; pb.appendChild(pl);
-    phoneInput = el("input"); phoneInput.type = "tel"; phoneInput.id = "ph-" + p.i; phoneInput.autocomplete = "off";
-    phoneInput.inputMode = "tel"; phoneInput.placeholder = "(480) 555-0123"; phoneInput.value = store("ph:" + p.i) || "";
-    phoneInput.addEventListener("input", function(){ store("ph:" + p.i, phoneInput.value); });
-    pb.appendChild(phoneInput);
-    pb.appendChild(el("div","hint", "For class time changes and cancellations. " + (p.a === "Aggregator" ? "The app doesn't" : p.a + " doesn't") + " share it with us."));
-    panel.appendChild(pb);
-  }
-  if (needsQ(p)) {
-    var qb = el("div","qbox");
-    qb.appendChild(el("b", null, "Before class: questionnaire not on file"));
-    qb.appendChild(el("div","hint how","Show the QR so they fill it out on their phone, or open it here and hand them your phone (or fill it in together)."));
-    // Each person's link carries their booking ID into the form's hidden Booking ID field, so answers match this exact booking.
-    var qUrl = questionnaireUrl(p);
-    var qbtn = el("button","qbtn","Show questionnaire QR"); qb.appendChild(qbtn);
-    var qopen = el("a","qbtn qopen","Open questionnaire here"); qopen.href = qUrl; qopen.target = "_blank"; qopen.rel = "noopener"; qb.appendChild(qopen);
-    var qr = el("div","qr");
-    qr.innerHTML = qrSvg(qUrl);
-    qr.appendChild(el("div","hint","Ask first: if they already filled it out today, skip this. They scan with their own phone camera and fill it out."));
-    qb.appendChild(qr);
-    qbtn.addEventListener("click", function(){ var on = qr.classList.toggle("on"); qbtn.textContent = on ? "Hide QR" : "Show questionnaire QR"; });
-    panel.appendChild(qb);
   }
   var todo = doThis(p);
   if (todo) { var dt = el("div","dothis"); dt.appendChild(el("b", null, "Do this")); dt.appendChild(document.createTextNode(todo)); panel.appendChild(dt); }
@@ -2957,12 +2924,12 @@ function card(p){
   if (isMile) {
     addPhotoPicker("mic", "\uD83D\uDCF7 Take photo or video", "Snap a photo or a short clip at the celebration. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else {
-    verdict = buildVerdict(panel, p, function(){ upd(); }, function(){ return phoneInput ? phoneInput.value.trim() : ""; });
+    verdict = buildVerdict(panel, p, function(){ upd(); });
     panel.appendChild(el("div","vq","Anything sales should know? (optional)"));
     if (CAN_RECORD) {
       voiceBox = addVoiceRecorder(panel, function(b, n){ voice = b; voiceName = n; });
       ta = el("textarea"); ta.placeholder = "Or type it: what would help close them?"; panel.appendChild(ta);
-      panel.appendChild(el("div","hint", p.k === "Non-member" ? "Talk naturally, up to 3 minutes. Anything that would help sales get them back or into an intro offer. We type it out for the to-do." : "Talk naturally, up to 3 minutes. Their goal is already on their questionnaire, so just add what would help sales close them. We type it out for the to-do."));
+      panel.appendChild(el("div","hint", p.k === "Non-member" ? "Talk naturally, up to 3 minutes. Anything that would help sales get them back or into an intro offer. We type it out for the to-do." : "Talk naturally, up to 3 minutes. Anything that would help sales close them. We type it out for the to-do."));
     } else {
       mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
       ta = el("textarea"); ta.placeholder = "What would help sales close them?"; panel.appendChild(ta);
@@ -2978,7 +2945,7 @@ function card(p){
   });
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
-  if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
+  if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes."));
   var result = el("div"); panel.appendChild(result);
   function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim()) && (!waiverChk || waiverChk.checked || chosen === "No-show")); }
   if (waiverChk) waiverChk.addEventListener("change", upd);
@@ -2987,10 +2954,8 @@ function card(p){
 
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Choose the coach at the top first."); bySel.focus(); return; }
-    var phone = phoneInput ? phoneInput.value.trim() : "";
-    if (phone && phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", phone: phone, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
@@ -3014,9 +2979,8 @@ function card(p){
     else body = new URLSearchParams(payload);
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
-    // Phone never rides in the URL (Heath, Dec 3 2026): it travels only in the POST body.
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
@@ -3065,10 +3029,8 @@ function addVoiceRecorder(panel, onDone){
 }
 // Prospect verdict (Heath, Dec 3 2026): closed today? If not: did they pick their next class (next 72 hours)? What's holding them back?
 // Outcome sent: Joined / Rebooked / Not rebooked / No-show.
-function buildVerdict(panel, p, onChange, getPhone){
-  var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "", product: "", agreement: "", invited: "" };
-  var askTrial = p.k === "First class" && p.a === "ClassPass";
-  // First Class Free was close-only (Dec 3); since Dec 5 its backup is 2 more trial classes for $30, so it gets the next-class question too.
+function buildVerdict(panel, p, onChange){
+  var st = { closed: "", rebooked: "", slot: "", coach: "", hes: "", product: "", agreement: "", invited: "" };
   var closeOnly = false;
   function choice(parent, opts, key, cls){
     var box = el("div", cls || "outcomes");
@@ -3079,12 +3041,8 @@ function buildVerdict(panel, p, onChange, getPhone){
     });
     parent.appendChild(box); return box;
   }
-  if (askTrial) {
-    panel.appendChild(el("div","vq","Did you offer them our trial?"));
-    choice(panel, [["Yes","Yes"],["No","No"]], "trial");
-  }
   panel.appendChild(el("div","vq","Did you close them today?"));
-  var q1 = choice(panel, [["yes", askTrial ? "Yes, signed up" : "Yes, joined"],["no","Not yet"]], "closed");
+  var q1 = choice(panel, [["yes", "Yes, joined"],["no","Not yet"]], "closed");
   var noshow = el("button","noshow","They didn't show");
   if (p.k !== "Walk-in") panel.appendChild(noshow);
   noshow.addEventListener("click", function(){ st.closed = "noshow"; [].forEach.call(q1.children, function(x){ x.classList.remove("on"); }); noshow.classList.add("on"); draw(); });
@@ -3093,7 +3051,6 @@ function buildVerdict(panel, p, onChange, getPhone){
     more.innerHTML = "";
     if (st.closed === "yes") { drawJoined(); onChange(); return; }
     if (st.closed !== "no") { onChange(); return; }
-    // (trial answer is required below for ClassPass first-timers who showed up)
     if (closeOnly) { st.rebooked = "no"; st.slot = ""; st.coach = ""; }
     else {
     // App guests (ClassPass, Wellhub, other apps) book on their own app (Heath, Dec 5 2026): a simple "Did you invite them
@@ -3146,10 +3103,9 @@ function buildVerdict(panel, p, onChange, getPhone){
       var coach = bySel.value;
       var jb = el("div","joinbox"); jb.appendChild(el("b", null, "Agreement: have them scan and sign"));
       if (!coach) { jb.appendChild(el("div","hint","Choose your name in Coach at the top first. It fills in Referred By.")); box.appendChild(jb); return; }
-      var phone = getPhone ? getPhone() : "";
-      var url = agreementUrl(p, st.agreement, st.product, coach, phone);
+      var url = agreementUrl(p, st.agreement, st.product, coach);
       var qr = el("div","qr on"); qr.innerHTML = qrSvg(url); jb.appendChild(qr);
-      jb.appendChild(el("div","hint","Name, email, studio, " + (phone ? "phone, " : "") + "plan and you as Referred By are filled in. They add date of birth, card and signature on their own phone."));
+      jb.appendChild(el("div","hint","Name, email, studio, plan and you as Referred By are filled in. They add date of birth, card and signature on their own phone."));
       var op = el("a","qbtn qopen","Open agreement here"); op.href = url; op.target = "_blank"; op.rel = "noopener"; jb.appendChild(op);
       box.appendChild(jb);
     }
@@ -3164,7 +3120,6 @@ function buildVerdict(panel, p, onChange, getPhone){
     agreement: function(){ return st.closed !== "yes" || !st.agreement ? "" : st.agreement === "none" ? "No form" : st.agreement === "package" ? "Package agreement" : "Membership agreement"; },
     outcome: function(){
       if (st.closed === "noshow") return "No-show";
-      if (askTrial && !st.trial) return "";
       if (st.closed === "yes") return st.product ? "Joined" : "";
       if (st.closed === "no" && p.a) return st.invited && st.hes ? "Not rebooked" : "";
       if (st.closed !== "no" || !st.rebooked || !st.hes) return "";
@@ -3174,8 +3129,7 @@ function buildVerdict(panel, p, onChange, getPhone){
     slot: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.slot : ""; },
     slotCoach: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.coach : ""; },
     invited: function(){ return st.closed === "no" && p.a ? st.invited : ""; },
-    hes: function(){ return st.closed === "no" ? st.hes : ""; },
-    trial: function(){ return askTrial && st.closed !== "noshow" ? st.trial : ""; }
+    hes: function(){ return st.closed === "no" ? st.hes : ""; }
   };
 }
 // First-timer profile photo (Heath, Dec 3 2026): saved straight to the studio's First Classes Drive folder as
@@ -3299,7 +3253,7 @@ function renderLeader(){
 // "Name: note" lines to people, a Save button on each row, and one Save all that sends only changed notes. Both go
 // through sendLeaderNote. Box text is kept on this device as it's typed (ln:<bookingId>).
 // Portable: needs only roster, store, el, badgeFor, pretty, WD, sendLeaderNote, leaderView and the All notes CSS.
-var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out; those stay in the questionnaire to-do.";
+var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out.";
 var allRows = [];   // [{p, ta, row, stat, base}] for the view on screen
 function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in"; }); }
 function savedNote(p){ var s = store("lsaved:" + p.i); return (s != null ? s : (p.ln || "")).trim(); }
@@ -3493,7 +3447,7 @@ function showView(v){
   var leader = v === "leader";
   leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader ? "none" : "";
   [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
-  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · questionnaire before class, notes after.";
+  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · your notes after class.";
   if (leader) renderLeader();
 }
 [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ showView(b.dataset.v); }); });
