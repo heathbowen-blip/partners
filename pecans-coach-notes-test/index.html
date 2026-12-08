@@ -2643,7 +2643,7 @@ function uploadToDrive(file, name, kind, onPct){
   });
 }
 // Questionnaire only for regular first classes, the green stars (Heath, Dec 3 2026): not trials, not ClassPass/Wellhub/other app guests.
-function needsQ(p){ return p.q === 0 && p.k === "First class" && !p.a; }
+function needsQ(p){ if (DEMO_MODE) return false; return p.q === 0 && p.k === "First class" && !p.a; } // DEMO mode: questionnaire returns in v1.2
 // Questionnaire link pre-filled with what the booking already knows (Heath, Dec 3 2026): name, email, first-class date,
 // booking ID. Studio is set by the studio's check-in page. Phone stays for the guest to type.
 // Liability waiver (Heath, Dec 3 2026): required for ClassPass first visits; the phone number is collected as part of
@@ -2859,6 +2859,7 @@ function badgeFor(p){
   var b = BADGE[p.k] || BADGE["Walk-in"];
   if (p.k === "First class" && p.a) b = p.a === "ClassPass" ? ["b-cp","ClassPass\nFirst Visit"] : ["b-agg",(p.a === "Aggregator" ? "Other" : p.a) + "\nFirst Visit"];
   if (p.k === "Non-member" && p.p) b = ["b-nm", p.p];
+  if (DEMO_MODE && p.k === "First class" && !p.a && p.x === "fcf") b = ["b-first","First class free"]; // matches the post's FIRST CLASS FREE line
   return b;
 }
 function card(p){
@@ -2868,7 +2869,7 @@ function card(p){
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : ("First visit" + (p.p ? " · " + p.p : ""))));
-  if (needsQ(p) && !DEMO_MODE) g.appendChild(el("div","qflag","No questionnaire yet"));
+  if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
   if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
@@ -2987,7 +2988,7 @@ function card(p){
     if (CAN_RECORD) {
       voiceBox = addVoiceRecorder(panel, function(b, n){ voice = b; voiceName = n; });
       ta = el("textarea"); ta.placeholder = "Or type it: what would help close them?"; panel.appendChild(ta);
-      panel.appendChild(el("div","hint", p.k === "Non-member" ? "Talk naturally, up to 3 minutes. Anything that would help sales get them back or into an intro offer. We type it out for the to-do." : "Talk naturally, up to 3 minutes. Their goal is already on their questionnaire, so just add what would help sales close them. We type it out for the to-do."));
+      panel.appendChild(el("div","hint", p.k === "Non-member" ? "Talk naturally, up to 3 minutes. Anything that would help sales get them back or into an intro offer. We type it out for the to-do." : (DEMO_MODE ? "Talk naturally, up to 3 minutes. Anything that would help sales close them. We type it out for the to-do." : "Talk naturally, up to 3 minutes. Their goal is already on their questionnaire, so just add what would help sales close them. We type it out for the to-do.")));
     } else {
       mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
       ta = el("textarea"); ta.placeholder = "What would help sales close them?"; panel.appendChild(ta);
@@ -3003,7 +3004,7 @@ function card(p){
   });
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
-  if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
+  if (!isMile) panel.appendChild(el("div","privacy", DEMO_MODE ? "Keep health details out of notes." : "Keep health details out of notes. Those stay on their questionnaire to-do."));
   var result = el("div"); panel.appendChild(result);
   function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim()) && (!waiverChk || waiverChk.checked || chosen === "No-show")); }
   if (waiverChk) waiverChk.addEventListener("change", upd);
@@ -3324,7 +3325,7 @@ function renderLeader(){
 // "Name: note" lines to people, a Save button on each row, and one Save all that sends only changed notes. Both go
 // through sendLeaderNote. Box text is kept on this device as it's typed (ln:<bookingId>).
 // Portable: needs only roster, store, el, badgeFor, pretty, WD, sendLeaderNote, leaderView and the All notes CSS.
-var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out; those stay in the questionnaire to-do.";
+var ALL_DEADLINE = DEMO_MODE ? "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out." : "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out; those stay in the questionnaire to-do.";
 var allRows = [];   // [{p, ta, row, stat, base}] for the view on screen
 function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in"; }); }
 function savedNote(p){ var s = store("lsaved:" + p.i); return (s != null ? s : (p.ln || "")).trim(); }
