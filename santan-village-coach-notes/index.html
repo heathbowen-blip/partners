@@ -1,0 +1,3505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Coach Companion | F45 Santan Village</title>
+<!-- Saved to the Home Screen (studio COACH iPad, or a coach's own phone): opens full screen as "Coach Companion". -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coach Companion">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="/ig-shared/fonts/GothamNarrow-Black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
+<style>
+  /* Plu Ultra design system: Gotham Narrow only, F45 navy, one red accent (the questionnaire flag), square corners */
+  :root{--navy:#211551;--red:#D6001C;--white:#fff;--black:#000;--grey:#646464;--navy70:#605482;--line:#dcd9e6;--bg:#f4f3f8}
+  *{box-sizing:border-box;border-radius:0}
+  body{margin:0;font-family:"Gotham Narrow","Arial Narrow",Arial,sans-serif;background:var(--bg);color:var(--black);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font-family:inherit}
+  header{background:var(--navy);color:#fff;padding:16px 18px 18px;position:sticky;top:0;z-index:5}
+  .hrow{display:flex;justify-content:space-between;align-items:center}
+  .hrow img{width:58px;height:auto;display:block}
+  .lab{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
+  .dayline{margin-top:16px;font-size:13px;letter-spacing:.2em;color:#fff}
+  header h1{margin:8px 0 0;font-weight:900;font-size:32px;line-height:.95;text-transform:uppercase;letter-spacing:.01em}
+  header p{margin:8px 0 0;font-size:14px;color:#e9e7f3}
+  .test{background:var(--black);color:#fff;font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:9px 18px;line-height:1.4}
+  main{padding:16px 14px 32px;max-width:560px;margin:0 auto}
+  .who{background:#fff;border:1px solid var(--line);padding:12px 14px;margin-bottom:6px;display:flex;gap:12px;align-items:center}
+  .who label{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--grey);white-space:nowrap}
+  .who select,.who input{flex:1;font-size:16px;padding:10px;border:1px solid var(--line);background:#fff;color:var(--black);-webkit-appearance:none;appearance:none}
+  h2{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--navy);margin:22px 2px 8px}
+  .card{background:#fff;border:1px solid var(--line);margin-bottom:8px;overflow:hidden}
+  .card.open{border-color:var(--navy)}
+  .card.done{opacity:.55}
+  .row{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit}
+  .badge{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:6px 4px;white-space:nowrap;width:94px;flex:none;text-align:center}
+  /* Content-type colors: internal coach tool only, matching the SALES OPS post (green first class, blue trial, gold milestone). Not for member-facing pieces. */
+  .b-first{background:none;color:#12784a;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px}
+  .b-first::before{content:"\2605";font-size:30px;line-height:1;letter-spacing:0}
+  .b-trial{background:#1f5fbf;color:#fff}
+  .b-mile{background:#f2b705;color:#000}
+  /* Non-member passes (Heath, Dec 3 2026): Drop-In, Guest, Free Week, One Week, Gift of Health, Fit Pass. Orange, matching the post. */
+  .b-nm{background:#e8750f;color:#fff;white-space:normal;line-height:1.25}
+  /* Aggregator first visits (Heath, Dec 3 2026): ClassPass = green bar, Wellhub/other = light green bar. */
+  .wbox{border-color:#12784a}
+  .wconfirm{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:15px}
+  .wconfirm input{width:22px;height:22px}
+  .b-cp,.b-agg{white-space:pre-line;line-height:1.35;padding:6px 4px}
+  .b-cp{background:#12784a;color:#fff}
+  .b-agg{background:#b9e6c9;color:#0c4a2d}
+  .b-bday{background:#7e61cf;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 4px}
+  .b-bday::before{content:"";width:15px;height:26px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 40'%3E%3Cellipse cx='12' cy='11' rx='9.5' ry='11' fill='white'/%3E%3Cpath d='M9.5 23.5h5L12 21z' fill='white'/%3E%3Cpath d='M12 24c-2.5 3 2.5 6 0 9s2 5 0 7' stroke='white' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+  .b-walk{background:#fff;color:var(--grey);box-shadow:inset 0 0 0 1px var(--grey)}
+  .name{font-weight:900;font-size:19px;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+  .meta{font-size:13px;color:var(--grey);margin-top:4px}
+  .grow{flex:1;min-width:0}
+  .check{font-weight:900;font-size:20px;color:var(--navy)}
+  .check.sent{font-size:10px;letter-spacing:.16em;font-weight:700}
+  .panel{display:none;padding:0 14px 16px;border-top:1px solid var(--line)}
+  .card.open .panel{display:block}
+  .mic{display:block;width:100%;margin:14px 0 10px;padding:18px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+  .mic.rec{background:var(--black);animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.72}}
+  textarea{width:100%;min-height:104px;font-size:16px;line-height:1.35;padding:12px;border:1px solid var(--line);resize:vertical;color:var(--black)}
+  textarea:focus,select:focus,input:focus{outline:2px solid var(--navy);outline-offset:-2px}
+  .hint{font-size:13px;color:var(--grey);margin:6px 1px 0}
+  .dothis{border-left:4px solid var(--navy);background:#f4f2fa;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4;white-space:pre-line}
+  .dothis b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:4px}
+  .voice{margin:14px 0 6px}
+  .voice .rec-btn{display:block;width:100%;padding:18px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+  .voice .rec-btn.on{background:var(--red);animation:pulse 1.2s infinite}
+  .voice audio{width:100%;margin-top:10px}
+  .voice .vrow{display:flex;gap:8px;margin-top:8px}
+  .voice .vrow button{flex:1;padding:12px;border:1px solid #dcd9e6;background:#fff;font-weight:700;font-size:14px}
+  .outcomes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+  .outcomes button{padding:15px 8px;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);background:#fff;color:var(--navy)}
+  .outcomes button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .outcomes button:last-child:nth-child(odd){grid-column:1/-1}
+  .vq{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin:16px 1px 0}
+  .vq + .outcomes{margin-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+  .chips button{padding:10px 12px;font-size:13px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:18px}
+  .chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .slot{width:100%;font-size:16px;padding:12px;border:1px solid var(--navy);background:#fff;color:var(--navy);margin-top:8px}
+  .noshow{background:none;border:0;color:var(--grey);text-decoration:underline;font-size:13px;padding:6px 1px;margin-top:2px}
+  .noshow.on{color:var(--navy);font-weight:700}
+  .send{width:100%;padding:17px;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase;border:0;background:var(--navy);color:#fff}
+  .send:disabled{background:#b9b4cc}
+  .privacy{font-size:13px;color:var(--grey);margin-top:10px;line-height:1.35}
+  .sent{color:var(--navy);font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:12px 1px 2px}
+  .err{color:var(--black);font-weight:700;font-size:14px;padding:12px 1px 2px}
+  pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;overflow:auto}
+  .rmwalk{display:block;margin:14px 0 0 auto;padding:8px 0;border:0;background:none;color:var(--grey);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-decoration:underline}
+  .walkin{width:100%;padding:15px;border:1px solid var(--navy);background:transparent;font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-top:14px}
+  .photo-btn{display:block;text-align:center;cursor:pointer;margin-top:14px}
+  .pp{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);background:#fff;margin:0 0 14px}
+  .pp.done{border-color:#12784a}
+  .pp-pic{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none}
+  .pp-pic img{width:64px;height:64px;object-fit:cover;display:block}
+  .pp-right{flex:1;min-width:0}
+  .pp-btn{display:block;text-align:center;cursor:pointer;padding:12px 8px;background:var(--navy);color:#fff;font-weight:900;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .pp-roll{margin-top:6px}
+  .pp-status{font-size:12px;color:var(--grey);margin-top:6px}
+  .phonebox{padding:12px;border:1px solid var(--line);background:#fff;margin:0 0 14px}
+  .phonebox label{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--grey);margin-bottom:6px}
+  .phonebox input{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);background:#fff;color:var(--black)}
+  .pp.done .pp-status{color:#12784a;font-weight:700}
+  .roll-btn{display:block;text-align:center;cursor:pointer;margin:8px 0 0;font-size:13px;font-weight:600;color:var(--navy);text-decoration:underline}
+  .photo-prev video{display:block;width:100%;max-height:340px;background:#000;margin-top:4px}
+  .bigvid{border:1px solid var(--line);padding:12px;margin-top:8px;font-size:14px;line-height:1.35}
+  .photo-prev img{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:4px}
+  .empty{background:#fff;border:1px solid var(--line);padding:16px;color:var(--grey)}
+  .qflag{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-top:6px}
+  .qbox{border:1px solid var(--line);padding:14px;margin-top:14px;background:#fff}
+  .qbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
+  .qbtn{width:100%;padding:15px;font-weight:900;font-size:15px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
+  .qopen{display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--navy);color:#fff}
+  .qbox .hint.how{margin-top:10px}
+  .qr{display:none;text-align:center;margin-top:14px}
+  .qr.on{display:block}
+  .qr svg{width:240px;height:240px;background:#fff}
+  .qsum{background:var(--navy);color:#fff;padding:14px;margin-bottom:6px;display:flex;gap:12px;align-items:center}
+  .qsum .dot{width:5px;align-self:stretch;background:#fff;flex:none}
+  .qsum div{font-size:15px;line-height:1.3}
+  .qsum strong{font-weight:900;text-transform:uppercase;letter-spacing:.02em}
+  /* Onboarding upgrades (Heath, Dec 5 2026): Yes-joined agreement QR, leader notes, past visits, Leader tab */
+  .joinbox{border:1px solid #12784a;padding:14px;margin-top:10px;background:#fff}
+  .joinbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#12784a;margin-bottom:8px}
+  .joinbox .qr svg{width:260px;height:260px}
+  .lnote{border-left:4px solid #f2b705;background:#fffaf0;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4;white-space:pre-line}
+  .lnote b,.hist b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:4px}
+  .hist{border:1px solid var(--line);background:#fff;padding:12px 14px;margin:0 0 14px;font-size:13px;line-height:1.4}
+  .hist div+div{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+  .lflag{font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#9a6b00;margin-top:6px}
+  .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;padding:13px 6px;border:0;background:none;font-weight:700;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--grey);border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
+  /* Leader tab "All notes" view (Heath, Dec 7 2026): every person on one screen, paste-and-match, one Save all. */
+  .deadline{background:var(--navy);color:#fff;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px}
+  .pastebox{background:#fff;border:1px solid var(--line);padding:14px;margin-bottom:6px}
+  .pastebox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:6px}
+  .pastebox textarea{min-height:120px;margin-top:8px}
+  .btn2{display:flex;gap:8px;margin-top:8px}
+  .btn2 button{flex:1;padding:14px 8px;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
+  .btn2 button.pri{background:var(--navy);color:#fff}
+  .mres{margin-top:12px;font-size:14px;line-height:1.4}
+  .mres .ok{border-left:4px solid #12784a;background:#f1f9f4;padding:10px 12px;margin-bottom:8px}
+  .mres .bad{border-left:4px solid var(--red);background:#fff5f6;padding:10px 12px;margin-bottom:8px}
+  .mres .bad + .bad{margin-top:-2px}
+  .mres h3{margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--navy)}
+  .fix{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+  .fix:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .fix .why{font-size:12px;color:var(--grey);margin:2px 0 6px}
+  .fix select{width:100%;font-size:16px;padding:10px;border:1px solid var(--line);background:#fff;color:var(--black);-webkit-appearance:none;appearance:none}
+  .fix button{margin-top:6px;width:100%;padding:11px;border:1px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .arow{background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:12px}
+  .arow.chg{border-color:var(--navy);box-shadow:inset 4px 0 0 var(--navy)}
+  .arow.ok{border-color:#12784a}
+  .arow.fail{border-color:var(--red)}
+  .arow .top{display:flex;gap:12px;align-items:center}
+  .arow textarea{min-height:76px;margin-top:10px}
+  /* Row Save (Heath, Dec 7 2026): hidden while the box is empty, navy = something to save, grey = Saved ✓, Retry after a failed save. */
+  .rsave{display:block;margin-top:8px;width:100%;padding:13px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+  .rsave:disabled{background:#b9b4cc;color:#fff}
+  .astat{font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:6px;color:var(--grey)}
+  .arow.chg .astat{color:var(--navy)}
+  .arow.ok .astat{color:#12784a}
+  .arow.fail .astat{color:var(--red)}
+  .savebar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:6px}
+  .savebar .send{display:block}
+  .savesum{font-size:13px;color:var(--grey);margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow"><img src="/ig-shared/f45-logo-white.png" alt="F45 Training"><span class="lab">Santan Village</span></div>
+  <div class="lab dayline" id="dayline"></div>
+  <h1>Let's take care of our people.</h1>
+  <p id="sub">Coach Companion · questionnaire before class, notes after.</p>
+</header>
+<nav class="tabs" id="tabs"><button data-v="coach" class="on">Coaches</button><button data-v="leader">Leader</button></nav>
+<main>
+  <div id="leaderview" style="display:none"></div>
+  <div id="coachview">
+  <div class="who">
+    <label for="by">Coach</label>
+    <select id="by"></select>
+  </div>
+  <div id="list"></div>
+  <button class="walkin" id="walkin">+ Someone not on the list</button>
+  </div>
+</main>
+
+<script>
+/* qrcode-generator 1.4.4, (c) Kazuhiko Arase, MIT License */
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
+<script>
+// ---------- Config ----------
+// Backend: "Chandler North Coach Notes" (shown to coaches as Coach Companion) in Zapier (TEST_MODE on until go-live). Empty = demo mode (shows what would be sent).
+var ENDPOINT = "https://code-substrate-workflows.zapier.com/api/v0/workflows/trigger/Ai26qBOhQ_Fv38uVbdFUmI4";
+// Leader tab (Heath, Dec 5 2026): the sales leader's notes go to the "Chandler North Leader Notes" Zapier workflow
+// (Leader Notes tab of the check-in sheet). Publish on Check-off / the 7pm Fallback read them up to post time (Dec 5 2026)
+// and put them on the person's card and in the SALES OPS post.
+// Empty = demo mode (shows what would be sent).
+var LEADER_ENDPOINT = "https://code-substrate-workflows.zapier.com/api/v0/workflows/trigger/AsEmESLSbEO4xhvhpWb65SI"; // Santan Village Leader Notes (Zapier workflow, dry run: not enabled yet)
+var LEADER_DEFAULT = "Maren";
+// "Yes, joined" (Heath, Dec 5 2026): the coach picks what they bought and shows a QR to the matching Plu Ultra agreement,
+// prefilled with name, email, phone (only if the coach typed it on this card), studio, product and Referred By = coach.
+// The member adds date of birth, card details and signature on their own phone. Option text must match the Jotform exactly.
+var AGREEMENT_STUDIO = "Santan Village"; // verified Dec 7 2026: exact Studio option on both Plu Ultra agreement Jotforms
+var AGREEMENTS = {
+  membership: { label: "Membership", url: "https://form.jotform.com/231076672631152", email: "email", ref: "referredBy", product: "selectMembership",
+    options: ["Monthly - $199/month","3 Month - $189/month","6 Month - $179/month","Flex 8x/Month - $140/month *Home studio only"] },
+  package: { label: "Class pack", url: "https://form.jotform.com/232415048956056", email: "eMail", ref: "whoReferred", product: "selectPackage",
+    options: ["10 Pack: $289 - One Studio - 3 Month Expiration","20 Pack: $399 - One Studio - 4 Month Expiration","30 Pack: $549 - One Studio - 5 Month Expiration","Annual Pass: $1999 - One Studio - 12 Month Expiration"] }
+};
+// No agreement form: rung up in Mindbody only.
+var NO_AGREEMENT = ["3 Day Trial ($30)","Something else (ring it up in Mindbody)"];
+function agreementUrl(p, kind, product, coach, phone){
+  var a = AGREEMENTS[kind]; if (!a) return "";
+  var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
+  var parts = [];
+  function add(k, v){ if (v) parts.push(k + "=" + encodeURIComponent(v)); }
+  add("name[first]", first); add("name[last]", p.l || "");
+  add(a.email, p.e || "");
+  add("cellPhone", (phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""));
+  add("studio", AGREEMENT_STUDIO); add(a.product, product); add(a.ref, coach);
+  return a.url + "?" + parts.join("&");
+}
+
+// ---------- Roster ----------
+// Permanent link (Heath, Dec 6 2026): coaches keep ONE link, https://partners.pluultra.com/chandler-north-coach-notes/#k=<token>.
+// On open the page asks the "Plu Ultra Coach Roster" Apps Script for the current roster (today's and, after the 7pm post,
+// tomorrow's). The roster is saved by the SALES OPS workflows when the post goes out (check-off or 7pm) and again at 4am
+// for late adds. A missing or wrong token shows no list. Changing the token (Apps Script newChandlerNorthToken) cuts off old links.
+// Fallback: the SALES OPS post still links here with that night's roster in the #r= hash (never sent to any server).
+// Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,q:1|0,
+//   f:first,l:last,e:email (questionnaire prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
+//   p:pass label ("Drop-In", "One Week Pass"...) for Non-member cards and pass-aware first visits,
+//   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial),
+//   ln/lb: leader note and who wrote it, h:[{d,c,o,n}] past visits}]>
+// q = 1 questionnaire on file, 0 = not yet (page shows the questionnaire QR). Missing q = unknown, no flag.
+var ROSTER_API = "https://script.google.com/macros/s/AKfycbxS0Y_c7e2zu4XMcwIC7AFsuyk3l74i1iCm1AcIgipkh08Us0a-NATcgGbXLILGdcJN5w/exec"; // "Plu Ultra Coach Roster" Apps Script web app (…/exec). Needs #k=<token> in the page link; without it the page falls back to #r= links.
+var ROSTER_STUDIO = "santan-village"; // TODO: needs a santan-village entry + token in the Coach Roster Apps Script
+var NO_LIST_MSG = "No list loaded. Open today\u2019s Coach Companion link from the SALES OPS post.";
+var OLD_KEY_MSG = "This Coach Companion link has changed. Ask your studio leader for the new link, then save it again.";
+function hashParam(k){ var m = location.hash.match(new RegExp("[#&]" + k + "=([^&]+)")); return m ? m[1] : ""; }
+function hashRoster(){
+  var r = hashParam("r");
+  if (!/^[A-Za-z0-9_\-]+$/.test(r)) return null;
+  try {
+    var b64 = r.replace(/-/g,"+").replace(/_/g,"/");
+    while (b64.length % 4) b64 += "=";
+    var list = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    return Array.isArray(list) ? list : null;
+  } catch (e) { return null; }
+}
+var HASH_LIST = hashRoster();
+// The permanent link's code (#k=) is remembered on this device, so the Home Screen app and the SALES OPS post links
+// still load the live list if the code drops off the address. A changed code is forgotten (see loadLiveRoster).
+var KEY_STORE = "rosterKey:" + "santan-village";
+var ROSTER_KEY = hashParam("k");
+try { if (ROSTER_KEY) localStorage.setItem(KEY_STORE, ROSTER_KEY); else ROSTER_KEY = localStorage.getItem(KEY_STORE) || ""; } catch (e) {}
+var roster = HASH_LIST ? HASH_LIST.slice() : [];
+// "live" = from the Apps Script; "hash" = from the #r= link; "loading"; "none" = no list (no token, wrong token, nothing saved);
+// "offline" = couldn't reach the Apps Script and the link has no #r= list; "oldkey" = the code was changed (old bookmark).
+var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "none");
+// Calls done(list, state) with the list to show.
+function loadLiveRoster(done){
+  var url = ROSTER_API + "?studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
+  fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    if (j && j.ok && Array.isArray(j.roster) && j.roster.length) done(j.roster, "live");
+    else if (j && j.ok && HASH_LIST) done(HASH_LIST.slice(), "hash"); // right token, nothing saved yet: the post's own list
+    else if (j && j.ok) done([], "none");                             // right token, nothing saved
+    else {                                                            // wrong or changed token: forget it
+      try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+      done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "oldkey");
+    }
+  }).catch(function(){ done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
+}
+
+// ---------- Questionnaire (before class) ----------
+var QUESTIONNAIRE_URL = "https://partners.pluultra.com/santan-village-checkin/";
+// Long videos go to Chandler North's Studio Content Upload Jotform (saves to Studio Camera Uploads in Drive, no size issue).
+var CONTENT_UPLOAD_URL = "https://form.jotform.com/263226472807056";
+// Photos and videos go straight to Drive (Chandler North Milestones / First Classes / Birthdays folders) through the
+// "Plu Ultra Coach Uploads" Apps Script, which hands back a one-time upload URL. The file never passes through Zapier.
+var UPLOAD_API = "https://script.google.com/macros/s/AKfycbw-M3cxF0A9B8lwdEwVT-V96O8ARtdod6bB5NJf58524rbHa6-yop8dk24NsQtZnolK/exec";
+var UPLOAD_TOKEN = "yymbABZKmN7cleYk0x6sUJ6IDjroqyol"; // Santan's own token (Coach Uploads Apps Script property UPLOAD_TOKEN_SANTAN_VILLAGE)
+var UPLOAD_STUDIO = "santan-village"; // TODO: needs a santan-village entry in the Coach Uploads Apps Script
+var UPLOAD_KIND = { "Milestone": "milestone", "Birthday": "birthday", "First class": "first-class" };
+var VIDEO_MAX = 500 * 1000 * 1000;
+function guessMime(f){
+  if (f.type) return f.type;
+  var ext = (f.name || "").split(".").pop().toLowerCase();
+  return ({ mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", heic: "image/heic", png: "image/png" })[ext] || "image/jpeg";
+}
+// Ask the Apps Script for an upload URL, then send the file to Drive. Resolves with the Drive link.
+function uploadToDrive(file, name, kind, onPct){
+  var mime = guessMime(file);
+  var q = new URLSearchParams({ token: UPLOAD_TOKEN, studio: UPLOAD_STUDIO, kind: kind, mime: mime, size: String(file.size), name: name, origin: location.origin });
+  return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || !j.ok || !j.uploadUrl) throw new Error((j && j.error) || "no upload link");
+    return new Promise(function(resolve, reject){
+      var x = new XMLHttpRequest();
+      x.open("PUT", j.uploadUrl);
+      x.setRequestHeader("Content-Type", mime);
+      x.upload.onprogress = function(e){ if (e.lengthComputable && onPct) onPct(Math.round(100 * e.loaded / e.total)); };
+      x.onload = function(){
+        if (x.status !== 200 && x.status !== 201) { reject(new Error("drive " + x.status)); return; }
+        var d = {}; try { d = JSON.parse(x.responseText); } catch (e) {}
+        resolve(d.webViewLink || (d.id ? "https://drive.google.com/file/d/" + d.id + "/view" : ""));
+      };
+      x.onerror = function(){ reject(new Error("network")); };
+      x.send(file);
+    });
+  });
+}
+// Questionnaire only for regular first classes, the green stars (Heath, Dec 3 2026): not trials, not ClassPass/Wellhub/other app guests.
+function needsQ(p){ return p.q === 0 && p.k === "First class" && !p.a; }
+// Questionnaire link pre-filled with what the booking already knows (Heath, Dec 3 2026): name, email, first-class date,
+// booking ID. Studio is set by the studio's check-in page. Phone stays for the guest to type.
+// Liability waiver (Heath, Dec 3 2026; Santan also Wellhub, Dec 7 2026): required for ClassPass/Wellhub first visits; the phone number is collected as part of
+// validating the waiver. Prefill: first, last, email (when we have it) and the booking ID. Phone is never in the link.
+var WAIVER_URL = "https://form.jotform.com/263407341445050"; // Santan Village liability waiver (cloned from Chandler North, entity/dba swapped only)
+function waiverUrl(p){
+  var q = new URLSearchParams();
+  var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
+  if (first) q.set("textbox0", first);
+  if (p.l) q.set("textbox1", p.l);
+  if (p.e) q.set("email3", p.e);
+  if (p.i && p.i.indexOf("WALKIN") !== 0) q.set("textbox8", p.i);
+  return WAIVER_URL + "?" + q.toString();
+}
+function needsWaiver(p){ return !!WAIVER_URL && p.k === "First class" && (p.a === "ClassPass" || p.a === "Wellhub"); }
+function questionnaireUrl(p){
+  if (!p.i || p.i.indexOf("WALKIN") === 0) return QUESTIONNAIRE_URL;
+  var q = new URLSearchParams();
+  var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
+  if (first) q.set("textbox1", first);
+  if (p.l) q.set("textbox2", p.l);
+  if (p.e) q.set("email4", p.e);
+  var d = (p.d || "").split("-");
+  if (d.length === 3) { q.set("datetime6[month]", d[1]); q.set("datetime6[day]", d[2]); q.set("datetime6[year]", d[0]); }
+  q.set("bookingId", p.i);
+  return QUESTIONNAIRE_URL + "?" + q.toString();
+}
+function qrSvg(url){
+  try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
+  catch (e) { return ""; }
+}
+
+// ---------- Helpers ----------
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function el(tag, cls, text){ var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+var BADGE = {"First class":["b-first","First class"], "Trial":["b-trial","In trial"], "Milestone":["b-mile","Milestone"], "Birthday":["b-bday","Birthday"], "Non-member":["b-nm","Non-member"], "Walk-in":["b-walk","Walk-in"]};
+var OUTCOMES = {
+  "First class": ["Joined","Booked next class","Thinking","Not interested","No-show"],
+  "Trial": ["Joined","Thinking","Not interested","No-show"],
+  "Walk-in": ["Joined","Thinking","Not interested"],
+  "Milestone": ["Celebrated","No-show"],
+  "Birthday": ["Celebrated","No-show"]
+};
+// Santan Village weekly class times for the rebook picker (phase starting Dec 7 2026, read from Mindbody Dec 3).
+// Update each phase. 0 = Sunday. Coach = the usual coach for that slot.
+var SCHEDULE = {   // Santan weekly times + coach, read from the public f45training.com/studio/santanvillage schedule on Dec 7 2026 (Sun-Sat, Dec 7-13; Monday from Dec 14). Coaches rotate: re-check each phase.
+  0: [["8:30am","Nicole Charley"]],
+  1: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["9:00am","Evan Williams"],["12:00pm","Niki Moreira"],["4:30pm","Michael McKinzie"],["5:30pm","Michael McKinzie"]],
+  2: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["9:00am","Evan Williams"],["12:00pm","Lindsey Sasser"],["5:00pm","Jack Kentopp"]],
+  3: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["7:00am","Michelle Roth"],["9:00am","Michelle Roth"],["12:00pm","Nicole Charley"],["4:30pm","Jack Kentopp"],["5:30pm","Jack Kentopp"]],
+  4: [["5:00am","Evan Williams"],["6:00am","Evan Williams"],["9:00am","Evan Williams"],["12:00pm","Lindsey Sasser"],["5:00pm","Aaron Wyner"]],
+  5: [["5:00am","Nicole Charley"],["6:00am","Nicole Charley"],["9:00am","Nicole Charley"],["12:00pm","Nicole Charley"],["4:30pm","Amanda Levy"]],
+  6: [["7:15am","Cameron Poupard"],["8:30am","Cameron Poupard"]]
+};
+var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
+var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
+var REBOOK_HOURS = 72;                       // Heath, Dec 3 2026: rebooks further out than 72 hours don't stick
+var STUDIO_UTC_OFFSET = -7;                  // Arizona, no daylight saving
+var HESITATIONS = ["Price","Schedule","Wants to try more","Checking with partner","Not sure it's for them","Other"];
+var WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function minOf(t){ var m = t.match(/^(\d{1,2}):(\d{2})(am|pm)$/); return m ? ((+m[1] % 12) + (m[3] === "pm" ? 12 : 0)) * 60 + +m[2] : 0; }
+// Classes from now through the next 72 hours, in studio time.
+function rebookSlots(){
+  var nowMs = Date.now() + STUDIO_UTC_OFFSET * 3600e3, n = new Date(nowMs), out = [];
+  for (var d = 0; d <= Math.ceil(REBOOK_HOURS / 24); d++) {
+    var day = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + d));
+    var mmdd = ("0" + (day.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + day.getUTCDate()).slice(-2);
+    if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) continue;
+    var list = SCHEDULE[day.getUTCDay()] || [];
+    if (SHORT_DAYS.indexOf(mmdd) >= 0) list = list.slice(0, 2);
+    list.forEach(function(x){
+      var at = day.getTime() + minOf(x[0]) * 60000;
+      if (at <= nowMs || at > nowMs + REBOOK_HOURS * 3600e3) return;
+      var iso = day.toISOString().slice(0, 10);
+      out.push({ value: iso + " " + x[0], day: WD[day.getUTCDay()] + " " + (day.getUTCMonth() + 1) + "/" + day.getUTCDate(),
+                 label: x[0] + " · " + x[1].split(" ")[0], coach: x[1] });
+    });
+  }
+  return out;
+}
+// Coaching guidance per card type: the Coach Companion playbook (Heath, Dec 5 2026; sheet 1dgacVOyNH9Eg5-Wlqs6sZ2_iBcPOe2DRzC84X4b3FY0,
+// tab "Refined v1"). Same words as the nightly SALES OPS post (Zapier lib/salesops.ts personLines); change both together.
+// 👋 Welcome (how we show up) · 🎯 Win (the sale we go for) · 🔁 Backup (if it's not a yes today).
+// The $30 trial is 3 classes, so trial class #3 is the last one.
+var TRIAL_CLASSES = 3;
+var COPY = {
+  welcomeNew: "Intentional welcome. Pair them with a great partner. Make them want more.",
+  pic: "Snap their first-class pic in Coach Companion.",
+  welcomeApp: "Intentional welcome. Waiver and phone in Coach Companion. Make them want more.",
+  welcomeOtherApp: "Intentional welcome. Phone number in Coach Companion. Make them want more.",
+  welcomeTrial: "Warm check-in. Get to know them as a person.",
+  welcomeLastTrial: "Warm check-in. Find out what they want from today's class, then deliver it.",
+  welcomeBack: "Warm welcome back. Get to know them and what brought them back.",
+  birthday: "Wish them a happy birthday and celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
+  milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits."
+};
+function beats(welcome, win, backup, backupLabel){
+  var lines = ["👋 " + welcome];
+  if (win) lines.push("🎯 " + win);
+  if (backup) lines.push("🔁 " + (backupLabel || "Backup") + ": " + backup);
+  return lines.join("\n");
+}
+function doThis(p){
+  if (p.k === "First class" && p.a === "ClassPass") return beats(COPY.welcomeApp, "Our trial, card on file in Mindbody.", "suggest their next visit day and time.");
+  if (p.k === "First class" && p.a) return beats(COPY.welcomeOtherApp, "Book their next visit."); // Wellhub/other apps: their own waiver covers it (Heath, Dec 5 2026)
+  if (p.k === "First class" && p.x === "fcf") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership or class pack.", "2 more trial classes for $30, card on file in Mindbody.");
+  if (p.k === "First class" && p.x === "nm") return beats(COPY.welcomeNew, "Local: day-1 membership or our trial.", "book another Drop In or One Week Pass.", "Not local");
+  if (p.k === "First class" && p.x === "trial") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership.", "book their next trial class and cheer them on.");
+  if (p.k === "First class") return beats(COPY.welcomeNew + " " + COPY.pic, "Day-1 membership.", "book their next class and cheer them on.");
+  if (p.k === "Non-member") return beats(COPY.welcomeBack, "Membership or class pack.", /drop/i.test(p.p || "") ? "book their next drop-in." : "book their next class.");
+  if (p.k === "Trial") return p.v >= TRIAL_CLASSES
+    ? beats(COPY.welcomeLastTrial, "Membership after class.")
+    : beats(COPY.welcomeTrial, "Ask how the studio feels so far. Book their next class and cheer them on.");
+  if (p.k === "Milestone") return beats(COPY.milestone);
+  if (p.k === "Birthday") return beats(COPY.birthday);
+  if (p.k === "Walk-in") return beats(COPY.welcomeNew, "Day-1 membership or our trial.", "book their next class and cheer them on.");
+  return "";
+}
+function pretty(d){ var p = (d||"").split("-"); return p.length===3 ? (Number(p[1])+"/"+Number(p[2])) : d; }
+
+// ---------- "Coach" picker ----------
+// Default (Heath, Dec 3 2026): the coach on the floor right now, so the page opens on the right name.
+//   1. A class that started in the last COACH_AFTER_MIN minutes (notes after class), else one starting in the next
+//      COACH_BEFORE_MIN minutes (questionnaire before class). Tonight's roster coach wins over the weekly schedule, so subs show.
+//   2. Otherwise "Choose one", so nobody sends a note under someone else's name (Heath, Dec 3 2026). List is A-Z.
+var COACH_AFTER_MIN = 90, COACH_BEFORE_MIN = 60;
+var bySel = document.getElementById("by");
+var coaches = [];
+bySel.addEventListener("change", function(){ bySel.dataset.touched = "1"; });
+function fillCoaches(){   // re-run when the live roster arrives, so tonight's subs show
+  var keep = bySel.dataset.touched ? bySel.value : "";   // the coach's own pick survives; an automatic pick is redone
+  coaches = [];
+  roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
+  ["Evan Williams","Daniel Oliver","Kyle Naope","Lindsey Sasser","Jack Kentopp","Michelle Roth","Nicole Charley","Aaron Wyner","Amanda Levy","Cameron Poupard","Niki Moreira","Michael McKinzie","Maren"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
+  coaches.sort(function(a, b){ return a.localeCompare(b); });
+  bySel.innerHTML = "";
+  bySel.appendChild(new Option("Choose one", ""));
+  coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
+  var pick = keep || coachOnNow();
+  if (pick && coaches.indexOf(pick) < 0) bySel.appendChild(new Option(pick, pick));
+  bySel.value = pick;
+}
+function coachOnNow(){
+  var n = new Date(Date.now() + STUDIO_UTC_OFFSET * 3600e3);
+  var iso = n.toISOString().slice(0, 10), mmdd = iso.slice(5), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
+  if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) return "";
+  var slots = (SCHEDULE[n.getUTCDay()] || []).slice(0, SHORT_DAYS.indexOf(mmdd) >= 0 ? 2 : undefined)
+    .map(function(x){ return { t: x[0], c: x[1] }; });
+  roster.forEach(function(p){   // tonight's roster: the real coach for that class
+    if (p.d !== iso || !p.t || !p.c) return;
+    var s = slots.filter(function(x){ return x.t === p.t; })[0];
+    if (s) s.c = p.c; else slots.push({ t: p.t, c: p.c });
+  });
+  var started = slots.filter(function(x){ var d = nowMin - minOf(x.t); return d >= 0 && d <= COACH_AFTER_MIN; })
+    .sort(function(a, b){ return minOf(b.t) - minOf(a.t); })[0];
+  if (started) return started.c;
+  var next = slots.filter(function(x){ var d = minOf(x.t) - nowMin; return d > 0 && d <= COACH_BEFORE_MIN; })
+    .sort(function(a, b){ return minOf(a.t) - minOf(b.t); })[0];
+  return next ? next.c : "";
+}
+
+// Day and date at the top: the roster's (first) class date, or today if the list is empty.
+function setDayline(){
+  var iso = roster[0] && roster[0].d;
+  var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
+  document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+
+// ---------- Speech ----------
+// iPhone/iPad: browser speech-to-text is unreliable (Chrome on iOS doesn't support it), so use the keyboard's own mic instead.
+var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var SR = IOS ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
+var active = null;
+function startDictation(btn, ta){
+  if (!SR) { ta.focus(); btn.textContent = "Now tap the mic on your keyboard"; setTimeout(function(){ btn.textContent = SR ? "Tap to talk" : "Tap, then use keyboard mic"; }, 6000); return; }
+  if (active) { active.stop(); return; }
+  var rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  var base = ta.value ? ta.value.replace(/\s*$/, " ") : "";
+  rec.onresult = function(ev){
+    var finalT = "", interim = "";
+    for (var i = 0; i < ev.results.length; i++) { var r = ev.results[i]; if (r.isFinal) finalT += r[0].transcript; else interim += r[0].transcript; }
+    ta.value = base + finalT + interim; ta.dispatchEvent(new Event("input"));
+  };
+  rec.onend = function(){ active = null; btn.classList.remove("rec"); btn.textContent = "Tap to talk"; };
+  rec.onerror = function(){ rec.onend(); ta.focus(); };
+  try { rec.start(); active = rec; btn.classList.add("rec"); btn.textContent = "Listening · tap to stop"; } catch (e) { ta.focus(); }
+}
+
+// ---------- Cards ----------
+var list = document.getElementById("list");
+function render(){
+  list.innerHTML = "";
+  if (!roster.length) {
+    var msg = rosterState === "loading" ? "Loading today\u2019s list\u2026"
+      : rosterState === "offline" ? "Couldn\u2019t load the list. Check your signal and reopen this page, or open today\u2019s Coach Companion link from the SALES OPS post."
+      : rosterState === "oldkey" ? OLD_KEY_MSG
+      : rosterState === "none" ? NO_LIST_MSG
+      : "No first-timers, trials, non-members or milestones on the list. Use “Someone not on the list” for walk-ins.";
+    list.appendChild(el("div","empty", msg)); return;
+  }
+  // No summary banner (Heath, Dec 3 2026): each card already flags "No questionnaire yet".
+  // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
+  var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
+  function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : ((days.length > 1 ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + p.t + " · Coach " + (p.c || "TBD")); }
+  var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
+  times.forEach(function(group){
+    list.appendChild(el("h2", null, group));
+    roster.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(card(p)); });
+  });
+}
+// Tag badge [class, label] for a person: also used by the Leader tab's All notes view.
+function badgeFor(p){
+  var b = BADGE[p.k] || BADGE["Walk-in"];
+  if (p.k === "First class" && p.a) b = p.a === "ClassPass" ? ["b-cp","ClassPass\nFirst Visit"] : ["b-agg",(p.a === "Aggregator" ? "Other" : p.a) + "\nFirst Visit"];
+  if (p.k === "Non-member" && p.p) b = ["b-nm", p.p];
+  return b;
+}
+function card(p){
+  var c = el("div","card");
+  var head = el("button","row");
+  var b = badgeFor(p);
+  head.appendChild(el("span","badge "+b[0], b[1]));
+  var g = el("div","grow"); g.appendChild(el("div","name", p.n));
+  g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : ("First visit" + (p.p ? " · " + p.p : ""))));
+  if (needsQ(p)) g.appendChild(el("div","qflag","No questionnaire yet"));
+  if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
+  head.appendChild(g);
+  var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
+  if (store("sent:"+p.i)) c.classList.add("done");
+  head.addEventListener("click", function(){ c.classList.toggle("open"); });
+  c.appendChild(head);
+
+  var panel = el("div","panel");
+  if (p.k === "First class") addProfilePhoto(panel, p);
+  var waiverChk = null;
+  if (needsWaiver(p)) {
+    var wb = el("div","qbox wbox");
+    wb.appendChild(el("b", null, "Required: liability waiver + phone number"));
+    wb.appendChild(el("div","hint how","ClassPass doesn't give us their waiver or phone. Show the QR so they sign on their phone. Their phone number is part of the waiver."));
+    var wUrl = waiverUrl(p);
+    var wbtn = el("button","qbtn","Show waiver QR"); wb.appendChild(wbtn);
+    var wopen = el("a","qbtn qopen","Open waiver here"); wopen.href = wUrl; wopen.target = "_blank"; wopen.rel = "noopener"; wb.appendChild(wopen);
+    var wqr = el("div","qr"); wqr.innerHTML = qrSvg(wUrl); wb.appendChild(wqr);
+    wbtn.addEventListener("click", function(){ var on = wqr.classList.toggle("on"); wbtn.textContent = on ? "Hide QR" : "Show waiver QR"; });
+    var wl = el("label","wconfirm"); waiverChk = document.createElement("input"); waiverChk.type = "checkbox";
+    wl.appendChild(waiverChk); wl.appendChild(document.createTextNode(" They signed the waiver (with their phone number)"));
+    wb.appendChild(wl);
+    panel.appendChild(wb);
+  }
+  // Aggregator first-timers (Heath, Dec 3 2026): the app doesn't share their phone, so ask for it up top with the
+  // profile photo (for class time changes and cancellations). No first class photo/video for them.
+  var phoneInput = null;
+  // ClassPass (Heath, Dec 3 2026): no phone box; their phone is required on the liability waiver instead.
+  if (p.k === "First class" && p.a && p.a !== "ClassPass") {
+    var pb = el("div","phonebox");
+    var pl = el("label", null, "Their phone number"); pl.htmlFor = "ph-" + p.i; pb.appendChild(pl);
+    phoneInput = el("input"); phoneInput.type = "tel"; phoneInput.id = "ph-" + p.i; phoneInput.autocomplete = "off";
+    phoneInput.inputMode = "tel"; phoneInput.placeholder = "(480) 555-0123"; phoneInput.value = store("ph:" + p.i) || "";
+    phoneInput.addEventListener("input", function(){ store("ph:" + p.i, phoneInput.value); });
+    pb.appendChild(phoneInput);
+    pb.appendChild(el("div","hint", "For class time changes and cancellations. " + (p.a === "Aggregator" ? "The app doesn't" : p.a + " doesn't") + " share it with us."));
+    panel.appendChild(pb);
+  }
+  if (needsQ(p)) {
+    var qb = el("div","qbox");
+    qb.appendChild(el("b", null, "Before class: questionnaire not on file"));
+    qb.appendChild(el("div","hint how","Show the QR so they fill it out on their phone, or open it here and hand them your phone (or fill it in together)."));
+    // Each person's link carries their booking ID into the form's hidden Booking ID field, so answers match this exact booking.
+    var qUrl = questionnaireUrl(p);
+    var qbtn = el("button","qbtn","Show questionnaire QR"); qb.appendChild(qbtn);
+    var qopen = el("a","qbtn qopen","Open questionnaire here"); qopen.href = qUrl; qopen.target = "_blank"; qopen.rel = "noopener"; qb.appendChild(qopen);
+    var qr = el("div","qr");
+    qr.innerHTML = qrSvg(qUrl);
+    qr.appendChild(el("div","hint","Ask first: if they already filled it out today, skip this. They scan with their own phone camera and fill it out."));
+    qb.appendChild(qr);
+    qbtn.addEventListener("click", function(){ var on = qr.classList.toggle("on"); qbtn.textContent = on ? "Hide QR" : "Show questionnaire QR"; });
+    panel.appendChild(qb);
+  }
+  var todo = doThis(p);
+  if (todo) { var dt = el("div","dothis"); dt.appendChild(el("b", null, "Do this")); dt.appendChild(document.createTextNode(todo)); panel.appendChild(dt); }
+  // Sales leader's note (Leader tab, read by the 6pm prep) and a short summary of past Coach Companion notes on return visits.
+  if (p.ln) { var ln = el("div","lnote"); ln.appendChild(el("b", null, "📌 From " + (p.lb || "the sales lead"))); ln.appendChild(document.createTextNode(p.ln)); panel.appendChild(ln); }
+  if (p.h && p.h.length) panel.appendChild(histBox(p.h));
+  var nameInput = null;
+  if (p.k === "Walk-in") {
+    var rm = el("button","rmwalk","Remove this walk-in");
+    rm.addEventListener("click", function(){
+      if (!rm.dataset.armed) { rm.dataset.armed = "1"; rm.textContent = "Tap again to remove"; setTimeout(function(){ if (rm.isConnected) { delete rm.dataset.armed; rm.textContent = "Remove this walk-in"; } }, 4000); return; }
+      var ix = roster.indexOf(p); if (ix >= 0) roster.splice(ix, 1); render();
+    });
+    panel.appendChild(rm);
+    nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #dcd9e6;margin-top:14px";
+    panel.appendChild(nameInput);
+  }
+  var isMile = p.k === "Milestone" || p.k === "Birthday", isFirst = p.k === "First class";
+  var verdict = null, mic = null, ta = null, photo = null, photoName = "", photoLink = "", voice = null, voiceName = "", voiceBox = null;
+  function addPhotoPicker(btnClass, label, hintText, nameTag){
+    // Two ways in (Heath, Dec 3 2026): the main button opens the camera directly; the small one opens the camera roll.
+    var pick = el("label", btnClass + " photo-btn", label);
+    var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*,video/*"; fin.setAttribute("capture", "environment"); fin.style.display = "none";
+    pick.appendChild(fin); panel.appendChild(pick);
+    var roll = el("label", "roll-btn", "Or choose from camera roll");
+    var fin2 = document.createElement("input"); fin2.type = "file"; fin2.accept = "image/*,video/*"; fin2.style.display = "none";
+    roll.appendChild(fin2); panel.appendChild(roll);
+    var prev = el("div","photo-prev"); panel.appendChild(prev);
+    panel.appendChild(el("div","hint", hintText));
+    var base = (p.n || "member").replace(/[^A-Za-z0-9]+/g, "-") + "-" + nameTag;
+    var handle = function(fin){
+      var f = fin.files && fin.files[0]; if (!f) return;
+      prev.innerHTML = ""; photo = null; photoLink = "";
+      if (/^video\//.test(guessMime(f))) {
+        // Clips up to 500 MB go straight to Drive; anything bigger goes to the studio content upload form.
+        if (f.size <= VIDEO_MAX) {
+          photo = f; photoName = base + "." + ((f.name.split(".").pop() || "mp4").toLowerCase());
+          var v = document.createElement("video"); v.src = URL.createObjectURL(f); v.controls = true; v.playsInline = true; v.muted = true; prev.appendChild(v);
+          pick.firstChild.nodeValue = "Retake photo or video";
+        } else {
+          var big = el("div","bigvid");
+          big.appendChild(el("div", null, "That video is " + Math.round(f.size / 1e6) + " MB, too big to send here (limit " + Math.round(VIDEO_MAX / 1e6) + " MB). Upload it to the studio content folder instead:"));
+          var up = el("a","qbtn qopen","Upload the video"); up.href = CONTENT_UPLOAD_URL; up.target = "_blank"; up.rel = "noopener"; big.appendChild(up);
+          prev.appendChild(big);
+          pick.firstChild.nodeValue = "Pick a different photo or video";
+        }
+        return;
+      }
+      pick.firstChild.nodeValue = "Working…";
+      shrinkPhoto(f, function(blob){
+        photo = blob; photoName = base + ".jpg";
+        var im = document.createElement("img"); im.src = URL.createObjectURL(blob); prev.appendChild(im);
+        pick.firstChild.nodeValue = "Retake photo or video";
+      });
+    };
+    fin.addEventListener("change", function(){ handle(fin); });
+    fin2.addEventListener("change", function(){ handle(fin2); });
+  }
+  if (isMile) {
+    addPhotoPicker("mic", "\uD83D\uDCF7 Take photo or video", "Snap a photo or a short clip at the celebration. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
+  } else {
+    verdict = buildVerdict(panel, p, function(){ upd(); }, function(){ return phoneInput ? phoneInput.value.trim() : ""; });
+    panel.appendChild(el("div","vq","Anything sales should know? (optional)"));
+    if (CAN_RECORD) {
+      voiceBox = addVoiceRecorder(panel, function(b, n){ voice = b; voiceName = n; });
+      ta = el("textarea"); ta.placeholder = "Or type it: what would help close them?"; panel.appendChild(ta);
+      panel.appendChild(el("div","hint", p.k === "Non-member" ? "Talk naturally, up to 3 minutes. Anything that would help sales get them back or into an intro offer. We type it out for the to-do." : "Talk naturally, up to 3 minutes. Their goal is already on their questionnaire, so just add what would help sales close them. We type it out for the to-do."));
+    } else {
+      mic = el("button","mic", SR ? "Tap to talk" : "Tap, then use keyboard mic"); panel.appendChild(mic);
+      ta = el("textarea"); ta.placeholder = "What would help sales close them?"; panel.appendChild(ta);
+      panel.appendChild(el("div","hint", SR ? "Talk naturally. You can edit the words before sending." : "Tap the button (or the box), then the mic on your keyboard, bottom right. Talk naturally and edit before sending."));
+    }
+    if (isFirst && !p.a) addPhotoPicker("qbtn", "\uD83D\uDCF7 Take a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
+  }
+  var outs = el("div","outcomes"); var chosen = "";
+  (isMile ? OUTCOMES[p.k] : []).forEach(function(o){
+    var ob = el("button", null, o);
+    ob.addEventListener("click", function(){ chosen = o; [].forEach.call(outs.children, function(x){ x.classList.remove("on"); }); ob.classList.add("on"); upd(); });
+    outs.appendChild(ob);
+  });
+  panel.appendChild(outs);
+  var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
+  if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
+  var result = el("div"); panel.appendChild(result);
+  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim()) && (!waiverChk || waiverChk.checked || chosen === "No-show")); }
+  if (waiverChk) waiverChk.addEventListener("change", upd);
+  if (nameInput) nameInput.addEventListener("input", upd);
+  if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
+
+  send.addEventListener("click", function(){
+    if (!bySel.value) { alertBox(result, "Choose the coach at the top first."); bySel.focus(); return; }
+    var phone = phoneInput ? phoneInput.value.trim() : "";
+    if (phone && phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
+    var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", offeredTrial: verdict ? verdict.trial() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", phone: phone, note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+    if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
+    send.disabled = true; send.textContent = "Sending…";
+    // Photo or video first: straight to Drive. Only the Drive link travels with the note.
+    var kind = UPLOAD_KIND[p.k];
+    if (photo && kind && !photoLink) {
+      send.textContent = "Uploading… 0%";
+      uploadToDrive(photo, photoName, kind, function(pct){ send.textContent = "Uploading… " + pct + "%"; })
+        .then(function(link){ photoLink = link || "uploaded"; send.disabled = false; send.click(); })
+        .catch(function(e){ alertBox(result, "The photo or video didn't upload (" + (e && e.message || "error") + "). Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
+      return;
+    }
+    if (photoLink) payload.photo = payload.photo + " " + photoLink;
+    if (!ENDPOINT) {
+      result.innerHTML = ""; result.appendChild(el("div","sent","Demo mode: nothing sent. This is what would go to the sheet:"));
+      result.appendChild(el("pre", null, JSON.stringify(payload, null, 2)));
+      send.textContent = "Send"; send.disabled = false; return;
+    }
+    var body;
+    if (voice) { body = new FormData(); Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); });
+      body.append("voiceFile", voice, voiceName); }
+    else body = new URLSearchParams(payload);
+    // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
+    payload.ua = (navigator.userAgent || "").slice(0, 160);
+    // Phone never rides in the URL (Heath, Dec 3 2026): it travels only in the POST body.
+    var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, offeredTrial: payload.offeredTrial, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+    if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
+    fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
+      .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
+      .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
+  });
+  c.appendChild(panel);
+  return c;
+}
+// Voice notes: record a real audio clip (iPhone Chrome/Safari give audio/mp4, others webm). Max 3 minutes.
+var CAN_RECORD = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function addVoiceRecorder(panel, onDone){
+  var box = el("div","voice"); panel.appendChild(box);
+  var btn = el("button","rec-btn","Record voice note"); box.appendChild(btn);
+  var out = el("div"); box.appendChild(out);
+  var rec = null, chunks = [], t0 = 0, tick = null, stream = null, MAX = 180;
+  function fmt(s){ return Math.floor(s/60) + ":" + ("0" + (s%60)).slice(-2); }
+  function stop(){ if (rec && rec.state === "recording") rec.stop(); }
+  btn.addEventListener("click", function(){
+    if (rec && rec.state === "recording") { stop(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
+      stream = s; chunks = [];
+      var type = ["audio/mp4","audio/webm;codecs=opus","audio/webm"].filter(function(t){ return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0] || "";
+      rec = type ? new MediaRecorder(s, { mimeType: type, audioBitsPerSecond: 64000 }) : new MediaRecorder(s);
+      rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function(){
+        clearInterval(tick); stream.getTracks().forEach(function(t){ t.stop(); });
+        btn.classList.remove("on"); btn.textContent = "Record again";
+        var mt = (rec.mimeType || type || "audio/mp4").split(";")[0];
+        var blob = new Blob(chunks, { type: mt }); var ext = /webm/.test(mt) ? "webm" : "m4a";
+        out.innerHTML = "";
+        if (!blob.size) { out.appendChild(el("div","err","Nothing was recorded. Try again.")); onDone(null, ""); return; }
+        var a = document.createElement("audio"); a.controls = true; a.src = URL.createObjectURL(blob); out.appendChild(a);
+        var row = el("div","vrow"); var del = el("button", null, "Delete recording"); row.appendChild(del); out.appendChild(row);
+        del.addEventListener("click", function(){ out.innerHTML = ""; btn.textContent = "Record voice note"; onDone(null, ""); });
+        onDone(blob, "voice-note-" + Date.now() + "." + ext);
+      };
+      rec.start(1000); t0 = Date.now(); out.innerHTML = ""; onDone(null, "");
+      btn.classList.add("on"); btn.textContent = "Recording 0:00 · tap to stop";
+      tick = setInterval(function(){ var s = Math.round((Date.now() - t0) / 1000);
+        btn.textContent = "Recording " + fmt(s) + " · tap to stop"; if (s >= MAX) stop(); }, 500);
+    }).catch(function(){
+      out.innerHTML = ""; out.appendChild(el("div","err","The mic is blocked. Allow microphone access for this page in your browser settings, or type the note below."));
+    });
+  });
+  return { recording: function(){ return !!(rec && rec.state === "recording"); } };
+}
+// Prospect verdict (Heath, Dec 3 2026): closed today? If not: did they pick their next class (next 72 hours)? What's holding them back?
+// Outcome sent: Joined / Rebooked / Not rebooked / No-show.
+function buildVerdict(panel, p, onChange, getPhone){
+  var st = { trial: "", closed: "", rebooked: "", slot: "", coach: "", hes: "", product: "", agreement: "", invited: "" };
+  var askTrial = p.k === "First class" && p.a === "ClassPass";
+  // First Class Free was close-only (Dec 3); since Dec 5 its backup is 2 more trial classes for $30, so it gets the next-class question too.
+  var closeOnly = false;
+  function choice(parent, opts, key, cls){
+    var box = el("div", cls || "outcomes");
+    opts.forEach(function(o){
+      var b = el("button", null, o[1]);
+      b.addEventListener("click", function(){ st[key] = o[0]; [].forEach.call(box.children, function(x){ x.classList.remove("on"); }); b.classList.add("on"); if (key === "closed") noshow.classList.remove("on"); draw(); });
+      box.appendChild(b);
+    });
+    parent.appendChild(box); return box;
+  }
+  if (askTrial) {
+    panel.appendChild(el("div","vq","Did you offer them our trial?"));
+    choice(panel, [["Yes","Yes"],["No","No"]], "trial");
+  }
+  panel.appendChild(el("div","vq","Did you close them today?"));
+  var q1 = choice(panel, [["yes", askTrial ? "Yes, signed up" : "Yes, joined"],["no","Not yet"]], "closed");
+  var noshow = el("button","noshow","They didn't show");
+  if (p.k !== "Walk-in") panel.appendChild(noshow);
+  noshow.addEventListener("click", function(){ st.closed = "noshow"; [].forEach.call(q1.children, function(x){ x.classList.remove("on"); }); noshow.classList.add("on"); draw(); });
+  var more = el("div"); panel.appendChild(more);
+  function draw(){
+    more.innerHTML = "";
+    if (st.closed === "yes") { drawJoined(); onChange(); return; }
+    if (st.closed !== "no") { onChange(); return; }
+    // (trial answer is required below for ClassPass first-timers who showed up)
+    if (closeOnly) { st.rebooked = "no"; st.slot = ""; st.coach = ""; }
+    else {
+    // App guests (ClassPass, Wellhub, other apps) book on their own app (Heath, Dec 5 2026): a simple "Did you invite them
+    // back?" yes/no, a coaching reminder rather than data to act on. No class picker, no to-do for sales.
+    if (p.a) {
+      more.appendChild(el("div","vq","Did you invite them back?"));
+      var qi = choice(more, [["Yes","Yes"],["No","No"]], "invited");
+      if (st.invited) [].forEach.call(qi.children, function(x){ if (x.textContent === st.invited) x.classList.add("on"); });
+    } else {
+    more.appendChild(el("div","vq","Did they pick their next class?"));
+    var q2 = choice(more, [["yes","Yes"],["no","No"]], "rebooked");
+    if (st.rebooked) [].forEach.call(q2.children, function(x, i){ if ((i === 0) === (st.rebooked === "yes")) x.classList.add("on"); });
+    if (st.rebooked === "yes") {
+      var sel = el("select","slot"); sel.appendChild(new Option("Pick the class they chose", ""));
+      var slots = rebookSlots(), groups = {};
+      slots.forEach(function(x){
+        if (!groups[x.day]) { groups[x.day] = document.createElement("optgroup"); groups[x.day].label = x.day; sel.appendChild(groups[x.day]); }
+        var o = new Option(x.day + " · " + x.label, x.value); o.dataset.coach = x.coach; groups[x.day].appendChild(o);
+      });
+      if (!slots.length) sel.appendChild(new Option("No classes in the next 72 hours", ""));
+      sel.value = st.slot;
+      sel.addEventListener("change", function(){ st.slot = sel.value; st.coach = sel.value ? sel.options[sel.selectedIndex].dataset.coach : ""; onChange(); });
+      more.appendChild(sel);
+      more.appendChild(el("div","hint","Sales gets a to-do to book them into this class in Mindbody."));
+    } else { st.slot = ""; st.coach = ""; }
+    }
+    }
+    more.appendChild(el("div","vq","What's holding them back?"));
+    var q3 = choice(more, HESITATIONS.map(function(h){ return [h, h]; }), "hes", "chips");
+    [].forEach.call(q3.children, function(x){ if (x.textContent === st.hes) x.classList.add("on"); });
+    onChange();
+  }
+  // "Yes, joined": what did they buy? Membership / class pack = QR to the prefilled agreement they finish on their own phone.
+  function drawJoined(){
+    more.appendChild(el("div","vq","What did they buy?"));
+    var sel = el("select","slot"); sel.appendChild(new Option("Pick the membership or pack", ""));
+    Object.keys(AGREEMENTS).forEach(function(k){
+      var g = document.createElement("optgroup"); g.label = AGREEMENTS[k].label; sel.appendChild(g);
+      AGREEMENTS[k].options.forEach(function(o){ g.appendChild(new Option(o.replace(/\s*\*Home studio only/, " (home studio only)"), k + "|" + o)); });
+    });
+    var g2 = document.createElement("optgroup"); g2.label = "No agreement form"; sel.appendChild(g2);
+    NO_AGREEMENT.forEach(function(o){ g2.appendChild(new Option(o, "none|" + o)); });
+    sel.value = st.agreement ? st.agreement + "|" + st.product : "";
+    more.appendChild(sel);
+    var box = el("div"); more.appendChild(box);
+    function paint(){
+      box.innerHTML = "";
+      if (!st.product) return;
+      if (st.agreement === "none") { box.appendChild(el("div","hint","No agreement form for this one. Ring it up in Mindbody with a card on file.")); return; }
+      var coach = bySel.value;
+      var jb = el("div","joinbox"); jb.appendChild(el("b", null, "Agreement: have them scan and sign"));
+      if (!coach) { jb.appendChild(el("div","hint","Choose your name in Coach at the top first. It fills in Referred By.")); box.appendChild(jb); return; }
+      var phone = getPhone ? getPhone() : "";
+      var url = agreementUrl(p, st.agreement, st.product, coach, phone);
+      var qr = el("div","qr on"); qr.innerHTML = qrSvg(url); jb.appendChild(qr);
+      jb.appendChild(el("div","hint","Name, email, studio, " + (phone ? "phone, " : "") + "plan and you as Referred By are filled in. They add date of birth, card and signature on their own phone."));
+      var op = el("a","qbtn qopen","Open agreement here"); op.href = url; op.target = "_blank"; op.rel = "noopener"; jb.appendChild(op);
+      box.appendChild(jb);
+    }
+    sel.addEventListener("change", function(){
+      var v = sel.value.split("|"); st.agreement = v[0] || ""; st.product = v.slice(1).join("|"); paint(); onChange();
+    });
+    bySel.addEventListener("change", function(){ if (st.closed === "yes") paint(); });
+    paint();
+  }
+  return {
+    product: function(){ return st.closed === "yes" ? st.product : ""; },
+    agreement: function(){ return st.closed !== "yes" || !st.agreement ? "" : st.agreement === "none" ? "No form" : st.agreement === "package" ? "Package agreement" : "Membership agreement"; },
+    outcome: function(){
+      if (st.closed === "noshow") return "No-show";
+      if (askTrial && !st.trial) return "";
+      if (st.closed === "yes") return st.product ? "Joined" : "";
+      if (st.closed === "no" && p.a) return st.invited && st.hes ? "Not rebooked" : "";
+      if (st.closed !== "no" || !st.rebooked || !st.hes) return "";
+      if (st.rebooked === "yes") return st.slot ? "Rebooked" : "";
+      return "Not rebooked";
+    },
+    slot: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.slot : ""; },
+    slotCoach: function(){ return st.closed === "no" && st.rebooked === "yes" ? st.coach : ""; },
+    invited: function(){ return st.closed === "no" && p.a ? st.invited : ""; },
+    hes: function(){ return st.closed === "no" ? st.hes : ""; },
+    trial: function(){ return askTrial && st.closed !== "noshow" ? st.trial : ""; }
+  };
+}
+// First-timer profile photo (Heath, Dec 3 2026): saved straight to the studio's First Classes Drive folder as
+// "<Name>-profile-<bookingId>.jpg". A nightly task attaches it to the client's Mindbody profile.
+var SILHOUETTE = '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#d9d6e3"/><circle cx="32" cy="25" r="11" fill="#fff"/><path d="M12 54c2-11 10-17 20-17s18 6 20 17a30 30 0 0 1-40 0z" fill="#fff"/></svg>';
+function squarePhoto(file, done){
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){
+    var w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h), out = Math.min(800, side);
+    var cv = document.createElement("canvas"); cv.width = out; cv.height = out;
+    cv.getContext("2d").drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+    URL.revokeObjectURL(url);
+    cv.toBlob(function(b){ done(b || file); }, "image/jpeg", 0.88);
+  };
+  img.onerror = function(){ done(file); };
+  img.src = url;
+}
+function addProfilePhoto(panel, p){
+  var box = el("div","pp");
+  var pic = el("div","pp-pic"); pic.innerHTML = SILHOUETTE; box.appendChild(pic);
+  var right = el("div","pp-right"); box.appendChild(right);
+  var take = el("label","pp-btn","📷 Take profile photo");
+  var fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*"; fin.setAttribute("capture", "environment"); fin.style.display = "none";
+  take.appendChild(fin); right.appendChild(take);
+  var roll = el("label","roll-btn pp-roll","Or choose from camera roll");
+  var fin2 = document.createElement("input"); fin2.type = "file"; fin2.accept = "image/*"; fin2.style.display = "none";
+  roll.appendChild(fin2); right.appendChild(roll);
+  var status = el("div","pp-status", store("pp:" + p.i) ? "Profile photo saved ✓" : "For their Mindbody profile. Face the camera, shoulders up."); right.appendChild(status);
+  if (store("pp:" + p.i)) box.classList.add("done");
+  panel.appendChild(box);
+  function handle(input){
+    var f = input.files && input.files[0]; if (!f) return;
+    status.textContent = "Saving…"; box.classList.remove("done");
+    squarePhoto(f, function(blob){
+      pic.innerHTML = ""; var im = document.createElement("img"); im.src = URL.createObjectURL(blob); pic.appendChild(im);
+      if (!ENDPOINT) { status.textContent = "Demo mode: not uploaded."; return; }
+      var name = (p.n || "guest").replace(/[^A-Za-z0-9]+/g, "-") + "-profile-" + (p.i || "walkin") + ".jpg";
+      uploadToDrive(blob, name, "first-class", function(pct){ status.textContent = "Saving… " + pct + "%"; })
+        .then(function(){ store("pp:" + p.i, "1"); box.classList.add("done"); status.textContent = "Profile photo saved ✓"; take.firstChild.nodeValue = "📷 Retake profile photo"; })
+        .catch(function(e){ status.textContent = "Didn't save (" + (e && e.message || "error") + "). Check your signal and try again."; });
+    });
+  }
+  fin.addEventListener("change", function(){ handle(fin); });
+  fin2.addEventListener("change", function(){ handle(fin2); });
+}
+function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","err", msg); where.appendChild(d); }
+// Phone photos are 3-8 MB; shrink to 1600px JPEG before sending so uploads are quick on studio wifi.
+function shrinkPhoto(file, done){
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){
+    var max = 1600, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, max / Math.max(w, h));
+    var cv = document.createElement("canvas"); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    cv.toBlob(function(b){ done(b || file); }, "image/jpeg", 0.85);
+  };
+  img.onerror = function(){ done(file); };
+  img.src = url;
+}
+
+document.getElementById("walkin").addEventListener("click", function(){
+  var p = { i: "WALKIN-" + Date.now(), n: "Walk-in", d: roster[0] ? roster[0].d : "", t: "", c: "", k: "Walk-in", v: 1 };
+  roster.push(p); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render();
+  var cards = list.querySelectorAll(".card"); var last = cards[cards.length - 1]; last.classList.add("open"); last.scrollIntoView({behavior:"smooth"});
+});
+
+// Start: show what we have now (the #r= list, or "Loading"), then swap in the live list when it arrives.
+function boot(){ fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+var leaderView = null;
+boot();
+if (rosterState === "loading") {
+  var shownRoster = JSON.stringify(roster);
+  loadLiveRoster(function(fresh, state){
+    function apply(){ roster = fresh; rosterState = state; boot(); }
+    if (JSON.stringify(fresh) === shownRoster) { rosterState = state; if (!fresh.length) boot(); return; }
+    // A coach already working on a card (from the #r= list) keeps it until they tap to load the newer list.
+    if (document.querySelector(".card.open")) {
+      var bar = el("button","walkin","Newer list ready \u00b7 tap to load it");
+      bar.style.marginTop = "0"; bar.style.marginBottom = "12px";
+      bar.addEventListener("click", function(){ bar.remove(); apply(); window.scrollTo(0, 0); });
+      list.parentNode.insertBefore(bar, list);
+      return;
+    }
+    apply();
+  });
+}
+
+// ---------- Past visits + Leader tab (Heath, Dec 5 2026) ----------
+// p.h = the person's last 2-3 Coach Companion outcomes [{d:"12/3", c:"Angel", o:"Not closed, rebooked Fri 5pm", n:"note"}],
+// added by the 6pm prep on return visits. p.ln / p.lb = the sales leader's note and who wrote it.
+function histBox(h){
+  var hb = el("div","hist"); hb.appendChild(el("b", null, "Past visits"));
+  h.forEach(function(x){ hb.appendChild(el("div", null, [x.d, x.c, x.o].filter(Boolean).join(" · ") + (x.n ? ": " + x.n : ""))); });
+  return hb;
+}
+// The sales leader's own notes, one box per person on the roster. Saved notes (Leader Notes tab) are read up to post time,
+// which shows them on the person's card (📌) and as a line in the SALES OPS post. The roster link rides in SALES OPS,
+// so the team sees these notes too: no health details.
+// The one save path for leader notes (row Save and Save all both use it). POSTs to LEADER_ENDPOINT; the post
+// workflows read the Leader Notes tab up to post time. mode "no-cors" means the reply can't be read: "saved" = Zapier took the request.
+// Resolves { demo: payload } in demo mode (no endpoint), nothing sent. Remembers the saved text (lsaved:) to spot changes.
+function sendLeaderNote(p, note, by){
+  var payload = { bookingId: p.i, name: p.n, first: p.f || "", last: p.l || "", email: p.e || "", classDate: p.d || "", classTime: p.t || "",
+                  coach: p.c || "", type: p.k, note: note, by: by, ua: (navigator.userAgent || "").slice(0, 160) };
+  if (!LEADER_ENDPOINT) return Promise.resolve({ demo: payload });
+  return fetch(LEADER_ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(payload) })
+    .then(function(){ store("lsent:" + p.i, "1"); store("lsaved:" + p.i, note); return {}; });
+}
+leaderView = document.getElementById("leaderview"); var coachView = document.getElementById("coachview");
+// Leader tab = the All notes list only (Heath, Dec 7 2026: One at a time view and toggle removed).
+function renderLeader(){
+  leaderView.innerHTML = "";
+  var who = el("div","who"); var wl = el("label", null, "Leader"); wl.htmlFor = "lby"; who.appendChild(wl);
+  var lby = el("input"); lby.id = "lby"; lby.value = store("leaderName") || LEADER_DEFAULT; who.appendChild(lby);
+  lby.addEventListener("input", function(){ store("leaderName", lby.value.trim()); });
+  leaderView.appendChild(who);
+  renderAllNotes(lby);
+}
+// ---------- Leader tab: All notes (Heath, Dec 7 2026) ----------
+// Every person on the roster in one column with an always-open note box, a "Paste notes" box that matches
+// "Name: note" lines to people, a Save button on each row, and one Save all that sends only changed notes. Both go
+// through sendLeaderNote. Box text is kept on this device as it's typed (ln:<bookingId>).
+// Portable: needs only roster, store, el, badgeFor, pretty, WD, sendLeaderNote, leaderView and the All notes CSS.
+var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out; those stay in the questionnaire to-do.";
+var allRows = [];   // [{p, ta, row, stat, base}] for the view on screen
+function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in"; }); }
+function savedNote(p){ var s = store("lsaved:" + p.i); return (s != null ? s : (p.ln || "")).trim(); }
+function rowChanged(r){ var v = r.ta.value.trim(); return !!v && v !== r.base; }
+function allNotesDirty(){ return allRows.some(function(r){ return document.body.contains(r.ta) && rowChanged(r); }); }
+window.addEventListener("beforeunload", function(e){ if (allNotesDirty()) { e.preventDefault(); e.returnValue = ""; } });
+// Names compare lowercase, letters only: "Sarah K." -> "sarah k".
+function normName(s){ return (s || "").toLowerCase().replace(/[^a-z\s'-]/g, " ").replace(/['-]/g, "").replace(/\s+/g, " ").trim(); }
+function firstOf(p){ return normName(p.f || (p.n || "").split(/\s+/)[0]); }
+// Who a pasted name means: full name, first name, or first name + last initial. Returns the matching people.
+function whoIs(name, people){
+  var n = normName(name); if (!n) return [];
+  var full = people.filter(function(p){ return normName(p.n) === n || (p.f && p.l && normName(p.f + " " + p.l) === n); });
+  if (full.length) return full;
+  var parts = n.split(" ");
+  return people.filter(function(p){
+    if (firstOf(p) !== parts[0]) return false;
+    if (parts.length === 1) return true;
+    var last = normName(p.l || (p.n || "").split(/\s+/).slice(1).join(" "));
+    return !!last && last.indexOf(parts.slice(1).join(" ")) === 0;   // "Sarah K" or "Sarah Kim"
+  });
+}
+// Split the pasted text into { matched:[{p, note, line}], problems:[{line, name, note, why, options}] }.
+function matchPaste(text, people){
+  var matched = [], problems = [], used = {};
+  text.split(/\r?\n/).forEach(function(raw){
+    var line = raw.replace(/^\s*[-*•]\s*/, "").trim(); if (!line) return;
+    var m = line.match(/^([^:]{1,60}):\s*([\s\S]*)$/);
+    if (!m) { problems.push({ line: line, name: "", note: line, why: "No “Name:” at the start.", options: people }); return; }
+    var name = m[1].trim(), note = m[2].trim();
+    if (!note) { problems.push({ line: line, name: name, note: "", why: "No note after the name.", options: [] }); return; }
+    var hits = whoIs(name, people);
+    if (hits.length === 1 && used[hits[0].i]) problems.push({ line: line, name: name, note: note, why: hits[0].n + " already has a line above. Pick who this one is for.", options: people });
+    else if (hits.length === 1) { used[hits[0].i] = 1; matched.push({ p: hits[0], note: note, line: line }); }
+    else if (hits.length > 1) problems.push({ line: line, name: name, note: note, why: "More than one " + name + " tonight. Pick one.", options: hits });
+    else problems.push({ line: line, name: name, note: note, why: "Nobody called " + name + " on this list.", options: people });
+  });
+  return { matched: matched, problems: problems };
+}
+function personLabel(p, multiDay){ return p.n + " · " + (multiDay && p.d ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " " : "") + (p.t || "") + (p.c ? " · " + p.c : ""); }
+
+function renderAllNotes(lby){
+  allRows = [];
+  leaderView.appendChild(el("div","deadline", ALL_DEADLINE));
+  var people = leaderPeople();
+  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list…" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
+  var days = []; people.forEach(function(p){ if (p.d && days.indexOf(p.d) < 0) days.push(p.d); });
+  var multiDay = days.length > 1;
+  var byId = {};
+
+  // Paste box
+  var pb = el("div","pastebox"); pb.appendChild(el("b", null, "Paste notes"));
+  pb.appendChild(el("div","hint","One line per person: “Name: note”. First name or full name. Nothing saves until you tap Save or Save all."));
+  var pta = el("textarea"); pta.placeholder = "Sarah: Works nights, likes the 12pm.\nMarcus Lee: Ask about his half marathon."; pta.setAttribute("aria-label","Paste notes"); pb.appendChild(pta);
+  var pbtns = el("div","btn2"); var mbtn = el("button","pri","Match"); var ubtn = el("button", null, "Undo paste"); ubtn.style.display = "none";
+  pbtns.appendChild(mbtn); pbtns.appendChild(ubtn); pb.appendChild(pbtns);
+  var mres = el("div","mres"); pb.appendChild(mres);
+  leaderView.appendChild(pb);
+
+  // One row per person
+  var listBox = el("div");
+  people.forEach(function(p){
+    var row = el("div","arow"); var top = el("div","top");
+    var b = badgeFor(p); top.appendChild(el("span","badge " + b[0], b[1]));
+    var g = el("div","grow"); g.appendChild(el("div","name", p.n));
+    g.appendChild(el("div","meta", (multiDay && p.d ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + (p.t || "Time TBD") + " · Coach " + (p.c || "TBD")));
+    var stat = el("div","astat"); g.appendChild(stat);
+    top.appendChild(g); row.appendChild(top);
+    var ta = el("textarea"); ta.setAttribute("aria-label", "Note for " + p.n);
+    var draft = store("ln:" + p.i);
+    ta.value = draft != null && draft !== "" ? draft : (p.ln || "");
+    row.appendChild(ta);
+    var btn = el("button","rsave","Save"); btn.type = "button"; row.appendChild(btn);
+    var r = { p: p, ta: ta, row: row, stat: stat, btn: btn, base: savedNote(p), result: "" };
+    ta.addEventListener("input", function(){ store("ln:" + p.i, ta.value); r.result = ""; r.fromPaste = false; paint(r); updateBar(); });
+    btn.addEventListener("click", function(){
+      var by = lby.value.trim();
+      if (!by) { r.stat.textContent = "Add your name at the top first."; lby.focus(); return; }
+      if (!rowChanged(r) || r.result === "saving") return;
+      saveRow(r, by).then(function(){ updateBar(); });
+    });
+    allRows.push(r); byId[p.i] = r; listBox.appendChild(row); paint(r);
+  });
+
+  // Save all
+  var bar = el("div","savebar"); var sbtn = el("button","send","Save all"); var ssum = el("div","savesum");
+  bar.appendChild(sbtn); bar.appendChild(ssum);
+  leaderView.appendChild(listBox); leaderView.appendChild(bar);
+
+  function paint(r){
+    var chg = rowChanged(r);
+    r.row.className = "arow" + (r.result === "fail" ? " fail" : r.result === "ok" && !chg ? " ok" : chg ? " chg" : "");
+    r.stat.textContent = r.result === "saving" ? "Saving…"
+      : r.result === "fail" ? "Failed · not saved. Tap Retry"
+      : r.result === "demo" ? "Demo mode · nothing sent"
+      : r.result === "ok" && !chg ? "Saved ✓"
+      : chg ? (r.fromPaste ? "From paste · not saved yet" : "Changed · not saved yet")
+      : r.base ? "Saved note on their card" : "";
+    // Button: hidden while the box is empty; Saving… / Retry / Save (changed, navy) / Saved ✓ (grey, the only grey state).
+    var v = r.ta.value.trim();
+    r.btn.style.display = v ? "" : "none";
+    r.btn.disabled = r.result === "saving" || !chg;
+    r.btn.textContent = r.result === "saving" ? "Saving…" : r.result === "fail" && chg ? "Retry" : chg ? "Save" : "Saved ✓";
+  }
+  // One row through the shared save path. Resolves "ok" | "fail" | "demo"; never rejects.
+  function saveRow(r, by){
+    var note = r.ta.value.trim();
+    r.result = "saving"; paint(r);
+    return sendLeaderNote(r.p, note, by).then(function(x){
+      if (x.demo) r.result = "demo"; else { r.result = "ok"; r.base = note; r.fromPaste = false; }
+    }, function(){ r.result = "fail"; }).then(function(){ paint(r); return r.result; });
+  }
+  function updateBar(){
+    var n = allRows.filter(rowChanged).length;
+    sbtn.textContent = n ? "Save all (" + n + ")" : "Save all"; sbtn.disabled = !n;
+    if (!ssum.dataset.keep) ssum.textContent = n ? n + (n === 1 ? " note" : " notes") + " to save" : "No changes to save";
+  }
+  updateBar();
+
+  // Match: fill the right boxes now (marked "From paste · not saved yet"), list the rest to fix by hand.
+  var undo = null;
+  function fill(p, note){
+    var r = byId[p.i]; if (!r) return;
+    if (!(p.i in undo)) undo[p.i] = r.ta.value;
+    r.ta.value = note; store("ln:" + p.i, note); r.fromPaste = true; r.result = ""; paint(r);
+  }
+  mbtn.addEventListener("click", function(){
+    var res = matchPaste(pta.value, people);
+    mres.innerHTML = "";
+    if (!res.matched.length && !res.problems.length) { mres.appendChild(el("div","bad","Paste some “Name: note” lines first.")); return; }
+    undo = undo || {};
+    var replaced = 0;
+    res.matched.forEach(function(x){ var r = byId[x.p.i]; if (r.ta.value.trim() && r.ta.value.trim() !== x.note) replaced++; fill(x.p, x.note); });
+    if (res.matched.length) {
+      var ok = el("div","ok"); ok.appendChild(el("h3", null, "Matched · " + res.matched.length + " filled in below"));
+      res.matched.forEach(function(x){ ok.appendChild(el("div", null, x.p.n + " ← " + x.note)); });
+      if (replaced) ok.appendChild(el("div","hint", replaced + " box" + (replaced === 1 ? " had" : "es had") + " other text, now replaced. Undo paste puts it back."));
+      ok.appendChild(el("div","hint","Check the boxes, then tap Save all (or Save on each row)."));
+      mres.appendChild(ok);
+    }
+    if (res.problems.length) {
+      var bad = el("div","bad"); bad.appendChild(el("h3", null, "Fix by hand · " + res.problems.length));
+      res.problems.forEach(function(x){
+        var f = el("div","fix"); f.appendChild(el("div", null, x.line)); f.appendChild(el("div","why", x.why));
+        if (x.note && x.options.length) {
+          var sel = el("select"); sel.setAttribute("aria-label","Who is this for");
+          sel.appendChild(new Option("Who is this for?", ""));
+          x.options.forEach(function(p){ sel.appendChild(new Option(personLabel(p, multiDay), p.i)); });
+          var put = el("button", null, "Put in their box");
+          put.addEventListener("click", function(){
+            var r = byId[sel.value]; if (!r) { sel.focus(); return; }
+            fill(r.p, x.note); f.innerHTML = ""; f.appendChild(el("div", null, r.p.n + " ← " + x.note)); updateBar();
+          });
+          f.appendChild(sel); f.appendChild(put);
+        }
+        bad.appendChild(f);
+      });
+      mres.appendChild(bad);
+    }
+    ubtn.style.display = ""; updateBar();
+  });
+  ubtn.addEventListener("click", function(){
+    if (!undo) return;
+    Object.keys(undo).forEach(function(i){ var r = byId[i]; if (!r) return; r.ta.value = undo[i]; store("ln:" + i, undo[i]); r.fromPaste = false; r.result = ""; paint(r); });
+    undo = null; mres.innerHTML = ""; ubtn.style.display = "none"; updateBar();
+  });
+
+  // Save all: only changed boxes, one at a time through sendLeaderNote, each row shows Saved or Failed.
+  sbtn.addEventListener("click", function(){
+    var by = lby.value.trim();
+    if (!by) { ssum.dataset.keep = ""; ssum.textContent = "Add your name at the top first."; lby.focus(); return; }
+    var todo = allRows.filter(function(r){ return rowChanged(r) && r.result !== "saving"; }); if (!todo.length) return;
+    sbtn.disabled = true; sbtn.textContent = "Saving…"; ssum.dataset.keep = "1"; ssum.textContent = "Saving " + todo.length + "…";
+    var okN = 0, failN = 0, demoN = 0;
+    todo.forEach(function(r){ r.result = "saving"; paint(r); });
+    todo.reduce(function(chain, r){
+      return chain.then(function(){
+        return saveRow(r, by).then(function(res){ if (res === "ok") okN++; else if (res === "fail") failN++; else demoN++; });
+      });
+    }, Promise.resolve()).then(function(){
+      delete ssum.dataset.keep; updateBar();
+      ssum.textContent = demoN ? "Demo mode: " + demoN + " not sent (no Leader endpoint set)."
+        : failN ? okN + " saved, " + failN + " failed. Check your signal and tap Retry or Save all."
+        : okN + " saved ✓ They’ll show on the cards and in the SALES OPS post.";
+      if (!failN && !demoN) { undo = null; ubtn.style.display = "none"; }
+    });
+  });
+}
+
+function showView(v){
+  var leader = v === "leader";
+  leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader ? "none" : "";
+  [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
+  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · questionnaire before class, notes after.";
+  if (leader) renderLeader();
+}
+[].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ showView(b.dataset.v); }); });
+// The noon "Leader notes for tomorrow" to-do links here with &m=leader so it opens on this tab.
+if (/[#&]m=leader/.test(location.hash)) showView("leader");
+
+</script>
+</body>
+</html>
