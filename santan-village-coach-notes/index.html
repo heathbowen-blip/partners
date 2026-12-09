@@ -2611,7 +2611,7 @@ function uploadToDrive(file, name, kind, onPct){
     });
   });
 }
-// Liability waiver (Heath, Dec 3 2026; Santan also Wellhub, Dec 7 2026): required for ClassPass/Wellhub first visits; the phone number is collected as part of
+// Liability waiver (Heath, Dec 3 2026; Wellhub dropped Dec 8 2026): required for ClassPass first visits; the phone number is collected as part of
 // validating the waiver. Prefill: first, last, email (when we have it) and the booking ID. Phone is never in the link.
 var WAIVER_URL = "https://form.jotform.com/263407341445050"; // Santan Village liability waiver (cloned from Chandler North, entity/dba swapped only)
 function waiverUrl(p){
@@ -2623,7 +2623,7 @@ function waiverUrl(p){
   if (p.i && p.i.indexOf("WALKIN") !== 0) q.set("textbox8", p.i);
   return WAIVER_URL + "?" + q.toString();
 }
-function needsWaiver(p){ return !!WAIVER_URL && p.k === "First class" && (p.a === "ClassPass" || p.a === "Wellhub"); }
+function needsWaiver(p){ return !!WAIVER_URL && p.k === "First class" && p.a === "ClassPass"; }
 function qrSvg(url){
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
   catch (e) { return ""; }
