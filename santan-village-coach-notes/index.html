@@ -2563,17 +2563,18 @@ var roster = HASH_LIST ? HASH_LIST.slice() : [];
 // "offline" = couldn't reach the Apps Script and the link has no #r= list; "oldkey" = the code was changed (old bookmark).
 var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "none");
 // Calls done(list, state) with the list to show.
-function loadLiveRoster(done){
+function loadLiveRoster(done, quiet){
   var url = ROSTER_API + "?studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
-  fetch(url).then(function(r){ return r.json(); }).then(function(j){
+  var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 15000) : 0;
+  fetch(url, ac ? { signal: ac.signal } : undefined).then(function(r){ if (to) clearTimeout(to); return r.json(); }).then(function(j){
     if (j && j.ok && Array.isArray(j.roster) && j.roster.length) done(j.roster, "live");
     else if (j && j.ok && HASH_LIST) done(HASH_LIST.slice(), "hash"); // right token, nothing saved yet: the post's own list
     else if (j && j.ok) done([], "none");                             // right token, nothing saved
     else {                                                            // wrong or changed token: forget it
-      try { localStorage.removeItem(KEY_STORE); } catch (e) {}
+      if (!quiet) { try { localStorage.removeItem(KEY_STORE); } catch (e) {} } // a background refresh never forgets the code
       done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "oldkey");
     }
-  }).catch(function(){ done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
+  }).catch(function(){ if (to) clearTimeout(to); done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
 }
 
 // ---------- Uploads, QR ----------
@@ -3191,50 +3192,52 @@ function boot(){ fillCoaches(); setDayline(); render(); if (leaderView && leader
 var leaderView = null;
 boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
+// One shared "Newer list ready" bar and pending list (initial load and refresh both use it), so there is never a second bar
+// and a stale list can't be applied over a newer one.
+var newerBar = null, newerList = null, newerState = "live";
+function applyNewer(){ roster = newerList; rosterState = newerState; newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } boot(); }
+function clearNewer(){ newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } }
+function offerNewer(fresh, state){
+  newerList = fresh; newerState = state;
+  // A coach already working on a card keeps it until they tap to load the newer list.
+  if (document.querySelector(".card.open")) {
+    if (!newerBar) {
+      newerBar = el("button","walkin","Newer list ready · tap to load it");
+      newerBar.style.marginTop = "0"; newerBar.style.marginBottom = "12px";
+      newerBar.addEventListener("click", function(){ applyNewer(); window.scrollTo(0, 0); });
+      list.parentNode.insertBefore(newerBar, list);
+    }
+    return;
+  }
+  applyNewer();
+}
 if (rosterState === "loading") {
   var shownRoster = JSON.stringify(roster);
   loadLiveRoster(function(fresh, state){
     liveReady = true;
-    function apply(){ roster = fresh; rosterState = state; boot(); }
     if (JSON.stringify(fresh) === shownRoster) { rosterState = state; if (!fresh.length) boot(); return; }
-    // A coach already working on a card (from the #r= list) keeps it until they tap to load the newer list.
-    if (document.querySelector(".card.open")) {
-      var bar = el("button","walkin","Newer list ready \u00b7 tap to load it");
-      bar.style.marginTop = "0"; bar.style.marginBottom = "12px";
-      bar.addEventListener("click", function(){ bar.remove(); apply(); window.scrollTo(0, 0); });
-      list.parentNode.insertBefore(bar, list);
-      return;
-    }
-    apply();
+    offerNewer(fresh, state);
   });
 }
 
 // Keep the list current (Heath, Dec 10 2026): reload the live list when the app comes back to the front and every few minutes
 // while it is open, so an iPad left open overnight shows the 4am update. A coach mid-card keeps the card; the
-// "Newer list ready" bar offers the new list instead. Walk-ins added on this device are kept. Failures are silent (the list on screen stays).
-var REFRESH_MS = 3 * 60 * 1000, REFRESH_MIN_GAP = 30 * 1000, lastRefresh = Date.now(), refreshing = false, newerBar = null, newerList = null;
+// "Newer list ready" bar offers the new list instead. Walk-ins added on this device are kept. Failures are silent (the list on
+// screen stays, and the saved code is never cleared by a refresh).
+var REFRESH_MS = 3 * 60 * 1000, REFRESH_MIN_GAP = 30 * 1000, lastRefresh = Date.now(), refreshing = false, refreshStarted = 0;
 function realRoster(){ return roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }); }
 function refreshLive(){
-  if (!ROSTER_KEY || !ROSTER_API || !liveReady || refreshing || document.hidden) return;
+  if (!ROSTER_KEY || !ROSTER_API || !liveReady || document.hidden) return;
+  if (refreshing && Date.now() - refreshStarted < 20000) return; // a request that hung (page suspended) can't block refreshes for long
   if (Date.now() - lastRefresh < REFRESH_MIN_GAP) return;
-  refreshing = true; lastRefresh = Date.now();
+  refreshing = true; refreshStarted = lastRefresh = Date.now();
   loadLiveRoster(function(fresh, state){
     refreshing = false;
-    if (state !== "live" || JSON.stringify(fresh) === JSON.stringify(realRoster())) return;
+    if (state !== "live") return;
+    if (JSON.stringify(fresh) === JSON.stringify(realRoster())) { clearNewer(); return; }
     var walkins = roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; });
-    newerList = fresh.concat(walkins);
-    function applyNewer(){ roster = newerList; rosterState = "live"; newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } boot(); }
-    if (document.querySelector(".card.open")) {
-      if (!newerBar) {
-        newerBar = el("button","walkin","Newer list ready · tap to load it");
-        newerBar.style.marginTop = "0"; newerBar.style.marginBottom = "12px";
-        newerBar.addEventListener("click", function(){ applyNewer(); window.scrollTo(0, 0); });
-        list.parentNode.insertBefore(newerBar, list);
-      }
-      return;
-    }
-    applyNewer();
-  });
+    offerNewer(fresh.concat(walkins), "live");
+  }, true);
 }
 document.addEventListener("visibilitychange", function(){ if (!document.hidden) refreshLive(); });
 window.addEventListener("pageshow", function(e){ if (e.persisted) refreshLive(); });
