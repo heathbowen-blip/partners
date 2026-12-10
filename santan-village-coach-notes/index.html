@@ -3190,9 +3190,11 @@ document.getElementById("walkin").addEventListener("click", function(){
 function boot(){ fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
 var leaderView = null;
 boot();
+var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
 if (rosterState === "loading") {
   var shownRoster = JSON.stringify(roster);
   loadLiveRoster(function(fresh, state){
+    liveReady = true;
     function apply(){ roster = fresh; rosterState = state; boot(); }
     if (JSON.stringify(fresh) === shownRoster) { rosterState = state; if (!fresh.length) boot(); return; }
     // A coach already working on a card (from the #r= list) keeps it until they tap to load the newer list.
@@ -3206,6 +3208,37 @@ if (rosterState === "loading") {
     apply();
   });
 }
+
+// Keep the list current (Heath, Dec 10 2026): reload the live list when the app comes back to the front and every few minutes
+// while it is open, so an iPad left open overnight shows the 4am update. A coach mid-card keeps the card; the
+// "Newer list ready" bar offers the new list instead. Walk-ins added on this device are kept. Failures are silent (the list on screen stays).
+var REFRESH_MS = 3 * 60 * 1000, REFRESH_MIN_GAP = 30 * 1000, lastRefresh = Date.now(), refreshing = false, newerBar = null, newerList = null;
+function realRoster(){ return roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }); }
+function refreshLive(){
+  if (!ROSTER_KEY || !ROSTER_API || !liveReady || refreshing || document.hidden) return;
+  if (Date.now() - lastRefresh < REFRESH_MIN_GAP) return;
+  refreshing = true; lastRefresh = Date.now();
+  loadLiveRoster(function(fresh, state){
+    refreshing = false;
+    if (state !== "live" || JSON.stringify(fresh) === JSON.stringify(realRoster())) return;
+    var walkins = roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; });
+    newerList = fresh.concat(walkins);
+    function applyNewer(){ roster = newerList; rosterState = "live"; newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } boot(); }
+    if (document.querySelector(".card.open")) {
+      if (!newerBar) {
+        newerBar = el("button","walkin","Newer list ready · tap to load it");
+        newerBar.style.marginTop = "0"; newerBar.style.marginBottom = "12px";
+        newerBar.addEventListener("click", function(){ applyNewer(); window.scrollTo(0, 0); });
+        list.parentNode.insertBefore(newerBar, list);
+      }
+      return;
+    }
+    applyNewer();
+  });
+}
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) refreshLive(); });
+window.addEventListener("pageshow", function(e){ if (e.persisted) refreshLive(); });
+setInterval(refreshLive, REFRESH_MS);
 
 // ---------- Past visits + Leader tab (Heath, Dec 5 2026) ----------
 // p.h = the person's last 2-3 Coach Companion outcomes [{d:"12/3", c:"Angel", o:"Not closed, rebooked Fri 5pm", n:"note"}],
