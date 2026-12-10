@@ -2539,7 +2539,9 @@ function agreementUrl(p, kind, product, coach){
 //   ln/lb: leader note and who wrote it, h:[{d,c,o,n}] past visits}]>
 var ROSTER_API = "https://script.google.com/macros/s/AKfycbxS0Y_c7e2zu4XMcwIC7AFsuyk3l74i1iCm1AcIgipkh08Us0a-NATcgGbXLILGdcJN5w/exec"; // "Plu Ultra Coach Roster" Apps Script web app (…/exec). Needs #k=<token> in the page link; without it the page falls back to #r= links.
 var ROSTER_STUDIO = "chandler-north";
-var NO_LIST_MSG = "No list loaded. Open today\u2019s Coach Companion link from the SALES OPS post.";
+// No saved code on this device (Heath, Dec 10 2026): posts link to this page without the code, so a device needs the one-time setup link.
+var SETUP_MSG = "No list loaded. Ask your studio leader for the Coach Companion setup link (one time).";
+function noListMsg(){ return ROSTER_KEY ? "No list yet. It appears after SALES OPS posts. Reopen this page then." : SETUP_MSG; }
 var OLD_KEY_MSG = "This Coach Companion link has changed. Ask your studio leader for the new link, then save it again.";
 function hashParam(k){ var m = location.hash.match(new RegExp("[#&]" + k + "=([^&]+)")); return m ? m[1] : ""; }
 function hashRoster(){
@@ -2795,9 +2797,9 @@ function render(){
   list.innerHTML = "";
   if (!roster.length) {
     var msg = rosterState === "loading" ? "Loading today\u2019s list\u2026"
-      : rosterState === "offline" ? "Couldn\u2019t load the list. Check your signal and reopen this page, or open today\u2019s Coach Companion link from the SALES OPS post."
+      : rosterState === "offline" ? "Couldn\u2019t load the list. Check your signal and reopen this page."
       : rosterState === "oldkey" ? OLD_KEY_MSG
-      : rosterState === "none" ? NO_LIST_MSG
+      : rosterState === "none" ? noListMsg()
       : "No first-timers, trials, non-members or milestones on the list. Use “Someone not on the list” for walk-ins.";
     list.appendChild(el("div","empty", msg)); return;
   }
@@ -3325,7 +3327,7 @@ function renderAllNotes(lby){
   allRows = [];
   leaderView.appendChild(el("div","deadline", ALL_DEADLINE));
   var people = leaderPeople();
-  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list…" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? NO_LIST_MSG : "Nobody on this list yet.")); return; }
+  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list…" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? noListMsg() : "Nobody on this list yet.")); return; }
   var days = []; people.forEach(function(p){ if (p.d && days.indexOf(p.d) < 0) days.push(p.d); });
   var multiDay = days.length > 1;
   var byId = {};
