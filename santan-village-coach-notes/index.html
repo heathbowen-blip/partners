@@ -2942,7 +2942,6 @@ function card(p){
   });
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
-  if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes."));
   var result = el("div"); panel.appendChild(result);
   function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim()) && (!waiverChk || waiverChk.checked || chosen === "No-show")); }
   if (waiverChk) waiverChk.addEventListener("change", upd);
