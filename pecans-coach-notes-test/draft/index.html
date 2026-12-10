@@ -2639,7 +2639,6 @@ function card(p){
   });
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
-  if (!isMile) panel.appendChild(el("div","privacy","Keep health details out of notes. Those stay on their questionnaire to-do."));
   var result = el("div"); panel.appendChild(result);
   function upd(){ send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); }
   if (nameInput) nameInput.addEventListener("input", upd);

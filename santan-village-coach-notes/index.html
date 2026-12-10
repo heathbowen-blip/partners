@@ -3223,7 +3223,7 @@ function histBox(h){
 }
 // The sales leader's own notes, one box per person on the roster. Saved notes (Leader Notes tab) are read up to post time,
 // which shows them on the person's card (📌) and as a line in the SALES OPS post. The roster link rides in SALES OPS,
-// so the team sees these notes too: no health details.
+// so the team sees these notes too.
 // The one save path for leader notes (row Save and Save all both use it). POSTs to LEADER_ENDPOINT; the post
 // workflows read the Leader Notes tab up to post time. mode "no-cors" means the reply can't be read: "saved" = Zapier took the request.
 // Resolves { demo: payload } in demo mode (no endpoint), nothing sent. Remembers the saved text (lsaved:) to spot changes.
@@ -3249,7 +3249,7 @@ function renderLeader(){
 // "Name: note" lines to people, a Save button on each row, and one Save all that sends only changed notes. Both go
 // through sendLeaderNote. Box text is kept on this device as it's typed (ln:<bookingId>).
 // Portable: needs only roster, store, el, badgeFor, pretty, WD, sendLeaderNote, leaderView and the All notes CSS.
-var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest. Keep health details out.";
+var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest.";
 var allRows = [];   // [{p, ta, row, stat, base}] for the view on screen
 function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in"; }); }
 function savedNote(p){ var s = store("lsaved:" + p.i); return (s != null ? s : (p.ln || "")).trim(); }
