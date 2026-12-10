@@ -2533,7 +2533,8 @@ function agreementUrl(p, kind, product, coach){
 // Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,
 //   f:first,l:last,e:email (agreement prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
 //   p:pass label ("Drop-In", "One Week Pass"...) for Non-member cards and pass-aware first visits,
-//   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial),
+//   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial)
+//     | "cb" (Non-member Tier 2, 10+ classes: CIRCLE BACK card, Dec 9 2026),
 //   r/z: sessions left / pass expiry (Trial rows only): "TRIAL · LAST CLASS" uses the same rule as the SALES OPS post,
 //   ln/lb: leader note and who wrote it, h:[{d,c,o,n}] past visits}]>
 var ROSTER_API = "https://script.google.com/macros/s/AKfycbxS0Y_c7e2zu4XMcwIC7AFsuyk3l74i1iCm1AcIgipkh08Us0a-NATcgGbXLILGdcJN5w/exec"; // "Plu Ultra Coach Roster" Apps Script web app (…/exec). Needs #k=<token> in the page link; without it the page falls back to #r= links.
@@ -2687,6 +2688,10 @@ var COPY = {
   welcomeLastTrial: "Warm check-in. Find out what they want from today's class, then deliver it.",
   winLastTrial: "Close a membership. Last chance to close them live!",
   welcomeBack: "Warm welcome back. Get to know them and what brought them back.",
+  // Non-member Tier 2, 10+ classes (Heath, Dec 9 2026): same words as the SALES OPS post. 🙌 replaces 👋.
+  welcomeCircleBack: "Treat them like the regular they are. Thank them for coming back and ask what's changed since they last trained with us.",
+  winCircleBack: "Ask what would make it easy to commit again (schedule, goals, budget), then offer membership or a class pack.",
+  backupCircleBack: "lock in their next class before they leave.",
   birthday: "Wish them a happy birthday and celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
   milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits."
 };
@@ -2703,6 +2708,7 @@ function doThis(p){
   if (p.k === "First class" && p.x === "nm") return beats(COPY.welcomeNew, "Local: day-1 membership or our trial.", "book another Drop In or One Week Pass.", "Not local");
   if (p.k === "First class" && p.x === "trial") return beats(COPY.welcomeFirstClass, "Day-1 membership.", "Book their next trial class and cheer them on.");
   if (p.k === "First class") return beats(COPY.welcomeFirstClass, "Day-1 membership.", "book their next class and cheer them on.");
+  if (p.k === "Non-member" && p.x === "cb") return "🙌 " + COPY.welcomeCircleBack + "\n🎯 " + COPY.winCircleBack + "\n🔁 Backup: " + COPY.backupCircleBack;
   if (p.k === "Non-member") return beats(COPY.welcomeBack, "Membership or class pack.", /drop/i.test(p.p || "") ? "book their next drop-in." : "book their next class.");
   if (p.k === "Trial") return lastTrial(p)
     ? beats(COPY.welcomeLastTrial, COPY.winLastTrial, "Class Pack.")
@@ -2815,6 +2821,7 @@ function badgeFor(p){
     return ["b-first","FIRST CLASS"];
   }
   if (p.k === "Trial") return ["b-trial", lastTrial(p) ? "TRIAL\nLAST CLASS" : "TRIAL\nCLASS " + p.v];
+  if (p.k === "Non-member" && p.x === "cb") return ["b-nm","CIRCLE BACK\n" + p.v + " CLASSES"]; // Tier 2: 10+ classes (Dec 9 2026)
   if (p.k === "Non-member") return ["b-nm",(p.p || "Drop-In").toUpperCase() + "\nWELCOME BACK"];
   if (p.k === "Milestone") return ["b-mile","MILESTONE\nCLASS #" + p.v];
   if (p.k === "Birthday") return ["b-bday","BIRTHDAY"];
