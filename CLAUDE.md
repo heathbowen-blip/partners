@@ -9,4 +9,5 @@ Google Sheet **Coach Companion** (`1dgacVOyNH9Eg5-Wlqs6sZ2_iBcPOe2DRzC84X4b3FY0`
 ## Rules
 - Merging to main publishes to GitHub Pages (partners.pluultra.com) = live for studio teams. Merge only with Heath's explicit OK; work on a branch.
 - Do not create PRs unless asked.
+- Home Screen tile (Heath, standing rule Dec 10 2026): each studio page links its OWN `apple-touch-icon.png` (relative, same folder, 180x180) made from that studio's studio-name square logo in Heath's Drive folder "Square Logos (Light + Dark)" ("<Studio> - Light.png"). Never reuse another studio's file or the generic F45 logo. Build it with `scripts/make-tile.ps1` in the plu-salesops repo, which also records the file hash in that repo's `studios.json`; `npm run check` there fails if a page has no tile or the wrong one.
 - Screenshot-check every changed card (Playwright; `_review/shots.js`).
