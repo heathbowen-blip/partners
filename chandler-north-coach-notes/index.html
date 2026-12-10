@@ -2529,7 +2529,7 @@ function agreementUrl(p, kind, product, coach){
 // On open the page asks the "Plu Ultra Coach Roster" Apps Script for the current roster (today's and, after the 7pm post,
 // tomorrow's). The roster is saved by the SALES OPS workflows when the post goes out (check-off or 7pm) and again at 4am
 // for late adds. A missing or wrong token shows no list. Changing the token (Apps Script newChandlerNorthToken) cuts off old links.
-// Fallback: the SALES OPS post still links here with that night's roster in the #r= hash (never sent to any server).
+// Fallback: a link with that night's roster in the #r= hash (never sent to any server). Posts no longer carry it; it is built internally for roster saving.
 // Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,
 //   f:first,l:last,e:email (agreement prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
 //   p:pass label ("Drop-In", "One Week Pass"...) for Non-member cards and pass-aware first visits,
@@ -3327,7 +3327,7 @@ function renderAllNotes(lby){
   allRows = [];
   leaderView.appendChild(el("div","deadline", ALL_DEADLINE));
   var people = leaderPeople();
-  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list…" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "none" || rosterState === "offline" ? noListMsg() : "Nobody on this list yet.")); return; }
+  if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list…" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "offline" ? "Couldn2019t load the list. Check your signal and reopen this page." : rosterState === "none" ? noListMsg() : "Nobody on this list yet.")); return; }
   var days = []; people.forEach(function(p){ if (p.d && days.indexOf(p.d) < 0) days.push(p.d); });
   var multiDay = days.length > 1;
   var byId = {};
