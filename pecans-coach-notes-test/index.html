@@ -46,9 +46,9 @@
   /* Non-member passes (Heath, Dec 3 2026): Drop-In, Guest, Free Week, One Week, Gift of Health, Fit Pass. Orange, matching the post. */
   .b-nm{background:#e8750f;color:#fff;white-space:pre-line;line-height:1.25}
   /* Aggregator first visits (Heath, Dec 3 2026): ClassPass = green bar, Wellhub/other = light green bar. */
-  .wbox{border-color:#12784a}
-  .wconfirm{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:15px}
-  .wconfirm input{width:22px;height:22px}
+  .phonebox{padding:12px;border:1px solid var(--line);background:#fff;margin:0 0 14px}
+  .phonebox label{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--grey);margin-bottom:6px}
+  .phonebox input{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);background:#fff;color:var(--black)}
   .b-cp,.b-agg{white-space:pre-line;line-height:1.35;padding:6px 4px}
   .b-cp{background:#12784a;color:#fff}
   .b-agg{background:#b9e6c9;color:#0c4a2d}
@@ -2536,7 +2536,7 @@ function agreementUrl(p, kind, product, coach){
 // for late adds. A missing or wrong token shows no list. Changing the token (Apps Script newChandlerNorthToken) cuts off old links.
 // Fallback: the SALES OPS post still links here with that night's roster in the #r= hash (never sent to any server).
 // Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,
-//   f:first,l:last,e:email (waiver / agreement prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
+//   f:first,l:last,e:email (agreement prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
 //   p:pass label ("Drop-In", "One Week Pass"...) for Non-member cards and pass-aware first visits,
 //   x:"fcf" (first visit on First Class Free) | "nm" (first visit on a Drop In / Guest / Free Week etc.) | "trial" (first class of a paid trial),
 //   r/z: sessions left / pass expiry (Trial rows only): "TRIAL · LAST CLASS" uses the same rule as the SALES OPS post,
@@ -2600,7 +2600,7 @@ function loadLiveRoster(done){
   }).catch(function(){ done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
 }
 
-// ---------- Uploads, waiver, QR ----------
+// ---------- Uploads, QR ----------
 // Long videos go to Chandler North's Studio Content Upload Jotform (saves to Studio Camera Uploads in Drive, no size issue).
 var CONTENT_UPLOAD_URL = "https://partners.pluultra.com/pecans-coach-notes-test/#demo-upload"; // DEMO build: not the live form
 // Photos and videos go straight to Drive (Chandler North Milestones / First Classes / Birthdays folders) through the
@@ -2637,19 +2637,9 @@ function uploadToDrive(file, name, kind, onPct){
     });
   });
 }
-// Liability waiver (Heath, Dec 3 2026): required for ClassPass first visits; the phone number is collected as part of
-// validating the waiver. Prefill: first, last, email (when we have it) and the booking ID. Phone is never in the link.
-var WAIVER_URL = "https://partners.pluultra.com/pecans-coach-notes-test/#demo-waiver"; // DEMO build: not the live form
-function waiverUrl(p){
-  var q = new URLSearchParams();
-  var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
-  if (first) q.set("textbox0", first);
-  if (p.l) q.set("textbox1", p.l);
-  if (p.e) q.set("email3", p.e);
-  if (p.i && p.i.indexOf("WALKIN") !== 0) q.set("textbox8", p.i);
-  return WAIVER_URL + "?" + q.toString();
-}
-function needsWaiver(p){ return p.k === "First class" && p.a === "ClassPass"; }
+// ClassPass (Heath, Dec 9 2026): ClassPass guests sign the waiver before booking, so there is no waiver step here.
+// Their first visit card asks for a profile pic (above) and their phone number (ClassPass doesn't share it).
+function needsPhone(p){ return p.k === "First class" && p.a === "ClassPass"; }
 function qrSvg(url){
   try { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({cellSize: 6, margin: 4, scalable: true}); }
   catch (e) { return ""; }
@@ -2717,7 +2707,7 @@ var COPY = {
   welcomeNew: "Intentional welcome. Pair them with a great partner. Make them want more.",
   // First Class Free and trial class 1 (Heath, Dec 8 2026): coaches take BOTH photos (profile pic + first-class pic).
   welcomeFirstClass: "Intentional welcome. Profile Pic. Pair them with a great partner. Post class first-class pic in Coach Companion.",
-  welcomeApp: "Intentional welcome. Waiver and phone in Coach Companion. Make them want more.",
+  welcomeApp: "Intentional welcome. Profile Pic and phone in Coach Companion. Make them want more.",
   welcomeOtherApp: "Intentional welcome. Make them want more.", // Wellhub / other apps: we already have the phone
   welcomeTrial: "Warm check-in. Get to know them on a more personal level.",
   welcomeLastTrial: "Warm check-in. Find out what they want from today's class, then deliver it.",
@@ -2872,20 +2862,16 @@ function card(p){
 
   var panel = el("div","panel");
   if (p.k === "First class") addProfilePhoto(panel, p);
-  var waiverChk = null;
-  if (needsWaiver(p)) {
-    var wb = el("div","qbox wbox");
-    wb.appendChild(el("b", null, p.a === "ClassPass" ? "Required: liability waiver + phone number" : "Required: liability waiver"));
-    wb.appendChild(el("div","hint how", p.a === "ClassPass" ? "ClassPass doesn't give us their waiver or phone. Show the QR so they sign on their phone. Their phone number is part of the waiver." : "Show the QR so they sign the waiver on their phone."));
-    var wUrl = waiverUrl(p);
-    var wbtn = el("button","qbtn","Show waiver QR"); wb.appendChild(wbtn);
-    var wopen = el("a","qbtn qopen","Open waiver here"); wopen.href = wUrl; wopen.target = "_blank"; wopen.rel = "noopener"; wb.appendChild(wopen);
-    var wqr = el("div","qr"); wqr.innerHTML = qrSvg(wUrl); wb.appendChild(wqr);
-    wbtn.addEventListener("click", function(){ var on = wqr.classList.toggle("on"); wbtn.textContent = on ? "Hide QR" : "Show waiver QR"; });
-    var wl = el("label","wconfirm"); waiverChk = document.createElement("input"); waiverChk.type = "checkbox";
-    wl.appendChild(waiverChk); wl.appendChild(document.createTextNode(p.a === "ClassPass" ? " They signed the waiver (with their phone number)" : " They signed the waiver"));
-    wb.appendChild(wl);
-    panel.appendChild(wb);
+  var phoneInput = null;
+  if (needsPhone(p)) {
+    var pb = el("div","phonebox");
+    var pl = el("label", null, "Their phone number"); pl.htmlFor = "ph-" + p.i; pb.appendChild(pl);
+    phoneInput = el("input"); phoneInput.type = "tel"; phoneInput.id = "ph-" + p.i; phoneInput.autocomplete = "off";
+    phoneInput.inputMode = "tel"; phoneInput.placeholder = "(480) 555-0123"; phoneInput.value = store("ph:" + p.i) || "";
+    phoneInput.addEventListener("input", function(){ store("ph:" + p.i, phoneInput.value); });
+    pb.appendChild(phoneInput);
+    pb.appendChild(el("div","hint","ClassPass doesn't share it. Ask for it, then type it here."));
+    panel.appendChild(pb);
   }
   var todo = doThis(p);
   if (todo) { var dt = el("div","dothis"); dt.appendChild(el("b", null, "Do this")); dt.appendChild(document.createTextNode(todo)); panel.appendChild(dt); }
@@ -2969,15 +2955,16 @@ function card(p){
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
   var result = el("div"); panel.appendChild(result);
-  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim()) && (!waiverChk || waiverChk.checked || chosen === "No-show")); }
-  if (waiverChk) waiverChk.addEventListener("change", upd);
+  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); }
   if (nameInput) nameInput.addEventListener("input", upd);
   if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
   send.addEventListener("click", function(){
     if (!bySel.value) { alertBox(result, "Choose the coach at the top first."); bySel.focus(); return; }
+    var phoneVal = phoneInput ? phoneInput.value.trim() : "";
+    if (phoneVal && phoneVal.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", waiver: waiverChk ? (waiverChk.checked ? "Signed" : "Not signed") : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+                    coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", phone: phoneInput ? phoneInput.value.trim() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
@@ -3002,7 +2989,7 @@ function card(p){
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, waiver: payload.waiver, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
