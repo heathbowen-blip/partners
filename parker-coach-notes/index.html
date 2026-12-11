@@ -2497,12 +2497,12 @@ var qrcode = function() {
 // Backend: "Parker Coach Notes" (shown to coaches as Coach Companion) in Zapier. Empty = demo mode (shows what would be sent).
 // Every note, leader note and photo carries this device's Coach Companion code (the roster code from the one-time setup link,
 // field "k"; checklist C4). No code on the device = nothing is sent. The page itself holds no code.
-var ENDPOINT = "";
+var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/ya9EjBRtjvFckXUS/";
 // Leader tab (Heath, Dec 5 2026): the sales leader's notes go to the "Parker Leader Notes" Zapier workflow
 // (Leader Notes tab of the check-in sheet). Publish on Check-off / the 7pm Fallback read them up to post time (Dec 5 2026)
 // and put them on the person's card and in the SALES OPS post.
 // Empty = demo mode (shows what would be sent).
-var LEADER_ENDPOINT = "";
+var LEADER_ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/CD6C9vawyOHCQieKm/"; // Parker Leader Notes (Zapier, live Dec 10 2026)
 var LEADER_DEFAULT = "Rachel";
 // "Yes, joined" (Heath, Dec 5 2026): the coach picks what they bought and shows a QR to the matching Plu Ultra agreement,
 // prefilled with name, email, studio, product and Referred By = coach.
@@ -2653,7 +2653,7 @@ var OUTCOMES = {
 // Parker weekly class times for the rebook picker (phase starting Dec 7 2026, read from Mindbody Dec 3).
 // Update each phase. 0 = Sunday. Coach = the usual coach for that slot.
 // Generated from studios.json (page.schedule, page.coaches) in plu-salesops: change them there, never here.
-var SCHEDULE = {   // Parker weekly times + coach from the public f45training.com/studio/parker schedule, Dec 13-19 2026; first names mapped to Parker Basecamp people. Replace with the 2027 strength schedule from Jan 3.
+var SCHEDULE = {   // Parker weekly times + coach from the public f45training.com/studio/parker schedule, Dec 13-19 2026 (current schedule; the 2027 schedule is not in Mindbody yet). Coach names confirmed by Heath Dec 10 2026.
   0: [["7:30am","Christie Roberts"],["8:30am","Christie Roberts"]],
   1: [["4:45am","Christie Roberts"],["5:45am","Christie Roberts"],["7:00am","Christie Roberts"],["8:45am","Susie Rose"],["12:00pm","Susie Rose"],["4:30pm","Savannah Burnett"],["5:30pm","Savannah Burnett"]],
   2: [["4:45am","Christie Roberts"],["5:45am","Christie Roberts"],["7:00am","Christie Roberts"],["8:45am","Rachel Christian"],["1:00pm","Christie Roberts"],["5:00pm","Justine Johnson"]],
