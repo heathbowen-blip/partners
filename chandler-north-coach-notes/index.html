@@ -2493,7 +2493,10 @@ var qrcode = function() {
 </script>
 <script>
 // ---------- Config ----------
-// Backend: "Chandler North Coach Notes" (shown to coaches as Coach Companion) in Zapier (TEST_MODE on until go-live). Empty = demo mode (shows what would be sent).
+// This page is generated (plu-salesops: coach-companion/page.html + studios.json, `node scripts/page.mjs render`). Never edit it here.
+// Backend: "Chandler North Coach Notes" (shown to coaches as Coach Companion) in Zapier. Empty = demo mode (shows what would be sent).
+// Every note, leader note and photo carries this device's Coach Companion code (the roster code from the one-time setup link,
+// field "k"; checklist C4). No code on the device = nothing is sent. The page itself holds no code.
 var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/TQcRcCUglkOnSpt3/";
 // Leader tab (Heath, Dec 5 2026): the sales leader's notes go to the "Chandler North Leader Notes" Zapier workflow
 // (Leader Notes tab of the check-in sheet). Publish on Check-off / the 7pm Fallback read them up to post time (Dec 5 2026)
@@ -2513,22 +2516,27 @@ var AGREEMENTS = {
 };
 // No agreement form: rung up in Mindbody only.
 var NO_AGREEMENT = ["3 Day Trial ($30)","Something else (ring it up in Mindbody)"];
-function agreementUrl(p, kind, product, coach){
+// The guest's phone as 10 digits ("(480) 555-0123", "+1 480..." ok), or "" if it isn't a 10-digit US number (same rule as Send).
+function phone10(v){ var d = String(v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? d : ""; }
+// phone = what was typed in the card's phone box (ClassPass first visit), if any. Both agreement forms take it as cellPhone[full]
+// (checklist F2). It goes only in this agreement URL, which the guest opens on their own phone.
+function agreementUrl(p, kind, product, coach, phone){
   var a = AGREEMENTS[kind]; if (!a) return "";
   var first = p.f || (p.n || "").replace(/\s+\S\.?$/, "");
   var parts = [];
   function add(k, v){ if (v) parts.push(k + "=" + encodeURIComponent(v)); }
   add("name[first]", first); add("name[last]", p.l || "");
   add(a.email, p.e || "");
+  add("cellPhone[full]", phone10(phone));
   add("studio", AGREEMENT_STUDIO); add(a.product, product); add(a.ref, coach);
   return a.url + "?" + parts.join("&");
 }
 
 // ---------- Roster ----------
-// Permanent link (Heath, Dec 6 2026): coaches keep ONE link, https://partners.pluultra.com/chandler-north-coach-notes/#k=<token>.
+// Permanent link (Heath, Dec 6 2026): coaches keep ONE link, https://partners.pluultra.com/chandler-north-coach-notes/#k=<code>.
 // On open the page asks the "Plu Ultra Coach Roster" Apps Script for the current roster (today's and, after the 7pm post,
 // tomorrow's). The roster is saved by the SALES OPS workflows when the post goes out (check-off or 7pm) and again at 4am
-// for late adds. A missing or wrong token shows no list. Changing the token (Apps Script newChandlerNorthToken) cuts off old links.
+// for late adds. A missing or wrong token shows no list. Changing the token (Apps Script newToken_ for this studio) cuts off old links.
 // Fallback: a link with that night's roster in the #r= hash (never sent to any server). Posts no longer carry it; it is built internally for roster saving.
 // Format: #r=<base64url JSON [{i:bookingId,n:name,d:date,t:time,c:coach,k:"First class"|"Trial"|"Non-member"|"Milestone"|"Birthday",v:classNo,
 //   f:first,l:last,e:email (agreement prefill), a:"ClassPass"|"Wellhub"|"Aggregator",
@@ -2540,7 +2548,11 @@ function agreementUrl(p, kind, product, coach){
 var ROSTER_API = "https://script.google.com/macros/s/AKfycbxS0Y_c7e2zu4XMcwIC7AFsuyk3l74i1iCm1AcIgipkh08Us0a-NATcgGbXLILGdcJN5w/exec"; // "Plu Ultra Coach Roster" Apps Script web app (…/exec). Needs #k=<token> in the page link; without it the page falls back to #r= links.
 var ROSTER_STUDIO = "chandler-north";
 // No saved code on this device (Heath, Dec 10 2026): posts link to this page without the code, so a device needs the one-time setup link.
-var SETUP_MSG = "No list loaded. Ask your studio leader for the Coach Companion setup link (one time).";
+var SETUP_ASK = "Ask your studio leader for the Coach Companion setup link (one time).";
+var SETUP_MSG = "No list loaded. " + SETUP_ASK;
+// Nothing is sent without this device's code (checklist C4): notes, leader notes and photos are refused before any request.
+// (A code the roster script refuses is checked by the receiving scripts/workflows, not here.)
+function noCodeMsg(){ return "Not sent: this device isn't set up yet. " + SETUP_ASK; }
 function noListMsg(){ return ROSTER_KEY ? "No list yet. It appears after SALES OPS posts. Reopen this page then." : SETUP_MSG; }
 var OLD_KEY_MSG = "This Coach Companion link has changed. Ask your studio leader for the new link, then save it again.";
 function hashParam(k){ var m = location.hash.match(new RegExp("[#&]" + k + "=([^&]+)")); return m ? m[1] : ""; }
@@ -2584,8 +2596,8 @@ function loadLiveRoster(done, quiet){
 var CONTENT_UPLOAD_URL = "https://form.jotform.com/263226892234056";
 // Photos and videos go straight to Drive (Chandler North Milestones / First Classes / Birthdays folders) through the
 // "Plu Ultra Coach Uploads" Apps Script, which hands back a one-time upload URL. The file never passes through Zapier.
+// The request carries this device's Coach Companion code (k=ROSTER_KEY); the Uploads script checks it with the roster script.
 var UPLOAD_API = "https://script.google.com/macros/s/AKfycbw-M3cxF0A9B8lwdEwVT-V96O8ARtdod6bB5NJf58524rbHa6-yop8dk24NsQtZnolK/exec";
-var UPLOAD_TOKEN = "gprjGwZWA5drEY2PHEEy4c9HzlSvWUrySFjL5fVxPAwo8ewD";
 var UPLOAD_STUDIO = "chandler-north";
 var UPLOAD_KIND = { "Milestone": "milestone", "Birthday": "birthday", "First class": "first-class" };
 var VIDEO_MAX = 500 * 1000 * 1000;
@@ -2595,9 +2607,11 @@ function guessMime(f){
   return ({ mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", heic: "image/heic", png: "image/png" })[ext] || "image/jpeg";
 }
 // Ask the Apps Script for an upload URL, then send the file to Drive. Resolves with the Drive link.
+// No code on this device: rejects at once (err.noCode), nothing is requested.
 function uploadToDrive(file, name, kind, onPct){
+  if (!ROSTER_KEY) { var e = new Error(noCodeMsg()); e.noCode = true; return Promise.reject(e); }
   var mime = guessMime(file);
-  var q = new URLSearchParams({ token: UPLOAD_TOKEN, studio: UPLOAD_STUDIO, kind: kind, mime: mime, size: String(file.size), name: name, origin: location.origin });
+  var q = new URLSearchParams({ k: ROSTER_KEY, studio: UPLOAD_STUDIO, kind: kind, mime: mime, size: String(file.size), name: name, origin: location.origin });
   return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){
     if (!j || !j.ok || !j.uploadUrl) throw new Error((j && j.error) || "no upload link");
     return new Promise(function(resolve, reject){
@@ -2636,6 +2650,7 @@ var OUTCOMES = {
 };
 // Chandler North weekly class times for the rebook picker (phase starting Dec 7 2026, read from Mindbody Dec 3).
 // Update each phase. 0 = Sunday. Coach = the usual coach for that slot.
+// Generated from studios.json (page.schedule, page.coaches) in plu-salesops: change them there, never here.
 var SCHEDULE = {
   0: [["8:00am","Bailey Waters"],["9:00am","Bailey Waters"]],
   1: [["5:00am","Lindsey Sasser"],["6:00am","Lindsey Sasser"],["8:30am","Angel Wade"],["12:00pm","Angel Wade"],["5:00pm","Michael Mckinzie"],["6:00pm","Michael Mckinzie"]],
@@ -2645,6 +2660,8 @@ var SCHEDULE = {
   5: [["5:00am","Michael Mckinzie"],["6:00am","Michael Mckinzie"],["8:30am","Michael Mckinzie"],["12:00pm","Angel Wade"],["5:00pm","Cameron Poupard"]],
   6: [["7:00am","Michael Mckinzie"],["8:30am","Michael Mckinzie"]]
 };
+// The studio's coaches for the "Coach" picker (tonight's roster coaches are added to it).
+var COACHES = ["Michael Mckinzie","Angel Wade","Lindsey Sasser","Avery Paul","Cameron Poupard","Bailey Waters","Kyle Naope","Erin"];
 var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
 var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
 var REBOOK_HOURS = 72;                       // Heath, Dec 3 2026: rebooks further out than 72 hours don't stick
@@ -2735,16 +2752,21 @@ bySel.addEventListener("change", function(){ bySel.dataset.touched = "1"; });
 function fillCoaches(){   // re-run when the live roster arrives, so tonight's subs show
   var keep = bySel.dataset.touched ? bySel.value : "";   // the coach's own pick survives; an automatic pick is redone
   coaches = [];
-  roster.forEach(function(p){ if (p.c && coaches.indexOf(p.c) < 0) coaches.push(p.c); });
-  ["Michael Mckinzie","Angel Wade","Lindsey Sasser","Avery Paul","Cameron Poupard","Bailey Waters","Kyle Naope","Erin"].forEach(function(n){ if (coaches.indexOf(n) < 0) coaches.push(n); });
+  roster.forEach(function(p){ if (p.c && !findCoach(coaches, p.c)) coaches.push(p.c); });
+  COACHES.forEach(function(n){ if (!findCoach(coaches, n)) coaches.push(n); });
   coaches.sort(function(a, b){ return a.localeCompare(b); });
   bySel.innerHTML = "";
   bySel.appendChild(new Option("Choose one", ""));
   coaches.forEach(function(n){ bySel.appendChild(new Option(n, n)); });
   var pick = keep || coachOnNow();
-  if (pick && coaches.indexOf(pick) < 0) bySel.appendChild(new Option(pick, pick));
+  if (pick && findCoach(coaches, pick)) pick = findCoach(coaches, pick);   // "Michael Mckinzie" (schedule) = "Michael McKinzie" (roster)
+  else if (pick) bySel.appendChild(new Option(pick, pick));
   bySel.value = pick;
 }
+// Coach names match case-insensitively, ignoring extra spaces (checklist E2): the schedule, the coach list and Mindbody's
+// roster spell the same coach differently ("Mckinzie" / "McKinzie"), which used to give two entries and miss the default.
+function coachKey(n){ return String(n == null ? "" : n).replace(/\s+/g, " ").trim().toLowerCase(); }
+function findCoach(list, n){ var k = coachKey(n); if (!k) return ""; for (var i = 0; i < list.length; i++) if (coachKey(list[i]) === k) return list[i]; return ""; }
 function coachOnNow(){
   var n = new Date(Date.now() + STUDIO_UTC_OFFSET * 3600e3);
   var iso = n.toISOString().slice(0, 10), mmdd = iso.slice(5), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
@@ -2852,7 +2874,7 @@ function card(p){
     var pl = el("label", null, "Their phone number"); pl.htmlFor = "ph-" + p.i; pb.appendChild(pl);
     phoneInput = el("input"); phoneInput.type = "tel"; phoneInput.id = "ph-" + p.i; phoneInput.autocomplete = "off";
     phoneInput.inputMode = "tel"; phoneInput.placeholder = "(480) 555-0123"; phoneInput.value = store("ph:" + p.i) || "";
-    phoneInput.addEventListener("input", function(){ store("ph:" + p.i, phoneInput.value); });
+    phoneInput.addEventListener("input", function(){ store("ph:" + p.i, phoneInput.value); if (verdict && verdict.repaint) verdict.repaint(); }); // QR picks up the phone
     pb.appendChild(phoneInput);
     pb.appendChild(el("div","hint","ClassPass doesn't share it. Ask for it, then type it here."));
     panel.appendChild(pb);
@@ -2950,6 +2972,8 @@ function card(p){
     var payload = { bookingId: p.i.indexOf("WALKIN") === 0 ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.n, classDate: p.d || "", classTime: p.t || "",
                     coach: p.c || "", type: p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", phone: phoneInput ? phoneInput.value.trim() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
+    // No code on this device: nothing leaves the page (demo mode without a photo still shows the preview below).
+    if (!ROSTER_KEY && (ENDPOINT || (photo && UPLOAD_KIND[p.k] && !photoLink))) { alertBox(result, noCodeMsg()); return; }
     send.disabled = true; send.textContent = "Sending…";
     // Photo or video first: straight to Drive. Only the Drive link travels with the note.
     var kind = UPLOAD_KIND[p.k];
@@ -2957,7 +2981,7 @@ function card(p){
       send.textContent = "Uploading… 0%";
       uploadToDrive(photo, photoName, kind, function(pct){ send.textContent = "Uploading… " + pct + "%"; })
         .then(function(link){ photoLink = link || "uploaded"; send.disabled = false; send.click(); })
-        .catch(function(e){ alertBox(result, "The photo or video didn't upload (" + (e && e.message || "error") + "). Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
+        .catch(function(e){ if (e && e.noCode) { alertBox(result, e.message); send.textContent = "Send"; send.disabled = false; return; } alertBox(result, "The photo or video didn't upload (" + (e && e.message || "error") + "). Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
       return;
     }
     if (photoLink) payload.photo = payload.photo + " " + photoLink;
@@ -2975,6 +2999,7 @@ function card(p){
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
       coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
+    body.append("k", ROSTER_KEY); // the device's code: request body only, never the URL (checklist C4)
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
       .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
       .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
@@ -3025,6 +3050,7 @@ function addVoiceRecorder(panel, onDone){
 function buildVerdict(panel, p, onChange){
   var st = { closed: "", rebooked: "", slot: "", coach: "", hes: "", product: "", agreement: "", invited: "" };
   var closeOnly = false;
+  var repaintJoined = null;   // the "Yes, joined" agreement box's paint(), once drawn (phone box changes redraw only the QR)
   function choice(parent, opts, key, cls){
     var box = el("div", cls || "outcomes");
     opts.forEach(function(o){
@@ -3096,7 +3122,7 @@ function buildVerdict(panel, p, onChange){
       var coach = bySel.value;
       var jb = el("div","joinbox"); jb.appendChild(el("b", null, "Agreement: have them scan and sign"));
       if (!coach) { jb.appendChild(el("div","hint","Choose your name in Coach at the top first. It fills in Referred By.")); box.appendChild(jb); return; }
-      var url = agreementUrl(p, st.agreement, st.product, coach);
+      var url = agreementUrl(p, st.agreement, st.product, coach, needsPhone(p) ? store("ph:" + p.i) : "");
       var qr = el("div","qr on"); qr.innerHTML = qrSvg(url); jb.appendChild(qr);
       jb.appendChild(el("div","hint","Name, email, studio, plan and you as Referred By are filled in. They add date of birth, card and signature on their own phone."));
       var op = el("a","qbtn qopen","Open agreement here"); op.href = url; op.target = "_blank"; op.rel = "noopener"; jb.appendChild(op);
@@ -3106,9 +3132,11 @@ function buildVerdict(panel, p, onChange){
       var v = sel.value.split("|"); st.agreement = v[0] || ""; st.product = v.slice(1).join("|"); paint(); onChange();
     });
     bySel.addEventListener("change", function(){ if (st.closed === "yes") paint(); });
+    repaintJoined = paint;
     paint();
   }
   return {
+    repaint: function(){ if (st.closed === "yes" && repaintJoined) repaintJoined(); },   // the agreement QR after the phone box changes
     product: function(){ return st.closed === "yes" ? st.product : ""; },
     agreement: function(){ return st.closed !== "yes" || !st.agreement ? "" : st.agreement === "none" ? "No form" : st.agreement === "package" ? "Package agreement" : "Membership agreement"; },
     outcome: function(){
@@ -3159,6 +3187,7 @@ function addProfilePhoto(panel, p){
     squarePhoto(f, function(blob){
       pic.innerHTML = ""; var im = document.createElement("img"); im.src = URL.createObjectURL(blob); pic.appendChild(im);
       if (!ENDPOINT) { status.textContent = "Demo mode: not uploaded."; return; }
+      if (!ROSTER_KEY) { status.textContent = noCodeMsg(); return; } // no code on this device: nothing is sent
       var name = (p.n || "guest").replace(/[^A-Za-z0-9]+/g, "-") + "-profile-" + (p.i || "walkin") + ".jpg";
       uploadToDrive(blob, name, "first-class", function(pct){ status.textContent = "Saving… " + pct + "%"; })
         .then(function(){ store("pp:" + p.i, "1"); box.classList.add("done"); status.textContent = "Profile photo saved ✓"; take.firstChild.nodeValue = "📷 Retake profile photo"; })
@@ -3259,11 +3288,15 @@ function histBox(h){
 // The one save path for leader notes (row Save and Save all both use it). POSTs to LEADER_ENDPOINT; the post
 // workflows read the Leader Notes tab up to post time. mode "no-cors" means the reply can't be read: "saved" = Zapier took the request.
 // Resolves { demo: payload } in demo mode (no endpoint), nothing sent. Remembers the saved text (lsaved:) to spot changes.
+// Resolves { noCode: true } when this device has no Coach Companion code: nothing sent (checklist C4).
+// The code rides in the request body as "k", never in the URL.
 function sendLeaderNote(p, note, by){
   var payload = { bookingId: p.i, name: p.n, first: p.f || "", last: p.l || "", email: p.e || "", classDate: p.d || "", classTime: p.t || "",
                   coach: p.c || "", type: p.k, note: note, by: by, ua: (navigator.userAgent || "").slice(0, 160) };
   if (!LEADER_ENDPOINT) return Promise.resolve({ demo: payload });
-  return fetch(LEADER_ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(payload) })
+  if (!ROSTER_KEY) return Promise.resolve({ noCode: true });
+  var body = new URLSearchParams(payload); body.append("k", ROSTER_KEY);
+  return fetch(LEADER_ENDPOINT, { method: "POST", mode: "no-cors", body: body })
     .then(function(){ store("lsent:" + p.i, "1"); store("lsaved:" + p.i, note); return {}; });
 }
 leaderView = document.getElementById("leaderview"); var coachView = document.getElementById("coachview");
@@ -3373,8 +3406,9 @@ function renderAllNotes(lby){
 
   function paint(r){
     var chg = rowChanged(r);
-    r.row.className = "arow" + (r.result === "fail" ? " fail" : r.result === "ok" && !chg ? " ok" : chg ? " chg" : "");
+    r.row.className = "arow" + (r.result === "fail" || r.result === "nocode" ? " fail" : r.result === "ok" && !chg ? " ok" : chg ? " chg" : "");
     r.stat.textContent = r.result === "saving" ? "Saving…"
+      : r.result === "nocode" ? noCodeMsg()
       : r.result === "fail" ? "Failed · not saved. Tap Retry"
       : r.result === "demo" ? "Demo mode · nothing sent"
       : r.result === "ok" && !chg ? "Saved ✓"
@@ -3386,12 +3420,12 @@ function renderAllNotes(lby){
     r.btn.disabled = r.result === "saving" || !chg;
     r.btn.textContent = r.result === "saving" ? "Saving…" : r.result === "fail" && chg ? "Retry" : chg ? "Save" : "Saved ✓";
   }
-  // One row through the shared save path. Resolves "ok" | "fail" | "demo"; never rejects.
+  // One row through the shared save path. Resolves "ok" | "fail" | "demo" | "nocode"; never rejects.
   function saveRow(r, by){
     var note = r.ta.value.trim();
     r.result = "saving"; paint(r);
     return sendLeaderNote(r.p, note, by).then(function(x){
-      if (x.demo) r.result = "demo"; else { r.result = "ok"; r.base = note; r.fromPaste = false; }
+      if (x.demo) r.result = "demo"; else if (x.noCode) r.result = "nocode"; else { r.result = "ok"; r.base = note; r.fromPaste = false; }
     }, function(){ r.result = "fail"; }).then(function(){ paint(r); return r.result; });
   }
   function updateBar(){
@@ -3455,18 +3489,19 @@ function renderAllNotes(lby){
     if (!by) { ssum.dataset.keep = ""; ssum.textContent = "Add your name at the top first."; lby.focus(); return; }
     var todo = allRows.filter(function(r){ return rowChanged(r) && r.result !== "saving"; }); if (!todo.length) return;
     sbtn.disabled = true; sbtn.textContent = "Saving…"; ssum.dataset.keep = "1"; ssum.textContent = "Saving " + todo.length + "…";
-    var okN = 0, failN = 0, demoN = 0;
+    var okN = 0, failN = 0, demoN = 0, noCodeN = 0;
     todo.forEach(function(r){ r.result = "saving"; paint(r); });
     todo.reduce(function(chain, r){
       return chain.then(function(){
-        return saveRow(r, by).then(function(res){ if (res === "ok") okN++; else if (res === "fail") failN++; else demoN++; });
+        return saveRow(r, by).then(function(res){ if (res === "ok") okN++; else if (res === "fail") failN++; else if (res === "nocode") noCodeN++; else demoN++; });
       });
     }, Promise.resolve()).then(function(){
       delete ssum.dataset.keep; updateBar();
-      ssum.textContent = demoN ? "Demo mode: " + demoN + " not sent (no Leader endpoint set)."
+      ssum.textContent = noCodeN ? noCodeMsg()
+        : demoN ? "Demo mode: " + demoN + " not sent (no Leader endpoint set)."
         : failN ? okN + " saved, " + failN + " failed. Check your signal and tap Retry or Save all."
         : okN + " saved ✓ They’ll show on the cards and in the SALES OPS post.";
-      if (!failN && !demoN) { undo = null; ubtn.style.display = "none"; }
+      if (!failN && !demoN && !noCodeN) { undo = null; ubtn.style.display = "none"; }
     });
   });
 }
