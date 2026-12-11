@@ -2585,7 +2585,9 @@ function loadLiveRoster(done, quiet){
     else if (j && j.ok && HASH_LIST) done(HASH_LIST.slice(), "hash"); // right token, nothing saved yet: the post's own list
     else if (j && j.ok) done([], "none");                             // right token, nothing saved
     else {                                                            // wrong or changed token: forget it
-      if (!quiet) { try { localStorage.removeItem(KEY_STORE); } catch (e) {} } // a background refresh never forgets the code
+      // A background refresh never forgets the code. On open, a refused code is dropped from storage AND from this session,
+      // so the device shows "not set up" instead of sending notes the workflows would silently refuse.
+      if (!quiet) { try { localStorage.removeItem(KEY_STORE); } catch (e) {} ROSTER_KEY = ""; }
       done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "oldkey");
     }
   }).catch(function(){ if (to) clearTimeout(to); done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
