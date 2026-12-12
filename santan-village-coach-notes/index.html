@@ -3263,7 +3263,9 @@ if (rosterState === "loading") {
   var shownRoster = JSON.stringify(roster);
   loadLiveRoster(function(fresh, state, dates){
     liveReady = true;
-    if (JSON.stringify(fresh) === shownRoster) { rosterState = state; liveDates = dates || []; if (!fresh.length || liveDates.length) boot(); return; }
+    if (JSON.stringify(fresh) === shownRoster) { rosterState = state; liveDates = dates || [];
+      // Re-draw only when a live day has nobody on it (otherwise the screen is already right; a card the coach opened stays open).
+      if (!fresh.length || liveDates.some(function(d){ return !fresh.some(function(p){ return p.d === d; }); })) boot(); return; }
     offerNewer(fresh, state, dates);
   });
 }
