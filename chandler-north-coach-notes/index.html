@@ -24,6 +24,15 @@
   .hrow img{width:58px;height:auto;display:block}
   .lab{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
   .dayline{margin-top:16px;font-size:13px;letter-spacing:.2em;color:#fff}
+  /* Refresh + last update (Heath, Dec 12 2026): a small text button on the right of the header, with when the list last loaded. */
+  .drow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+  .drow .dayline{flex:1;min-width:0}
+  .fresh{text-align:right;flex:none}
+  .fresh button{background:none;border:0;padding:6px 0 2px;color:#fff;font:inherit;font-weight:700;font-size:13px;letter-spacing:.04em;cursor:pointer}
+  .fresh button:disabled{opacity:.75;cursor:default}
+  .fresh .upd{font-size:12px;color:#c9c5dc}
+  .fresh .upd.warn{color:#ffd7a0}
+  .newver{display:block;width:100%;margin:0 0 12px;padding:12px 14px;border:0;background:#fff4d6;color:#5c3d00;font:inherit;font-size:14px;font-weight:700;text-align:left}
   header h1{margin:8px 0 0;font-weight:900;font-size:32px;line-height:.95;text-transform:uppercase;letter-spacing:.01em}
   header p{margin:8px 0 0;font-size:14px;color:#e9e7f3}
   .test{background:var(--black);color:#fff;font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:9px 18px;line-height:1.4}
@@ -180,7 +189,10 @@
 <body>
 <header>
   <div class="hrow"><img src="/ig-shared/f45-logo-white.png" alt="F45 Training"><span class="lab">Chandler North</span></div>
-  <div class="lab dayline" id="dayline"></div>
+  <div class="drow">
+    <div class="lab dayline" id="dayline"></div>
+    <div class="fresh"><button type="button" id="refreshBtn">↻ Refresh</button><div class="upd" id="updated" aria-live="polite"></div></div>
+  </div>
   <h1>Let's take care of our people.</h1>
   <p id="sub">Coach Companion · your notes after class.</p>
 </header>
@@ -2587,11 +2599,69 @@ var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "
 // Class dates the live list covers, including a day saved with nobody on it (quiet night, Dec 11 2026): that day still gets
 // its own "All clear for <Weekday>" panel, so the page switches over like on a night with a post.
 var liveDates = [];
+// ---------- Refresh button, "Updated" time, new-version check (Heath, Dec 12 2026) ----------
+// ↻ Refresh reloads this same address with a cache-busting ?r= (the #k= / #r= part is kept as is and never shown), so a newer
+// page and the latest list both load. "Updated h:mmam" = the last time the live list loaded (Arizona time).
+// PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
+// page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
+// edits, then a "New version ready, tap Refresh" bar waits for the coach.
+var PAGE_VERSION = "2ced97d842ef";
+var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
+var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
+function azTime(ms){
+  var d = new Date(ms + STUDIO_UTC_OFFSET * 3600e3), h = d.getUTCHours(), m = d.getUTCMinutes();
+  return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? "am" : "pm");
+}
+function showUpdated(state){
+  if (!updEl) return;
+  updEl.classList.toggle("warn", state === "fail");
+  updEl.textContent = state === "refreshing" ? "Refreshing\u2026"
+    : state === "fail" ? "Couldn\u2019t refresh" + (lastLoadOk ? " \u00b7 Updated " + azTime(lastLoadOk) : "")
+    : lastLoadOk ? "Updated " + azTime(lastLoadOk) : "";
+}
+function loadedOk(){ lastLoadOk = Date.now(); showUpdated("ok"); }
+// Typed but not sent: text in a coach card that isn't done, or an unsaved leader note.
+function textDirty(){
+  var f = document.querySelectorAll("#list .card:not(.done) textarea, #list .card:not(.done) input");
+  for (var i = 0; i < f.length; i++) {
+    var t = (f[i].type || "").toLowerCase();
+    if ((f[i].tagName === "TEXTAREA" || t === "text" || t === "tel" || t === "email" || t === "number" || t === "") && String(f[i].value || "").trim()) return true;
+  }
+  return typeof allNotesDirty === "function" && allNotesDirty();
+}
+function hardReload(){
+  if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "Refreshing\u2026"; }
+  showUpdated("refreshing");
+  location.replace(location.pathname + "?r=" + Date.now() + location.hash);
+}
+function showNewVersion(){
+  if (newVerBar) return;
+  newVerBar = el("button","newver","New version ready, tap Refresh");
+  newVerBar.type = "button";
+  newVerBar.addEventListener("click", function(){ refreshBtn.click(); });
+  var cv = document.getElementById("coachview"); cv.parentNode.insertBefore(newVerBar, cv.parentNode.firstChild);
+}
+if (refreshBtn) refreshBtn.addEventListener("click", function(){
+  if (textDirty() && !window.confirm("You have a note that isn\u2019t sent yet. Refresh anyway and lose it?")) return;
+  hardReload();
+});
+var VERSION_RE = new RegExp("var PAGE_" + "VERSION = \"([0-9a-f]{12})\"");
+function checkVersion(){
+  if (!/^[0-9a-f]{12}$/.test(PAGE_VERSION)) return;
+  fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
+    var m = t.match(VERSION_RE);
+    if (!m || m[1] === PAGE_VERSION) return;
+    if (textDirty() || document.querySelector("#list .card.open")) showNewVersion(); else hardReload();
+  }).catch(function(){});
+}
+
 // Calls done(list, state, dates) with the list to show (dates: the live list's class dates, [] otherwise).
 function loadLiveRoster(done, quiet){
+  showUpdated("refreshing");
   var url = ROSTER_API + "?studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
   var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 15000) : 0;
   fetch(url, ac ? { signal: ac.signal } : undefined).then(function(r){ if (to) clearTimeout(to); return r.json(); }).then(function(j){
+    if (j && j.ok) loadedOk(); else showUpdated(lastLoadOk ? "ok" : "");
     var jd = j && j.ok && Array.isArray(j.dates) ? j.dates : [];
     if (j && j.ok && Array.isArray(j.roster) && (j.roster.length || jd.length)) done(j.roster, "live", jd); // jd only: saved, nobody on it
     else if (j && j.ok && HASH_LIST) done(HASH_LIST.slice(), "hash"); // right token, nothing saved yet: the post's own list
@@ -2602,7 +2672,7 @@ function loadLiveRoster(done, quiet){
       if (!quiet) { try { localStorage.removeItem(KEY_STORE); } catch (e) {} ROSTER_KEY = ""; }
       done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "oldkey");
     }
-  }).catch(function(){ if (to) clearTimeout(to); done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
+  }).catch(function(){ if (to) clearTimeout(to); showUpdated("fail"); done(HASH_LIST ? HASH_LIST.slice() : [], HASH_LIST ? "hash" : "offline"); });
 }
 
 // ---------- Uploads, QR ----------
@@ -3311,8 +3381,15 @@ function refreshLive(){
     offerNewer(fresh.concat(walkins), "live", dates);
   }, true);
 }
-document.addEventListener("visibilitychange", function(){ if (!document.hidden) refreshLive(); });
-window.addEventListener("pageshow", function(e){ if (e.persisted) refreshLive(); });
+// Back in the foreground: after 5+ minutes away from the last load, re-fetch the list and check for a newer published page.
+var STALE_MS = 5 * 60 * 1000;
+function onForeground(){
+  if (document.hidden) return;
+  if (Date.now() - (lastLoadOk || pageOpenedAt) > STALE_MS) { lastRefresh = 0; checkVersion(); }
+  refreshLive();
+}
+document.addEventListener("visibilitychange", onForeground);
+window.addEventListener("pageshow", function(e){ if (e.persisted) onForeground(); });
 setInterval(refreshLive, REFRESH_MS);
 
 // ---------- Past visits + Leader tab (Heath, Dec 5 2026) ----------
