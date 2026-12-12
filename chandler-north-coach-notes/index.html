@@ -2585,7 +2585,7 @@ var roster = HASH_LIST ? HASH_LIST.slice() : [];
 // "offline" = couldn't reach the Apps Script and the link has no #r= list; "oldkey" = the code was changed (old bookmark).
 var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "none");
 // Class dates the live list covers, including a day saved with nobody on it (quiet night, Dec 11 2026): that day still gets
-// its own heading and a "nobody to list" line, so the page switches over like on a night with a post.
+// its own "All clear for <Weekday>" panel, so the page switches over like on a night with a post.
 var liveDates = [];
 // Calls done(list, state, dates) with the list to show (dates: the live list's class dates, [] otherwise).
 function loadLiveRoster(done, quiet){
@@ -2853,7 +2853,8 @@ function render(){
         : noListMsg();
       list.appendChild(el("div","empty", msg)); return;
     }
-    allClear(liveDates[0]); return; // whole-page empty state: the roster's day (live dates), or today
+    // Whole-page empty state: one panel per live day (e.g. today and tomorrow after a quiet 6pm), or today.
+    if (liveDates.length) liveDates.forEach(function(d){ allClear(d); }); else allClear(""); return;
   }
   // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
   var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
