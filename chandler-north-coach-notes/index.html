@@ -2576,12 +2576,16 @@ var roster = HASH_LIST ? HASH_LIST.slice() : [];
 // "live" = from the Apps Script; "hash" = from the #r= link; "loading"; "none" = no list (no token, wrong token, nothing saved);
 // "offline" = couldn't reach the Apps Script and the link has no #r= list; "oldkey" = the code was changed (old bookmark).
 var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "none");
-// Calls done(list, state) with the list to show.
+// Class dates the live list covers, including a day saved with nobody on it (quiet night, Dec 11 2026): that day still gets
+// its own heading and a "nobody to list" line, so the page switches over like on a night with a post.
+var liveDates = [];
+// Calls done(list, state, dates) with the list to show (dates: the live list's class dates, [] otherwise).
 function loadLiveRoster(done, quiet){
   var url = ROSTER_API + "?studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
   var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 15000) : 0;
   fetch(url, ac ? { signal: ac.signal } : undefined).then(function(r){ if (to) clearTimeout(to); return r.json(); }).then(function(j){
-    if (j && j.ok && Array.isArray(j.roster) && j.roster.length) done(j.roster, "live");
+    var jd = j && j.ok && Array.isArray(j.dates) ? j.dates : [];
+    if (j && j.ok && Array.isArray(j.roster) && (j.roster.length || jd.length)) done(j.roster, "live", jd); // jd only: saved, nobody on it
     else if (j && j.ok && HASH_LIST) done(HASH_LIST.slice(), "hash"); // right token, nothing saved yet: the post's own list
     else if (j && j.ok) done([], "none");                             // right token, nothing saved
     else {                                                            // wrong or changed token: forget it
@@ -2790,7 +2794,7 @@ function coachOnNow(){
 
 // Day and date at the top: the roster's (first) class date, or today if the list is empty.
 function setDayline(){
-  var iso = roster[0] && roster[0].d;
+  var iso = (roster[0] && roster[0].d) || liveDates[0];
   var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
   document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
@@ -2829,12 +2833,23 @@ function render(){
   }
   // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
   var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
+  liveDates.forEach(function(d){ if (days.indexOf(d) < 0) days.push(d); });
+  // A live day with nobody on it (quiet night): its own heading and a "nobody to list" line, in date order.
+  var emptyDays = days.filter(function(d){ return !roster.some(function(p){ return p.d === d && p.k !== "Walk-in"; }); }).sort();
+  function emptyDay(d){
+    list.appendChild(el("h2", null, WD[new Date(d + "T12:00:00").getDay()] + " " + pretty(d)));
+    list.appendChild(el("div","empty", "Nobody to list for this day. Use “Someone not on the list” for walk-ins."));
+  }
   function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : ((days.length > 1 ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + p.t + " · Coach " + (p.c || "TBD")); }
   var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
   times.forEach(function(group){
+    var first = roster.filter(function(p){ return grp(p) === group; })[0];
+    var gd = first && first.k !== "Walk-in" ? first.d : "9999-12-31";
+    while (emptyDays.length && emptyDays[0] < gd) emptyDay(emptyDays.shift());
     list.appendChild(el("h2", null, group));
     roster.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(card(p)); });
   });
+  emptyDays.forEach(emptyDay);
 }
 // Tag badge [class, label] for a person: also used by the Leader tab's All notes view.
 function badgeFor(p){
@@ -3227,11 +3242,11 @@ boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
 // One shared "Newer list ready" bar and pending list (initial load and refresh both use it), so there is never a second bar
 // and a stale list can't be applied over a newer one.
-var newerBar = null, newerList = null, newerState = "live";
-function applyNewer(){ roster = newerList; rosterState = newerState; newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } boot(); }
+var newerBar = null, newerList = null, newerState = "live", newerDates = [];
+function applyNewer(){ roster = newerList; rosterState = newerState; liveDates = newerDates; newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } boot(); }
 function clearNewer(){ newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } }
-function offerNewer(fresh, state){
-  newerList = fresh; newerState = state;
+function offerNewer(fresh, state, dates){
+  newerList = fresh; newerState = state; newerDates = dates || [];
   // A coach already working on a card keeps it until they tap to load the newer list.
   if (document.querySelector(".card.open")) {
     if (!newerBar) {
@@ -3246,10 +3261,10 @@ function offerNewer(fresh, state){
 }
 if (rosterState === "loading") {
   var shownRoster = JSON.stringify(roster);
-  loadLiveRoster(function(fresh, state){
+  loadLiveRoster(function(fresh, state, dates){
     liveReady = true;
-    if (JSON.stringify(fresh) === shownRoster) { rosterState = state; if (!fresh.length) boot(); return; }
-    offerNewer(fresh, state);
+    if (JSON.stringify(fresh) === shownRoster) { rosterState = state; liveDates = dates || []; if (!fresh.length || liveDates.length) boot(); return; }
+    offerNewer(fresh, state, dates);
   });
 }
 
@@ -3264,12 +3279,12 @@ function refreshLive(){
   if (refreshing && Date.now() - refreshStarted < 20000) return; // a request that hung (page suspended) can't block refreshes for long
   if (Date.now() - lastRefresh < REFRESH_MIN_GAP) return;
   refreshing = true; refreshStarted = lastRefresh = Date.now();
-  loadLiveRoster(function(fresh, state){
+  loadLiveRoster(function(fresh, state, dates){
     refreshing = false;
     if (state !== "live") return;
-    if (JSON.stringify(fresh) === JSON.stringify(realRoster())) { clearNewer(); return; }
+    if (JSON.stringify(fresh) === JSON.stringify(realRoster()) && JSON.stringify(dates || []) === JSON.stringify(liveDates)) { clearNewer(); return; }
     var walkins = roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; });
-    offerNewer(fresh.concat(walkins), "live");
+    offerNewer(fresh.concat(walkins), "live", dates);
   }, true);
 }
 document.addEventListener("visibilitychange", function(){ if (!document.hidden) refreshLive(); });
