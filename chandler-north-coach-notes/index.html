@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "2ced97d842ef";
+var PAGE_VERSION = "8255e5b8ee3f";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2627,12 +2627,16 @@ function textDirty(){
     var t = (f[i].type || "").toLowerCase();
     if ((f[i].tagName === "TEXTAREA" || t === "text" || t === "tel" || t === "email" || t === "number" || t === "") && String(f[i].value || "").trim()) return true;
   }
+  var paste = document.querySelector("#leaderview .pastebox textarea");                   // leader paste box, not yet matched
+  if (paste && String(paste.value || "").trim()) return true;
   return typeof allNotesDirty === "function" && allNotesDirty();
 }
 function hardReload(){
   if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "Refreshing\u2026"; }
   showUpdated("refreshing");
   location.replace(location.pathname + "?r=" + Date.now() + location.hash);
+  // Navigation that never happens (offline, blocked): give the button back.
+  setTimeout(function(){ if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = "↻ Refresh"; } showUpdated(lastLoadOk ? "ok" : ""); }, 10000);
 }
 function showNewVersion(){
   if (newVerBar) return;
@@ -2651,13 +2655,18 @@ function checkVersion(){
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
     var m = t.match(VERSION_RE);
     if (!m || m[1] === PAGE_VERSION) return;
-    if (textDirty() || document.querySelector("#list .card.open")) showNewVersion(); else hardReload();
+    if (textDirty() || document.querySelector("#list .card.open")) { showNewVersion(); return; }
+    // Loop guard: one automatic reload per 30 minutes (a cache serving an older page can't bounce it); the bar covers the rest.
+    var last = 0; try { last = Number(sessionStorage.getItem("cc-autoreload") || 0); } catch (e) {}
+    if (Date.now() - last < 30 * 60 * 1000) { showNewVersion(); return; }
+    try { sessionStorage.setItem("cc-autoreload", String(Date.now())); } catch (e) {}
+    hardReload();
   }).catch(function(){});
 }
 
 // Calls done(list, state, dates) with the list to show (dates: the live list's class dates, [] otherwise).
 function loadLiveRoster(done, quiet){
-  showUpdated("refreshing");
+  if (!quiet) showUpdated("refreshing"); // background checks stay silent
   var url = ROSTER_API + "?studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
   var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 15000) : 0;
   fetch(url, ac ? { signal: ac.signal } : undefined).then(function(r){ if (to) clearTimeout(to); return r.json(); }).then(function(j){
