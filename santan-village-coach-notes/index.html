@@ -110,6 +110,13 @@
   .bigvid{border:1px solid var(--line);padding:12px;margin-top:8px;font-size:14px;line-height:1.35}
   .photo-prev img{display:block;width:100%;max-height:340px;object-fit:cover;margin-top:4px}
   .empty{background:#fff;border:1px solid var(--line);padding:16px;color:var(--grey)}
+  /* "All clear" status panel (Heath, Dec 12 2026): a day with nobody to list. A status, not a card or a button. */
+  .allclear{display:flex;align-items:center;gap:14px;background:#E1F5EE;border-radius:10px;padding:18px 16px;margin:0 0 12px}
+  .allclear svg{flex:0 0 auto;width:40px;height:40px}
+  .allclear h3{margin:0;font-size:17px;font-weight:700;line-height:1.3;color:#085041;letter-spacing:0;text-transform:none}
+  .allclear p{margin:2px 0 0;font-size:14px;line-height:1.4;color:#0F6E56}
+  .walkin-hint{margin:24px 0 0;text-align:center;font-size:13px;color:var(--grey)}
+  .walkin-hint:not([hidden]) + .walkin{margin-top:8px}
   .qbox{border:1px solid var(--line);padding:14px;margin-top:14px;background:#fff}
   .qbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
   .qbtn{width:100%;padding:15px;font-weight:900;font-size:15px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
@@ -186,6 +193,7 @@
     <select id="by"></select>
   </div>
   <div id="list"></div>
+  <p class="walkin-hint" id="walkinHint" hidden>Someone show up who isn’t listed?</p>
   <button class="walkin" id="walkin">+ Someone not on the list</button>
   </div>
 </main>
@@ -2821,25 +2829,38 @@ function startDictation(btn, ta){
 
 // ---------- Cards ----------
 var list = document.getElementById("list");
+// "All clear" panel for a day with nobody to list (Heath, Dec 12 2026, v2): soft green status panel with a check icon, then a
+// small grey prompt right above "+ Someone not on the list", so the button stays the only tappable thing.
+var walkinHint = document.getElementById("walkinHint");
+var CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="#0F6E56"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function allClear(iso){
+  var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
+  var box = el("div","allclear"); box.setAttribute("role","status");
+  box.innerHTML = CHECK_ICON;
+  var txt = el("div");
+  txt.appendChild(el("h3", null, "All clear for " + d.toLocaleDateString("en-US", { weekday: "long" })));
+  txt.appendChild(el("p", null, "No first-timers, trials, milestones or birthdays booked."));
+  box.appendChild(txt);
+  list.appendChild(box); walkinHint.hidden = false;
+}
 function render(){
-  list.innerHTML = "";
+  list.innerHTML = ""; walkinHint.hidden = true;
   if (!roster.length) {
-    var msg = rosterState === "loading" ? "Loading today\u2019s list\u2026"
-      : rosterState === "offline" ? "Couldn\u2019t load the list. Check your signal and reopen this page."
-      : rosterState === "oldkey" ? OLD_KEY_MSG
-      : rosterState === "none" ? noListMsg()
-      : "No first-timers, trials, non-members or milestones on the list. Use “Someone not on the list” for walk-ins.";
-    list.appendChild(el("div","empty", msg)); return;
+    if (rosterState === "loading" || rosterState === "offline" || rosterState === "oldkey" || rosterState === "none") {
+      var msg = rosterState === "loading" ? "Loading today\u2019s list\u2026"
+        : rosterState === "offline" ? "Couldn\u2019t load the list. Check your signal and reopen this page."
+        : rosterState === "oldkey" ? OLD_KEY_MSG
+        : noListMsg();
+      list.appendChild(el("div","empty", msg)); return;
+    }
+    allClear(liveDates[0]); return; // whole-page empty state: the roster's day (live dates), or today
   }
   // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
   var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
   liveDates.forEach(function(d){ if (days.indexOf(d) < 0) days.push(d); });
-  // A live day with nobody on it (quiet night): its own heading and a "nobody to list" line, in date order.
+  // A live day with nobody on it (quiet night): an "All clear for <Weekday>" panel, in date order.
   var emptyDays = days.filter(function(d){ return !roster.some(function(p){ return p.d === d && p.k !== "Walk-in"; }); }).sort();
-  function emptyDay(d){
-    list.appendChild(el("h2", null, WD[new Date(d + "T12:00:00").getDay()] + " " + pretty(d)));
-    list.appendChild(el("div","empty", "Nobody to list for this day. Use “Someone not on the list” for walk-ins."));
-  }
+  function emptyDay(d){ allClear(d); }
   function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : ((days.length > 1 ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + p.t + " · Coach " + (p.c || "TBD")); }
   var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
   times.forEach(function(group){
