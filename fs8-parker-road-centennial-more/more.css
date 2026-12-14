@@ -26,3 +26,5 @@ table.plans{width:100%;border-collapse:collapse;font-size:15px;margin-top:4px}
 ul.terms{padding-left:18px;font-size:14px;line-height:1.55;color:#d9d9e0;display:grid;gap:6px}
 .foot{margin-top:40px;font-size:12px;color:#8d8d97}
 .empty{font-size:15px;color:#c9c9d1}
+.plans td.j{text-align:right}
+.plans td.j a{display:inline-block;background:var(--fs8-lav,#7a93dc);color:var(--fs8-black,#1A1A1A);font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;padding:8px 14px;border-radius:999px}
