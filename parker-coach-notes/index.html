@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "b9fdf9b8a692";
+var PAGE_VERSION = "2e910cab5330";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2881,7 +2881,10 @@ function coachOnNow(){
 
 // Day and date at the top: the roster's (first) class date, or today if the list is empty.
 function setDayline(){
-  var iso = (roster[0] && roster[0].d) || liveDates[0];
+  // The first day still ahead on the page (today drops out once its last class has started), so the header matches the list.
+  var all = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && all.indexOf(p.d) < 0) all.push(p.d); });
+  liveDates.forEach(function(d){ if (all.indexOf(d) < 0) all.push(d); }); all.sort();
+  var iso = daysAhead(all)[0] || all[all.length - 1];
   var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
   document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
@@ -2922,6 +2925,21 @@ function allClear(iso){
   box.appendChild(txt);
   list.appendChild(box); walkinHint.hidden = false;
 }
+// Class time in minutes from "5:00 PM", "5:00pm" or "5:00 am" (roster rows use "5:00 PM"; the schedule uses "5:00pm").
+function minOfAny(t){ return minOf(String(t || "").toLowerCase().replace(/\s+/g, "")); }
+// Today's "All clear" panel goes once today's last class has started (Heath, Dec 14 2026): only days still ahead keep one.
+function todayDone(){
+  var n = new Date(Date.now() + STUDIO_UTC_OFFSET * 3600e3);
+  var iso = n.toISOString().slice(0, 10), mmdd = iso.slice(5), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
+  var last = -1;
+  if (NO_CLASS_DAYS.indexOf(mmdd) < 0) {
+    (SCHEDULE[n.getUTCDay()] || []).slice(0, SHORT_DAYS.indexOf(mmdd) >= 0 ? 2 : undefined)
+      .forEach(function(x){ last = Math.max(last, minOf(x[0])); });
+  }
+  roster.forEach(function(p){ if (p.d === iso && p.t) last = Math.max(last, minOfAny(p.t)); });
+  return { iso: iso, done: last < 0 || nowMin >= last };
+}
+function daysAhead(list){ var t = todayDone(); return list.filter(function(d){ return !(d === t.iso && t.done); }); }
 function render(){
   list.innerHTML = ""; walkinHint.hidden = true;
   if (!roster.length) {
@@ -2933,16 +2951,23 @@ function render(){
       list.appendChild(el("div","empty", msg)); return;
     }
     // Whole-page empty state: one panel per live day (e.g. today and tomorrow after a quiet 6pm), or today.
-    if (liveDates.length) liveDates.forEach(function(d){ allClear(d); }); else allClear(""); return;
+    // Today drops out once its last class has started; if no day is left, the last live day still shows.
+    var ahead = daysAhead(liveDates);
+    if (ahead.length) ahead.forEach(function(d){ allClear(d); }); else allClear(liveDates[liveDates.length - 1] || ""); return;
   }
   // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
   var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
   liveDates.forEach(function(d){ if (days.indexOf(d) < 0) days.push(d); });
   // A live day with nobody on it (quiet night): an "All clear for <Weekday>" panel, in date order.
-  var emptyDays = days.filter(function(d){ return !roster.some(function(p){ return p.d === d && p.k !== "Walk-in"; }); }).sort();
+  var emptyDays = daysAhead(days.filter(function(d){ return !roster.some(function(p){ return p.d === d && p.k !== "Walk-in"; }); })).sort();
   function emptyDay(d){ allClear(d); }
   function grp(p){ return p.k === "Walk-in" ? "Walk-ins" : ((days.length > 1 ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + p.t + " · Coach " + (p.c || "TBD")); }
   var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
+  // Class groups in date, then start-time order (Heath, Dec 14 2026: a 5:00 PM group came before 5:00 AM). Walk-ins last;
+  // cards inside a group keep their order; groups at the same time keep their first-seen order.
+  var firstSeen = times.slice();
+  function gkey(group){ var f = roster.filter(function(p){ return grp(p) === group; })[0]; return f && f.k !== "Walk-in" ? [f.d || "", minOfAny(f.t)] : ["9999-12-31", 0]; }
+  times.sort(function(a, b){ var x = gkey(a), y = gkey(b); return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1] || firstSeen.indexOf(a) - firstSeen.indexOf(b); });
   times.forEach(function(group){
     var first = roster.filter(function(p){ return grp(p) === group; })[0];
     var gd = first && first.k !== "Walk-in" ? first.d : "9999-12-31";
