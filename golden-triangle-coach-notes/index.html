@@ -2517,12 +2517,12 @@ var qrcode = function() {
 // Backend: "Golden Triangle Coach Notes" (shown to coaches as Coach Companion) in Zapier. Empty = demo mode (shows what would be sent).
 // Every note, leader note and photo carries this device's Coach Companion code (the roster code from the one-time setup link,
 // field "k"; checklist C4). No code on the device = nothing is sent. The page itself holds no code.
-var ENDPOINT = "";
+var ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/rK2dBkCWwxrYMATi/";
 // Leader tab (Heath, Dec 5 2026): the sales leader's notes go to the "Golden Triangle Leader Notes" Zapier workflow
 // (Leader Notes tab of the check-in sheet). Publish on Check-off / the 7pm Fallback read them up to post time (Dec 5 2026)
 // and put them on the person's card and in the SALES OPS post.
 // Empty = demo mode (shows what would be sent).
-var LEADER_ENDPOINT = ""; // Golden Triangle Leader Notes (Zapier, not created yet: demo mode until then)
+var LEADER_ENDPOINT = "https://hooks.zapier.com/hooks/catch/27560478/CYiVBBEqdFjtqQ0ui/"; // Golden Triangle Leader Notes (Zapier, live Dec 15 2026)
 var LEADER_DEFAULT = "Tanner";
 // "Yes, joined" (Heath, Dec 5 2026): the coach picks what they bought and shows a QR to the matching Plu Ultra agreement,
 // prefilled with name, email, studio, product and Referred By = coach.
@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "cea0b07df061";
+var PAGE_VERSION = "c429e8a2000e";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
