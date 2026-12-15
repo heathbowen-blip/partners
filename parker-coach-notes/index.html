@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "d0baba6de49a";
+var PAGE_VERSION = "dc40dfc1c5c0";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2630,7 +2630,7 @@ function textDirty(){
   var paste = document.querySelector("#leaderview .pastebox textarea");                   // leader paste box, not yet matched
   if (paste && String(paste.value || "").trim()) return true;
   // Chosen but not sent (an outcome or trial answer is held only in the page), or a photo/clip attached but not sent (Dec 15 2026).
-  if (document.querySelector("#list .card:not(.done) .panel button.on, #list .card:not(.done) .photo-prev img, #list .card:not(.done) .photo-prev video")) return true;
+  if (document.querySelector("#list .card:not(.done) .panel button.on, #list .card:not(.done) .photo-prev img, #list .card:not(.done) .photo-prev video, #list .card:not(.done) .voice audio")) return true;
   return typeof allNotesDirty === "function" && allNotesDirty();
 }
 function hardReload(){
@@ -2885,7 +2885,8 @@ function coachOnNow(){
 function setDayline(){
   // The first day that still has something to show (Heath, Dec 15 2026): a day with cards, or a live day still ahead with nobody on it
   // (an empty day's "All clear" panel goes once its last class has started). Today with classes still to come = today.
-  var all = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && all.indexOf(p.d) < 0) all.push(p.d); });
+  var today = todayDone().iso, all = []; // cards from before today never head the page after midnight
+  roster.forEach(function(p){ if (p.d && p.d >= today && p.k !== "Walk-in" && all.indexOf(p.d) < 0) all.push(p.d); });
   daysAhead(liveDates.filter(function(d){ return all.indexOf(d) < 0; })).forEach(function(d){ all.push(d); }); all.sort();
   var iso = all[0] || emptyPageDays()[0];
   var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
