@@ -1,4 +1,4 @@
-/* PRC "more" pages: tap tracking (Meta Pixel custom event, same as the link page) and date-based hiding.
+/* FS8 "more" pages: tap tracking (Meta Pixel custom event, same as the link page) and date-based hiding.
    Any element with data-until="YYYY-MM-DD" disappears after that date (studio local time, America/Denver).
    Any element with data-empty shows only when every [data-until] sibling in its list is gone. */
 (function () {

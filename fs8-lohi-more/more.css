@@ -1,4 +1,4 @@
-/* PRC "more" pages: built on the shared FS8 link page design (/ig-shared/linkpage.css, body.fs8). */
+/* FS8 "more" pages: built on the shared FS8 link page design (/ig-shared/linkpage.css, body.fs8). */
 body.fs8 main{justify-content:flex-start}
 .back{display:inline-block;margin-top:18px;color:#c9c9d1;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none}
 .head{margin-top:36px}

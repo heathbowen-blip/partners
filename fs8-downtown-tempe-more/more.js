@@ -1,10 +1,10 @@
-/* PRC "more" pages: tap tracking (Meta Pixel custom event, same as the link page) and date-based hiding.
-   Any element with data-until="YYYY-MM-DD" disappears after that date (studio local time, America/Denver).
+/* FS8 "more" pages: tap tracking (Meta Pixel custom event, same as the link page) and date-based hiding.
+   Any element with data-until="YYYY-MM-DD" disappears after that date (studio local time, America/Phoenix).
    Any element with data-empty shows only when every [data-until] sibling in its list is gone. */
 (function () {
   var page = document.body.getAttribute("data-page") || "more";
   function today() {
-    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Denver" }).format(new Date()); }
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(new Date()); }
     catch (e) { return new Date().toISOString().slice(0, 10); }
   }
   var d = today();
