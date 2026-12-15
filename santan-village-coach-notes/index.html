@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "fdaf025c6c00";
+var PAGE_VERSION = "971890410a95";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2620,17 +2620,24 @@ function showUpdated(state){
     : lastLoadOk ? "Updated " + azTime(lastLoadOk) : "";
 }
 function loadedOk(){ lastLoadOk = Date.now(); showUpdated("ok"); }
-// Typed, chosen or attached but not sent: text, an outcome or a photo in a coach card that isn't done, or an unsaved leader note.
-function textDirty(){
-  var f = document.querySelectorAll("#list .card:not(.done) textarea, #list .card:not(.done) input");
+// Unsent work on one coach card (Heath, Dec 15 2026): text typed in it, a COMPLETE pick (an outcome, or the answers that enable Send;
+// a stray half-made tap doesn't count), a photo or clip attached, or a voice note recorded. A card already sent never counts.
+function unsentIn(c){
+  if (!c || c.classList.contains("done")) return false;
+  if (c.querySelector('.panel[data-complete="1"], .photo-prev img, .photo-prev video, .voice audio')) return true;
+  var f = c.querySelectorAll("textarea, input");
   for (var i = 0; i < f.length; i++) {
     var t = (f[i].type || "").toLowerCase();
     if ((f[i].tagName === "TEXTAREA" || t === "text" || t === "tel" || t === "email" || t === "number" || t === "") && String(f[i].value || "").trim()) return true;
   }
+  return false;
+}
+// Unsaved work anywhere: a reload would lose it (the in-page redraw keeps it, see cardFor).
+function textDirty(){
+  var cs = document.querySelectorAll("#list .card");
+  for (var i = 0; i < cs.length; i++) if (unsentIn(cs[i])) return true;
   var paste = document.querySelector("#leaderview .pastebox textarea");                   // leader paste box, not yet matched
   if (paste && String(paste.value || "").trim()) return true;
-  // Chosen but not sent (an outcome or trial answer is held only in the page), or a photo/clip attached but not sent (Dec 15 2026).
-  if (document.querySelector("#list .card:not(.done) .panel button.on, #list .card:not(.done) .photo-prev img, #list .card:not(.done) .photo-prev video, #list .card:not(.done) .voice audio")) return true;
   return typeof allNotesDirty === "function" && allNotesDirty();
 }
 function hardReload(){
@@ -2952,8 +2959,9 @@ function emptyPageDays(){ var a = daysAhead(liveDates); if (a.length) return a; 
 // The page redraws when the studio's day flips or today's last class starts, even if the list itself didn't change (an iPad left open).
 var drawnDay = "";
 function dayKey(){ var t = todayDone(); return t.iso + (t.done ? ":done" : ":open"); }
-function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open") || textDirty()) return; boot(); }
+function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open")) return; boot(); }
 function render(){
+  prevCards = cardCache; cardCache = {};
   list.innerHTML = ""; walkinHint.hidden = true;
   if (!roster.length) {
     if (rosterState === "loading" || rosterState === "offline" || rosterState === "oldkey" || rosterState === "none") {
@@ -2985,7 +2993,7 @@ function render(){
     var gd = first && first.k !== "Walk-in" ? first.d : "9999-12-31";
     while (emptyDays.length && emptyDays[0] < gd) emptyDay(emptyDays.shift());
     list.appendChild(el("h2", null, group));
-    roster.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(card(p)); });
+    roster.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(cardFor(p)); });
   });
   emptyDays.forEach(emptyDay);
 }
@@ -3007,6 +3015,10 @@ function badgeFor(p){
   if (p.k === "Birthday") return ["b-bday","BIRTHDAY"];
   return BADGE[p.k] || BADGE["Walk-in"];
 }
+// A redraw (new list, day flip) puts a card that holds unsent work back as it is instead of building a new one, keyed by person id,
+// so a collapsed card keeps its choice, photo, voice note and typed text (Heath, Dec 15 2026).
+var cardCache = {}, prevCards = {};
+function cardFor(p){ var old = prevCards[p.i], c = old && unsentIn(old) ? old : card(p); cardCache[p.i] = c; return c; }
 function card(p){
   var c = el("div","card");
   var head = el("button","row");
@@ -3116,7 +3128,7 @@ function card(p){
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
   var result = el("div"); panel.appendChild(result);
-  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); }
+  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !(chosen && (!nameInput || nameInput.value.trim())); panel.setAttribute("data-complete", send.disabled ? "" : "1"); }
   if (nameInput) nameInput.addEventListener("input", upd);
   if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
