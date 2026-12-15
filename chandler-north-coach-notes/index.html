@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "9ff848280131";
+var PAGE_VERSION = "aa4c5eb9be22";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2624,7 +2624,7 @@ function loadedOk(){ lastLoadOk = Date.now(); showUpdated("ok"); }
 // a stray half-made tap doesn't count), a photo or clip attached, or a voice note recorded. A card already sent never counts.
 function unsentIn(c){
   if (!c || c.classList.contains("done")) return false;
-  if (c.querySelector('.panel[data-complete="1"], .photo-prev img, .photo-prev video, .voice audio')) return true;
+  if (c.querySelector('.panel[data-complete="1"], .photo-prev img, .photo-prev video, .voice audio, .voice .rec-btn.on')) return true; // (the last is a recording still running)
   var f = c.querySelectorAll("textarea, input");
   for (var i = 0; i < f.length; i++) {
     var t = (f[i].type || "").toLowerCase();
@@ -2632,13 +2632,17 @@ function unsentIn(c){
   }
   return false;
 }
-// Unsaved work anywhere: a reload would lose it (the in-page redraw keeps it, see cardFor).
+// Unsaved leader work: the paste box (not yet matched) or a leader note not yet saved. A redraw rebuilds the Leader tab, so it waits.
+function leaderDirty(){
+  var paste = document.querySelector("#leaderview .pastebox textarea");
+  if (paste && String(paste.value || "").trim()) return true;
+  return typeof allNotesDirty === "function" && allNotesDirty();
+}
+// Unsaved work anywhere: a reload would lose it (the in-page redraw keeps coach cards, see cardFor).
 function textDirty(){
   var cs = document.querySelectorAll("#list .card");
   for (var i = 0; i < cs.length; i++) if (unsentIn(cs[i])) return true;
-  var paste = document.querySelector("#leaderview .pastebox textarea");                   // leader paste box, not yet matched
-  if (paste && String(paste.value || "").trim()) return true;
-  return typeof allNotesDirty === "function" && allNotesDirty();
+  return leaderDirty();
 }
 function hardReload(){
   if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "Refreshing\u2026"; }
@@ -2959,7 +2963,7 @@ function emptyPageDays(){ var a = daysAhead(liveDates); if (a.length) return a; 
 // The page redraws when the studio's day flips or today's last class starts, even if the list itself didn't change (an iPad left open).
 var drawnDay = "";
 function dayKey(){ var t = todayDone(); return t.iso + (t.done ? ":done" : ":open"); }
-function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open")) return; boot(); }
+function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open") || leaderDirty()) return; boot(); }
 function render(){
   prevCards = cardCache; cardCache = {};
   list.innerHTML = ""; walkinHint.hidden = true;
@@ -3018,9 +3022,16 @@ function badgeFor(p){
 // A redraw (new list, day flip) puts a card that holds unsent work back as it is instead of building a new one, keyed by person id,
 // so a collapsed card keeps its choice, photo, voice note and typed text (Heath, Dec 15 2026).
 var cardCache = {}, prevCards = {};
-function cardFor(p){ var old = prevCards[p.i], c = old && unsentIn(old) ? old : card(p); cardCache[p.i] = c; return c; }
+// Only the person's own details decide whether a kept card is still right (a new coach, time, leader note or category rebuilds it).
+function personSig(p){ return JSON.stringify([p.n, p.d, p.t, p.c, p.k, p.v, p.x, p.a, p.p, p.ln, p.lb, p.h]); }
+function cardFor(p){ var old = prevCards[p.i], c = old && unsentIn(old) && old._sig === personSig(p) ? old : card(p); cardCache[p.i] = c; return c; }
+// Would loading this list throw away unsent work: a card whose person left it or changed?
+function unsentLost(fresh){
+  var byId = {}; fresh.forEach(function(p){ byId[p.i] = p; });
+  return Object.keys(cardCache).some(function(id){ var c = cardCache[id]; return unsentIn(c) && (!byId[id] || c._sig !== personSig(byId[id])); });
+}
 function card(p){
-  var c = el("div","card");
+  var c = el("div","card"); c._sig = personSig(p);
   var head = el("button","row");
   var b = badgeFor(p);
   head.appendChild(el("span","badge "+b[0], b[1]));
@@ -3056,7 +3067,7 @@ function card(p){
     var rm = el("button","rmwalk","Remove this walk-in");
     rm.addEventListener("click", function(){
       if (!rm.dataset.armed) { rm.dataset.armed = "1"; rm.textContent = "Tap again to remove"; setTimeout(function(){ if (rm.isConnected) { delete rm.dataset.armed; rm.textContent = "Remove this walk-in"; } }, 4000); return; }
-      var ix = roster.indexOf(p); if (ix >= 0) roster.splice(ix, 1); render();
+      var ix = roster.findIndex(function(x){ return x.i === p.i; }); if (ix >= 0) roster.splice(ix, 1); render();
     });
     panel.appendChild(rm);
     nameInput = el("input"); nameInput.placeholder = "Their first and last name"; nameInput.style.cssText = "width:100%;font-size:16px;padding:12px;border:1px solid #dcd9e6;margin-top:14px";
@@ -3397,10 +3408,13 @@ function applyNewer(){ roster = newerList; rosterState = newerState; liveDates =
 function clearNewer(){ newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } }
 function offerNewer(fresh, state, dates){
   newerList = fresh; newerState = state; newerDates = dates || [];
-  // A coach already working on a card keeps it until they tap to load the newer list.
-  if (document.querySelector(".card.open")) {
+  // A coach already working on a card keeps it until they tap to load the newer list; so does unsent work on a card whose
+  // person left the list or changed (the bar goes once it is sent: the next refresh offers the list again).
+  var lost = unsentLost(fresh);
+  if (document.querySelector(".card.open") || lost) {
+    if (newerBar && newerBar._lost !== lost) { newerBar.remove(); newerBar = null; }
     if (!newerBar) {
-      newerBar = el("button","walkin","Newer list ready · tap to load it");
+      newerBar = el("button","walkin", lost ? "Newer list ready · send your open notes first (tapping loads it and clears them)" : "Newer list ready · tap to load it"); newerBar._lost = lost;
       newerBar.style.marginTop = "0"; newerBar.style.marginBottom = "12px";
       newerBar.addEventListener("click", function(){ applyNewer(); window.scrollTo(0, 0); });
       list.parentNode.insertBefore(newerBar, list);
