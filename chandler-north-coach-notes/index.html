@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "0b9f55aa6f7d";
+var PAGE_VERSION = "9fa57f71c42d";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2620,7 +2620,7 @@ function showUpdated(state){
     : lastLoadOk ? "Updated " + azTime(lastLoadOk) : "";
 }
 function loadedOk(){ lastLoadOk = Date.now(); showUpdated("ok"); }
-// Typed but not sent: text in a coach card that isn't done, or an unsaved leader note.
+// Typed, chosen or attached but not sent: text, an outcome or a photo in a coach card that isn't done, or an unsaved leader note.
 function textDirty(){
   var f = document.querySelectorAll("#list .card:not(.done) textarea, #list .card:not(.done) input");
   for (var i = 0; i < f.length; i++) {
@@ -2629,6 +2629,8 @@ function textDirty(){
   }
   var paste = document.querySelector("#leaderview .pastebox textarea");                   // leader paste box, not yet matched
   if (paste && String(paste.value || "").trim()) return true;
+  // Chosen but not sent (an outcome or trial answer is held only in the page), or a photo/clip attached but not sent (Dec 15 2026).
+  if (document.querySelector("#list .card:not(.done) .panel button.on, #list .card:not(.done) .photo-prev img, #list .card:not(.done) .photo-prev video")) return true;
   return typeof allNotesDirty === "function" && allNotesDirty();
 }
 function hardReload(){
@@ -2881,10 +2883,11 @@ function coachOnNow(){
 
 // Day and date at the top: the roster's (first) class date, or today if the list is empty.
 function setDayline(){
-  // The first day still ahead on the page (today drops out once its last class has started), so the header matches the list.
+  // The first day that still has something to show (Heath, Dec 15 2026): a day with cards, or a live day still ahead with nobody on it
+  // (an empty day's "All clear" panel goes once its last class has started). Today with classes still to come = today.
   var all = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && all.indexOf(p.d) < 0) all.push(p.d); });
-  liveDates.forEach(function(d){ if (all.indexOf(d) < 0) all.push(d); }); all.sort();
-  var iso = daysAhead(all)[0] || all[all.length - 1];
+  daysAhead(liveDates.filter(function(d){ return all.indexOf(d) < 0; })).forEach(function(d){ all.push(d); }); all.sort();
+  var iso = all[0] || emptyPageDays()[0];
   var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
   document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
@@ -2937,9 +2940,18 @@ function todayDone(){
       .forEach(function(x){ last = Math.max(last, minOf(x[0])); });
   }
   roster.forEach(function(p){ if (p.d === iso && p.t) last = Math.max(last, minOfAny(p.t)); });
-  return { iso: iso, done: last < 0 || nowMin >= last };
+  return { iso: iso, next: nextIso(iso), done: last < 0 || nowMin >= last };
 }
-function daysAhead(list){ var t = todayDone(); return list.filter(function(d){ return !(d === t.iso && t.done); }); }
+function nextIso(iso){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+// Days that can still show an "All clear" panel: later days, and today until its last class has started. Earlier days never do
+// (a list from before midnight must not keep showing yesterday).
+function daysAhead(list){ var t = todayDone(); return list.filter(function(d){ return d > t.iso || (d === t.iso && !t.done); }); }
+// Empty page (Heath, Dec 15 2026): the live days still ahead; none left = tomorrow once today's last class has started, else today.
+function emptyPageDays(){ var a = daysAhead(liveDates); if (a.length) return a; var t = todayDone(); return [t.done ? t.next : t.iso]; }
+// The page redraws when the studio's day flips or today's last class starts, even if the list itself didn't change (an iPad left open).
+var drawnDay = "";
+function dayKey(){ var t = todayDone(); return t.iso + (t.done ? ":done" : ":open"); }
+function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open") || textDirty()) return; boot(); }
 function render(){
   list.innerHTML = ""; walkinHint.hidden = true;
   if (!roster.length) {
@@ -2951,9 +2963,8 @@ function render(){
       list.appendChild(el("div","empty", msg)); return;
     }
     // Whole-page empty state: one panel per live day (e.g. today and tomorrow after a quiet 6pm), or today.
-    // Today drops out once its last class has started; if no day is left, the last live day still shows.
-    var ahead = daysAhead(liveDates);
-    if (ahead.length) ahead.forEach(function(d){ allClear(d); }); else allClear(liveDates[liveDates.length - 1] || ""); return;
+    // Today's panel drops out once its last class has started: the next live day's panel shows, else tomorrow's.
+    emptyPageDays().forEach(function(d){ allClear(d); }); return;
   }
   // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
   var days = []; roster.forEach(function(p){ if (p.d && p.k !== "Walk-in" && days.indexOf(p.d) < 0) days.push(p.d); });
@@ -3362,7 +3373,7 @@ document.getElementById("walkin").addEventListener("click", function(){
 });
 
 // Start: show what we have now (the #r= list, or "Loading"), then swap in the live list when it arrives.
-function boot(){ fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+function boot(){ drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
 var leaderView = null;
 boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
@@ -3410,7 +3421,7 @@ function refreshLive(){
   loadLiveRoster(function(fresh, state, dates){
     refreshing = false;
     if (state !== "live") return;
-    if (JSON.stringify(fresh) === JSON.stringify(realRoster()) && JSON.stringify(dates || []) === JSON.stringify(liveDates)) { clearNewer(); return; }
+    if (JSON.stringify(fresh) === JSON.stringify(realRoster()) && JSON.stringify(dates || []) === JSON.stringify(liveDates)) { clearNewer(); redrawIfDayChanged(); return; }
     var walkins = roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; });
     offerNewer(fresh.concat(walkins), "live", dates);
   }, true);
@@ -3420,11 +3431,12 @@ var STALE_MS = 5 * 60 * 1000;
 function onForeground(){
   if (document.hidden) return;
   if (Date.now() - (lastLoadOk || pageOpenedAt) > STALE_MS) { lastRefresh = 0; checkVersion(); }
-  refreshLive();
+  refreshLive(); redrawIfDayChanged();
 }
 document.addEventListener("visibilitychange", onForeground);
 window.addEventListener("pageshow", function(e){ if (e.persisted) onForeground(); });
 setInterval(refreshLive, REFRESH_MS);
+setInterval(redrawIfDayChanged, 60 * 1000);
 
 // ---------- Past visits + Leader tab (Heath, Dec 5 2026) ----------
 // p.h = the person's last 2-3 Coach Companion outcomes [{d:"12/3", c:"Angel", o:"Not closed, rebooked Fri 5pm", n:"note"}],
