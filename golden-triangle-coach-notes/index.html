@@ -2532,7 +2532,7 @@ var AGREEMENTS = {
   membership: { label: "Membership", url: "https://form.jotform.com/231076672631152", email: "email", ref: "referredBy", product: "selectMembership",
     options: ["Monthly - $199/month","3 Month - $189/month","6 Month - $179/month","Flex 8x/Month - $140/month *Home studio only"] },
   package: { label: "Class pack", url: "https://form.jotform.com/232415048956056", email: "eMail", ref: "whoReferred", product: "selectPackage",
-    options: ["10 Pack: $259 - One Studio - 3 Month Expiration","20 Pack: $399 - One Studio - 4 Month Expiration","30 Pack: $549 - One Studio - 5 Month Expiration","Annual Pass: $1999 - One Studio - 12 Month Expiration"] }
+    options: ["10 Pack: $259 - One Studio - 3 Month Expiration","20 Pack: $399 - One Studio - 4 Month Expiration"] }
 };
 // No agreement form: rung up in Mindbody only.
 var NO_AGREEMENT = ["3 Day Trial ($30)","Something else (ring it up in Mindbody)"];
@@ -2605,7 +2605,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "cc63db525ce4";
+var PAGE_VERSION = "cea0b07df061";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
