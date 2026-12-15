@@ -2601,11 +2601,11 @@ var rosterState = ROSTER_KEY && ROSTER_API ? "loading" : (HASH_LIST ? "hash" : "
 var liveDates = [];
 // ---------- Refresh button, "Updated" time, new-version check (Heath, Dec 12 2026) ----------
 // ↻ Refresh reloads this same address with a cache-busting ?r= (the #k= / #r= part is kept as is and never shown), so a newer
-// page and the latest list both load. "Updated h:mmam" = the last time the live list loaded (Arizona time).
+// page and the latest list both load. "Updated h:mmam" = the last time the live list loaded (studio time).
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "ed1942306720";
+var PAGE_VERSION = "ba350c4657ff";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
