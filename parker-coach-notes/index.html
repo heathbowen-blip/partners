@@ -174,6 +174,26 @@
   .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}
   .tabs button{flex:1;padding:13px 6px;border:0;background:none;font-weight:700;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--grey);border-bottom:3px solid transparent}
   .tabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
+  .tabs button{padding-left:2px;padding-right:2px;letter-spacing:.12em}
+  /* Social Upload tab (Heath, Dec 17 2026) */
+  .sunote{font-size:13px;line-height:1.4;color:var(--grey);background:#fff;border:1px solid var(--line);padding:10px 12px;margin:0 0 4px}
+  .susec{margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--navy)}
+  .subrief{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:14px;color:var(--black);font:inherit}
+  .subrief.on{border:2px solid var(--navy);padding:13px}
+  .subrief h3{margin:0 0 4px;font-size:17px;color:var(--navy);text-transform:uppercase;letter-spacing:.02em}
+  .sumeta{font-size:13px;color:var(--grey);line-height:1.4}
+  .subrief p{margin:8px 0 0;font-size:14px;line-height:1.4}
+  .subrief a{display:inline-block;margin:8px 14px 0 0;color:var(--navy);font-weight:700;font-size:13px}
+  .supill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:4px 7px;margin:6px 6px 0 0;background:#eceaf5;color:var(--navy)}
+  .supill.due{background:#FFF4D6;color:#6b4a00}.supill.late{background:#fde3e6;color:#9b0014}.supill.cnt{background:#E1F5EE;color:#0F6E56}
+  .suchk{display:block;margin:14px 0 0;font-size:15px}.suchk input{width:20px;height:20px;vertical-align:middle;margin-right:6px}
+  .sudrop{display:block;border:2px dashed var(--navy);background:#fff;padding:18px;text-align:center;margin-top:12px;color:var(--navy);font-weight:900;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .sucount{font-weight:700;font-size:13px;margin-top:10px;color:var(--navy)}
+  .sufile{background:#fff;border:1px solid var(--line);padding:10px 12px;margin-top:6px;font-size:14px;word-break:break-all}
+  .sufile small{display:block;color:var(--grey);font-size:12px;margin-top:2px;word-break:normal}
+  .sufile .suok{color:#0F6E56;font-weight:700}.sufile .subad{color:#9b0014;font-weight:700}
+  .subar{height:8px;background:#e6e3f0;margin-top:8px}.subar i{display:block;height:8px;background:var(--navy)}
+  .subar.ok i{background:#0F6E56}.subar.bad i{background:#D6001C}
   /* Leader tab "All notes" view (Heath, Dec 7 2026): every person on one screen, paste-and-match, one Save all. */
   .deadline{background:var(--navy);color:#fff;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px}
   .pastebox{background:#fff;border:1px solid var(--line);padding:14px;margin-bottom:6px}
@@ -220,9 +240,10 @@
   <h1>Let's take care of our people.</h1>
   <p id="sub">Coach Companion · your notes after class.</p>
 </header>
-<nav class="tabs" id="tabs"><button data-v="coach" class="on">Coaches</button><button data-v="leader">Leader</button></nav>
+<nav class="tabs" id="tabs"><button data-v="coach" class="on">Coaches</button><button data-v="leader">Leader</button><button data-v="social">Social Upload</button></nav>
 <main>
   <div id="leaderview" style="display:none"></div>
+  <div id="socialview" style="display:none"></div>
   <div id="coachview">
   <div class="who">
     <label for="by">Coach</label>
@@ -2630,7 +2651,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "6b11fd7908b6";
+var PAGE_VERSION = "802fa715b7ef";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2671,7 +2692,7 @@ function leaderDirty(){
 function textDirty(){
   var cs = document.querySelectorAll("#list .card");
   for (var i = 0; i < cs.length; i++) if (unsentIn(cs[i])) return true;
-  return leaderDirty();
+  return leaderDirty() || (typeof suActive === "function" && suActive());
 }
 function hardReload(){
   if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "Refreshing\u2026"; }
@@ -4130,12 +4151,232 @@ function otherForm(lby, onSaved, onCancel){
   return f;
 }
 
+// ---------- Social Upload tab (Heath, Dec 17 2026) ----------
+// Coaches and the studio leader send workout photos and videos from their phone into the studio's own "<Studio> Coach Uploads" Drive
+// folder (the one the daily shorts job reads; the Jotform form writes there too), or the "HYROX Uploads" folder inside it when the HYROX
+// box is ticked (the shorts job skips anything named HYROX*). Never the First Classes folder, never another studio: the Coach Uploads Apps
+// Script picks the folder from this page's studio and checks this device's code (same as every other save).
+// Open briefs come from Heath's "Plu Ultra Content Briefs" sheet through that same script (?briefs=1); every finished file is logged
+// back to its Uploads tab (?log=1) so each brief can show how many uploads it has. No Zapier task is used.
+// File name: <shot date>_<who>_<brief ID or GEN>_<original name>. The shot date is the phone's own file date, and the file's Drive modified
+// time is set to it too, because the shorts job groups footage by modified date and only uses the last 7 days.
+// Files go one at a time in 8 MB pieces: a dropped piece is retried (asking Drive how far it got); if Drive's answer can't be read the file
+// starts over on a fresh upload link; after three failed retries the file shows Retry. Limit: 500 MB per file, 20 files per batch.
+var SU_MAX = 500 * 1000 * 1000, SU_CHUNK = 8 * 1024 * 1024, SU_BATCH = 20, SU_STORE = "suWho:" + "parker";
+function suFirst(s){ return normName(String(s || "").split(/\s+/)[0]); }
+// The leader is the person whose first name is the studio's leader default; everyone else is a coach.
+function suIsLeader(name){ return !!name && suFirst(name) === suFirst(LEADER_DEFAULT); }
+// A brief is for coaches, the leader, or both.
+function suVisible(b, name){
+  var fr = String(b.fr || "both").toLowerCase();
+  return fr === "both" || (fr === "leader") === suIsLeader(name);
+}
+// "Due Fri Dec 18" or "Overdue since Dec 14" (red until Heath ticks Done; a brief is never hidden by its date). today = studio date.
+function suDue(due, today){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due || "")) return { text: "", late: false };
+  var d = new Date(due + "T12:00:00Z"), MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var md = MON[d.getUTCMonth()] + " " + d.getUTCDate();
+  return due < today ? { text: "Overdue since " + md, late: true } : { text: "Due " + WD[d.getUTCDay()] + " " + md, late: false };
+}
+// <shot date>_<who>_<brief>_<original name>, safe characters only. The shot date = the file's own date in the studio's zone.
+function suFileName(file, who, brief, nowMs){
+  var ms = file.lastModified > 1420070400000 && file.lastModified <= nowMs + 60000 ? file.lastModified : nowMs;
+  var date = new Date(studioShift(ms)).toISOString().slice(0, 10);
+  var w = String(who || "unknown").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "unknown";
+  var orig = String(file.name || "upload").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "") || "upload";
+  var dot = orig.lastIndexOf("."), ext = dot > 0 ? orig.slice(dot) : "", stem = dot > 0 ? orig.slice(0, dot) : orig;
+  return date + "_" + w + "_" + (brief || "GEN") + "_" + stem.slice(0, Math.max(10, 90 - ext.length)) + ext;
+}
+// Uploads one queued file. io = { session(it) -> Promise({uploadUrl}), put(url, blob, contentRange, onLoaded) -> Promise({status, range, text}),
+// wait(ms) -> Promise, draw(it) }. Resolves with the item (state "done", link set) or rejects (e.fatal = Drive refused it for good).
+// resume = true: carry on from what Drive already has (a manual Retry).
+function suRun(it, io, resume){
+  var total = it.file.size, tries = 0, restarts = 0;
+  function begin(){ return io.session(it).then(function(j){ it.url = j.uploadUrl; it.sent = 0; it.pct = 0; }); }
+  function pct(n){ return Math.min(99, Math.floor(100 * n / total)); }
+  function done(r){
+    var d = {}; try { d = JSON.parse(r.text || "{}"); } catch (e) {}
+    it.link = d.webViewLink || (d.id ? "https://drive.google.com/file/d/" + d.id + "/view" : ""); it.state = "done"; it.pct = 100; return it;
+  }
+  function step(){
+    var base = it.sent, end = Math.min(base + SU_CHUNK, total);
+    return io.put(it.url, it.file.slice(base, end), "bytes " + base + "-" + (end - 1) + "/" + total, function(loaded){ it.pct = pct(base + loaded); io.draw(it); }).then(function(r){
+      if (r.status === 200 || r.status === 201) return done(r);
+      if (r.status === 308) { var m = /bytes=0-(\d+)/.exec(r.range || ""); it.sent = m ? +m[1] + 1 : end; it.pct = pct(it.sent); io.draw(it); return step(); }
+      var e = new Error("Drive said " + r.status); e.fatal = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429; throw e;
+    });
+  }
+  function restart(){ if (restarts++ >= 2) { var e = new Error("couldn’t pick up where it stopped"); e.fatal = true; throw e; } return begin().then(step); }
+  // After a dropped request: ask Drive how far it got. Anything unclear = start the file over on a fresh link (never guess an offset).
+  function recover(){
+    return io.put(it.url, null, "bytes */" + total).then(function(r){
+      if (r.status === 200 || r.status === 201) return done(r);
+      var m = /bytes=0-(\d+)/.exec(r.range || "");
+      if (r.status === 308 && m) { it.sent = +m[1] + 1; it.pct = pct(it.sent); io.draw(it); return step(); }
+      return restart();
+    }, function(){ return restart(); });
+  }
+  function go(fn){
+    return fn().catch(function(e){
+      if (e.fatal || ++tries > 3) throw e;
+      return io.wait(800 * Math.pow(2, tries)).then(function(){ return go(recover); });
+    });
+  }
+  if (!total) { var e0 = new Error("empty file"); e0.fatal = true; return Promise.reject(e0); }
+  return (resume && it.url ? go(recover) : begin().then(function(){ return go(step); }));
+}
+function suMsg(e){ var m = String(e && e.message || "error"); return /network|timeout|Failed to fetch/i.test(m) ? "Lost signal. Check your connection and tap Retry." : m; }
+
+var socialView = document.getElementById("socialview"), suBriefs = null, suToday = "", suBriefsAt = 0, suSel = "GEN", suQueue = [], suBusy = false, suWake = null, suUI = null;
+function suActive(){ return suBusy || suQueue.some(function(x){ return x.state === "wait" || x.state === "up"; }); }
+function suWho(){ return suUI ? suUI.who.value : ""; }
+function suNames(){
+  var list = COACHES.slice();
+  if (!list.some(function(n){ return suIsLeader(n); })) list.push(LEADER_DEFAULT);
+  return list;
+}
+function suMb(n){ return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1); }
+function suDraw(){
+  if (!suUI) return;
+  var q = suUI.queue; q.innerHTML = "";
+  suQueue.forEach(function(it){
+    var f = el("div","sufile"); f.appendChild(el("b", null, it.file.name));
+    var st = it.state === "done" ? el("small","suok","Uploaded ✓ · " + suMb(it.file.size) + " MB")
+      : it.state === "fail" ? el("small","subad", it.err || "Didn’t upload.")
+      : it.state === "up" ? el("small", null, "Uploading… " + it.pct + "% · " + suMb(Math.round(it.file.size * it.pct / 100)) + " of " + suMb(it.file.size) + " MB · keep this page open")
+      : el("small", null, "Waiting");
+    f.appendChild(st);
+    var bar = el("div","subar" + (it.state === "done" ? " ok" : it.state === "fail" ? " bad" : "")), fill = el("i"); fill.style.width = (it.state === "done" ? 100 : it.pct || 0) + "%"; bar.appendChild(fill); f.appendChild(bar);
+    if (it.state === "fail") {
+      var r = el("button","qbtn","Retry" + (it.sent ? " from " + Math.floor(100 * it.sent / it.file.size) + "%" : "")); r.type = "button"; r.style.marginTop = "10px";
+      r.addEventListener("click", function(){ it.state = "wait"; it.err = ""; it.retry = true; suDraw(); suPump(); }); f.appendChild(r);
+    }
+    q.appendChild(f);
+  });
+  var left = suQueue.filter(function(x){ return x.state === "wait" || x.state === "up"; }).length;
+  suUI.count.textContent = suQueue.length ? (left ? left + " left to upload. Keep this page open until they finish." : "All done.") : "";
+}
+var suIO = {
+  session: function(it){
+    var q = new URLSearchParams({ k: ROSTER_KEY, studio: UPLOAD_STUDIO, kind: it.kind, mime: guessMime(it.file), size: String(it.file.size), name: it.name, mod: String(it.file.lastModified || ""), origin: location.origin });
+    return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){
+      if (!j || !j.ok || !j.uploadUrl) { var e = new Error(j && j.error === "too-big" ? "That file is over 500 MB." : j && j.error === "unauthorized" ? noCodeMsg() : "Couldn’t start the upload (" + ((j && j.error) || "no link") + ")."); e.fatal = true; throw e; }
+      return j;
+    });
+  },
+  put: function(url, blob, contentRange, onLoaded){
+    return new Promise(function(resolve, reject){
+      var x = new XMLHttpRequest(); x.open("PUT", url); x.setRequestHeader("Content-Range", contentRange); x.timeout = 120000;
+      if (x.upload && onLoaded) x.upload.onprogress = function(e){ if (e.lengthComputable) onLoaded(e.loaded); };
+      x.onload = function(){ resolve({ status: x.status, range: x.getResponseHeader("Range"), text: x.responseText }); };
+      x.onerror = function(){ reject(new Error("network")); }; x.ontimeout = function(){ reject(new Error("timeout")); };
+      x.send(blob);
+    });
+  },
+  wait: function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); },
+  draw: function(){ suDraw(); }
+};
+function suLog(it){
+  var q = new URLSearchParams({ log: "1", k: ROSTER_KEY, studio: UPLOAD_STUDIO, brief: it.brief, by: it.who, name: it.name, size: String(it.file.size), kind: it.kind, shot: it.name.slice(0, 10), link: it.link || "" });
+  function once(n){ return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){ if (!j || !j.ok) throw new Error("log"); }).catch(function(){ if (n < 2) return suIO.wait(1500).then(function(){ return once(n + 1); }); }); }
+  return once(0).then(function(){ (suBriefs || []).forEach(function(b){ if (b.id === it.brief) b.n++; }); });
+}
+function suWakeOn(){ try { if (navigator.wakeLock && !suWake) navigator.wakeLock.request("screen").then(function(l){ suWake = l; }, function(){}); } catch (e) {} }
+function suWakeOff(){ try { if (suWake) { suWake.release(); suWake = null; } } catch (e) {} }
+function suPump(){
+  if (suBusy) return;
+  var it = suQueue.filter(function(x){ return x.state === "wait"; })[0];
+  if (!it) { suWakeOff(); suDraw(); suDrawBriefs(); return; }
+  suBusy = true; it.state = "up"; it.err = ""; suWakeOn(); suDraw();
+  suRun(it, suIO, !!it.retry).then(function(){ return suLog(it); }, function(e){ it.state = "fail"; it.err = suMsg(e); })
+    .then(function(){ it.retry = false; suBusy = false; suDraw(); suPump(); });
+}
+window.addEventListener("beforeunload", function(e){ if (suActive()) { e.preventDefault(); e.returnValue = ""; } });
+function suAdd(files){
+  var by = suWho(), msg = suUI.msg; msg.textContent = "";
+  if (!ROSTER_KEY) { msg.textContent = noCodeMsg(); return; }
+  if (!by) { msg.textContent = "Choose your name first."; suUI.who.focus(); return; }
+  var open = suQueue.filter(function(x){ return x.state === "wait" || x.state === "up"; }).length, room = SU_BATCH - open, skipped = 0, now = Date.now();
+  [].slice.call(files).forEach(function(f){
+    var mime = guessMime(f);
+    if (!/^(image|video)\//.test(mime)) { skipped++; return; }
+    if (room <= 0) { skipped++; return; }
+    var hy = suUI.hyrox.checked;
+    var it = { file: f, who: by, brief: suSel, kind: hy ? "hyrox" : "social", state: "wait", pct: 0, sent: 0, name: suFileName(f, by, suSel, now) };
+    if (f.size > SU_MAX) { it.state = "fail"; it.err = "That file is " + suMb(f.size) + " MB. The limit is 500 MB."; }
+    else room--;
+    suQueue.push(it);
+  });
+  if (skipped) msg.textContent = skipped + " skipped: only photos and videos, up to " + SU_BATCH + " at a time.";
+  suDraw(); suPump();
+}
+function suDrawBriefs(){
+  if (!suUI) return;
+  var box = suUI.briefs; box.innerHTML = "";
+  var who = suWho(), list = (suBriefs || []).filter(function(b){ return suVisible(b, who); });
+  if (suSel !== "GEN" && !list.some(function(b){ return b.id === suSel; })) suSel = "GEN";
+  function card(id, title, bodyFn, b){
+    var c = el("button","subrief" + (suSel === id ? " on" : "")); c.type = "button"; c.setAttribute("aria-pressed", suSel === id ? "true" : "false");
+    c.appendChild(el("h3", null, title)); bodyFn(c);
+    c.addEventListener("click", function(ev){ if (ev.target.tagName === "A") return; suSel = id; suDrawBriefs(); });
+    box.appendChild(c);
+  }
+  box.appendChild(el("div","susec","Open briefs for this studio"));
+  if (suBriefs === null) box.appendChild(el("div","wimsg", suUI.briefErr || "Loading briefs…"));
+  list.forEach(function(b){
+    card(b.id, b.t, function(c){
+      var meta = [b.ty, b.len, b.sz, b.fr === "leader" ? "For the leader" : b.fr === "coaches" ? "For coaches" : "For coaches and leader"].filter(Boolean).join(" · ");
+      c.appendChild(el("div","sumeta", meta));
+      var due = suDue(b.due, suToday);
+      if (due.text) c.appendChild(el("span","supill" + (due.late ? " late" : " due"), due.text));
+      c.appendChild(el("span","supill cnt", b.n + (b.n === 1 ? " upload" : " uploads")));
+      if (b.w) { var p = el("p"); p.appendChild(el("b", null, "Capture: ")); p.appendChild(document.createTextNode(b.w)); c.appendChild(p); }
+      if (b.cx) { var p2 = el("p"); p2.appendChild(el("b", null, "Context: ")); p2.appendChild(document.createTextNode(b.cx)); c.appendChild(p2); }
+      [["Example", b.ex], ["Script", b.sc]].forEach(function(l){ if (/^https?:\/\//i.test(l[1] || "")) { var a = el("a", null, l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; c.appendChild(a); } });
+    }, b);
+  });
+  card("GEN", "General (no brief)", function(c){ c.appendChild(el("div","sumeta","Anything good from class.")); });
+}
+function suLoadBriefs(force){
+  if (!suUI) return;
+  if (!ROSTER_KEY) { suUI.briefErr = noCodeMsg(); suDrawBriefs(); return; }
+  if (!force && suBriefs && Date.now() - suBriefsAt < 60000) { suDrawBriefs(); return; }
+  var url = UPLOAD_API + "?briefs=1&studio=" + encodeURIComponent(UPLOAD_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
+  fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    if (j && j.ok && Array.isArray(j.briefs)) { suBriefs = j.briefs; suToday = j.today || suToday; suBriefsAt = Date.now(); suUI.briefErr = ""; }
+    else suUI.briefErr = "Couldn’t load the briefs. You can still upload under General.";
+    suDrawBriefs();
+  }).catch(function(){ suUI.briefErr = "Couldn’t load the briefs. Check your signal. You can still upload under General."; suDrawBriefs(); });
+}
+function suBuild(){
+  var v = socialView; v.innerHTML = "";
+  var who = el("div","who"), wl = el("label", null, "Uploading as"); wl.htmlFor = "suwho"; var sel = el("select"); sel.id = "suwho";
+  sel.appendChild(new Option("Choose your name", ""));
+  suNames().forEach(function(n){ sel.appendChild(new Option(n, n)); });
+  var saved = store(SU_STORE) || ""; if (saved && suNames().indexOf(saved) >= 0) sel.value = saved;
+  who.appendChild(wl); who.appendChild(sel); v.appendChild(who);
+  v.appendChild(el("div","sunote","Please film in 1080p at 30 fps (iPhone: Settings > Camera > Record Video > 1080p HD at 30 fps). The files are smaller, upload faster and cut cleanly into shorts."));
+  var briefs = el("div"); v.appendChild(briefs);
+  var hyl = el("label","suchk"), hy = el("input"); hy.type = "checkbox"; hyl.appendChild(hy); hyl.appendChild(document.createTextNode(" HYROX footage (kept separate from the daily shorts)")); v.appendChild(hyl);
+  var pick = el("label","sudrop","Tap to add photos and videos"), fin = document.createElement("input"); fin.type = "file"; fin.multiple = true; fin.accept = "image/*,video/*"; fin.style.display = "none"; pick.appendChild(fin); v.appendChild(pick);
+  v.appendChild(el("div","hint","Up to 500 MB each, " + SU_BATCH + " files at a time. They upload one after another."));
+  var msg = el("div","ostat"); msg.setAttribute("aria-live","polite"); v.appendChild(msg);
+  var count = el("div","sucount"); v.appendChild(count);
+  var queue = el("div"); v.appendChild(queue);
+  suUI = { who: sel, briefs: briefs, hyrox: hy, queue: queue, msg: msg, count: count, briefErr: "" };
+  sel.addEventListener("change", function(){ store(SU_STORE, sel.value); suDrawBriefs(); });
+  fin.addEventListener("change", function(){ var f = fin.files; suAdd(f); fin.value = ""; });
+  socialView._built = true;
+}
+function renderSocial(){ if (!socialView._built) suBuild(); suDraw(); suLoadBriefs(false); }
+
 function showView(v){
-  var leader = v === "leader";
-  leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader ? "none" : "";
+  var leader = v === "leader", social = v === "social";
+  leaderView.style.display = leader ? "" : "none"; coachView.style.display = leader || social ? "none" : ""; socialView.style.display = social ? "" : "none";
   [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
-  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : "Coach Companion · your notes after class.";
+  document.getElementById("sub").textContent = leader ? "Leader notes · coaches see them on the card." : social ? "Social Upload · photos and videos for the studio’s content." : "Coach Companion · your notes after class.";
   if (leader) renderLeader();
+  if (social) renderSocial();
 }
 [].forEach.call(document.querySelectorAll("#tabs button"), function(b){ b.addEventListener("click", function(){ showView(b.dataset.v); }); });
 // The noon "Leader notes for tomorrow" to-do links here with &m=leader so it opens on this tab.
