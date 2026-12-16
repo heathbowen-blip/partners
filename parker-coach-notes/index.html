@@ -2617,7 +2617,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "22c3e796994d";
+var PAGE_VERSION = "2a80e0579114";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2649,6 +2649,9 @@ function unsentIn(c){
 function leaderDirty(){
   var paste = document.querySelector("#leaderview .pastebox textarea");
   if (paste && String(paste.value || "").trim()) return true;
+  // An open OTHER SALES OPPORTUNITY form with anything typed in it (a redraw would wipe it).
+  var oso = document.querySelectorAll("#leaderview .osoform input, #leaderview .osoform textarea");
+  for (var i = 0; i < oso.length; i++) if (String(oso[i].value || "").trim()) return true;
   return typeof allNotesDirty === "function" && allNotesDirty();
 }
 // Unsaved work anywhere: a reload would lose it (the in-page redraw keeps coach cards, see cardFor).
@@ -3419,14 +3422,20 @@ document.getElementById("walkin").addEventListener("click", function(){
 });
 
 // Start: show what we have now (the #r= list, or "Loading"), then swap in the live list when it arrives.
-function boot(){ roster = withLocalOthers(roster.filter(function(p){ return !p._local; })); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+// The list as it came (live or #r=) plus walk-ins added here, before this device's OTHER SALES OPPORTUNITY cards are merged in.
+// rosterFresh = roster was just replaced by a list (start, applyNewer); otherwise a redraw rebuilds from listRoster.
+var listRoster = [], rosterFresh = true;
+function boot(){
+  if (rosterFresh) { listRoster = roster.filter(function(p){ return !p._local; }); rosterFresh = false; }
+  else listRoster = listRoster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }).concat(roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; }));
+  roster = withLocalOthers(listRoster); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
 var leaderView = null;
 boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
 // One shared "Newer list ready" bar and pending list (initial load and refresh both use it), so there is never a second bar
 // and a stale list can't be applied over a newer one.
 var newerBar = null, newerList = null, newerState = "live", newerDates = [];
-function applyNewer(){ roster = newerList; rosterState = newerState; liveDates = newerDates; newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } boot(); }
+function applyNewer(){ roster = newerList; rosterFresh = true; rosterState = newerState; liveDates = newerDates; newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } boot(); }
 function clearNewer(){ newerList = null; if (newerBar) { newerBar.remove(); newerBar = null; } }
 function offerNewer(fresh, state, dates){
   newerList = fresh; newerState = state; newerDates = dates || [];
@@ -3461,7 +3470,7 @@ if (rosterState === "loading") {
 // "Newer list ready" bar offers the new list instead. Walk-ins added on this device are kept. Failures are silent (the list on
 // screen stays, and the saved code is never cleared by a refresh).
 var REFRESH_MS = 3 * 60 * 1000, REFRESH_MIN_GAP = 30 * 1000, lastRefresh = Date.now(), refreshing = false, refreshStarted = 0;
-function realRoster(){ return roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0 && !p._local; }); }
+function realRoster(){ return listRoster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }); } // the list as it came (no walk-ins, no OTHER cards saved only here)
 function refreshLive(){
   if (!ROSTER_KEY || !ROSTER_API || !liveReady || document.hidden) return;
   if (refreshing && Date.now() - refreshStarted < 20000) return; // a request that hung (page suspended) can't block refreshes for long
@@ -3535,7 +3544,7 @@ function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-
 function savedNote(p){ var s = store("lsaved:" + p.i); return (s != null ? s : (p.ln || "")).trim(); }
 function rowChanged(r){ var v = r.ta.value.trim(); return !!v && v !== r.base; }
 function allNotesDirty(){ return allRows.some(function(r){ return document.body.contains(r.ta) && rowChanged(r); }); }
-window.addEventListener("beforeunload", function(e){ if (allNotesDirty()) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", function(e){ if (leaderDirty()) { e.preventDefault(); e.returnValue = ""; } });
 // Names compare lowercase, letters only: "Sarah K." -> "sarah k".
 function normName(s){ return (s || "").toLowerCase().replace(/[^a-z\s'-]/g, " ").replace(/['-]/g, "").replace(/\s+/g, " ").trim(); }
 function firstOf(p){ return normName(p.f || (p.n || "").split(/\s+/)[0]); }
@@ -3750,6 +3759,7 @@ function otherProblem(v, days, by){
   if (!v.first || !v.last) return "Add their first and last name.";
   if (!days.some(function(d){ return d.iso === v.d; })) return "Pick tomorrow or today.";
   if (!v.t) return "Pick the class time.";
+  if (!v.c) return "Pick the coach.";
   if (!v.note) return "Add a leader note. It’s required.";
   return "";
 }
@@ -3760,18 +3770,22 @@ function otherEntry(v, by, id){
 }
 function otherId(){ return "OSO-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function localOthers(){ try { var a = JSON.parse(store(OSO_STORE) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-function sameOther(a, b){ return a.d === b.d && a.t === b.t && normName(a.f + " " + a.l) === normName(b.f + " " + b.l); }
-// Kept on this device: a newer save for the same person and class replaces the older one; past days drop off.
+// One OTHER SALES OPPORTUNITY per person per class date (the workflows keep the newest the same way).
+function sameOther(a, b){ return a.d === b.d && normName(a.f + " " + a.l) === normName(b.f + " " + b.l); }
+// Kept on this device: a newer save for the same person and day replaces the older one; past days drop off.
 function keepLocalOther(p){
   var t = todayDone().iso;
   var a = localOthers().filter(function(x){ return x.d >= t && x.i !== p.i && !sameOther(x, p); });
   a.push(p); store(OSO_STORE, JSON.stringify(a));
 }
-// The list plus this device's saved OTHER SALES OPPORTUNITY cards the list doesn't have yet (marked _local).
+// The list plus this device's saved OTHER SALES OPPORTUNITY cards (marked _local). This device's save is the newest it knows,
+// so it shows instead of the list's card for the same person and day (until that day is over). The list itself is kept
+// as it came (listRoster) so the refresh check compares like with like.
 function withLocalOthers(list){
-  var t = todayDone().iso, ids = {};
-  list.forEach(function(p){ ids[p.i] = 1; });
-  return list.concat(localOthers().filter(function(x){ return x.d >= t && !ids[x.i]; }).map(function(x){ var y = JSON.parse(JSON.stringify(x)); y._local = true; return y; }));
+  var t = todayDone().iso;
+  var mine = localOthers().filter(function(x){ return x.d >= t; });
+  return list.filter(function(p){ return p.k !== "Other" || !mine.some(function(x){ return x.i === p.i || sameOther(x, p); }); })
+    .concat(mine.map(function(x){ var y = JSON.parse(JSON.stringify(x)); y._local = true; return y; }));
 }
 function renderOtherSection(lby){
   var old = document.getElementById("osoSection"); if (old) old.remove();
@@ -3826,7 +3840,12 @@ function otherForm(lby, onSaved, onCancel){
     pickCoach("");
   }
   daySel.addEventListener("change", fillTimes);
-  timeSel.addEventListener("change", function(){ var o = timeSel.options[timeSel.selectedIndex]; pickCoach(o && o.dataset.coach || ""); });
+  // Coach: the one already on that class in the list (a sub shows there), else the schedule's.
+  timeSel.addEventListener("change", function(){
+    var o = timeSel.options[timeSel.selectedIndex];
+    var onList = roster.filter(function(p){ return p.d === daySel.value && p.t && p.c && p.k !== "Other" && minOfAny(p.t) === minOf(timeSel.value); })[0];
+    pickCoach(onList ? onList.c : (o && o.dataset.coach || ""));
+  });
   fillTimes();
   var note = field("Leader note (required)", el("textarea"), "oso-note");
   note.placeholder = "e.g. 2nd visit on insurance passes. Great membership prospect.";
@@ -3840,8 +3859,10 @@ function otherForm(lby, onSaved, onCancel){
     var v = { first: first.value.trim(), last: last.value.trim(), d: daySel.value, t: timeSel.value, c: coachSel.value, note: note.value.trim() };
     var by = lby.value.trim(), why = otherProblem(v, days, by);
     stat.className = "ostat";
-    if (why) { stat.textContent = why; (!by ? lby : !v.first ? first : !v.last ? last : !v.t ? timeSel : note).focus(); return; }
-    var p = otherEntry(v, by, otherId());
+    if (why) { stat.textContent = why; (!by ? lby : !v.first ? first : !v.last ? last : !v.t ? timeSel : !v.c ? coachSel : note).focus(); return; }
+    // Saved again for the same person and day (a fix): same ID, so it replaces the earlier card everywhere.
+    var prev = roster.concat(listRoster).filter(function(q){ return q.k === "Other" && sameOther(q, { d: v.d, f: v.first, l: v.last }); })[0];
+    var p = otherEntry(v, by, prev ? prev.i : otherId());
     save.disabled = true; save.textContent = "Saving…"; stat.textContent = "";
     sendLeaderNote(p, v.note, by).then(function(x){
       save.disabled = false; save.textContent = "Save";
@@ -3851,7 +3872,11 @@ function otherForm(lby, onSaved, onCancel){
       if (!x.demo) keepLocalOther(p); // demo mode: shown here only, nothing sent or kept
       render(); onSaved();
       var done = document.getElementById("osoSection");
-      var msg = el("div","ostat ok", x.demo ? "Demo mode · nothing sent (no Leader endpoint set)." : "Saved ✓ On your list now. The SALES OPS post (or the 4am update) adds it for everyone.");
+      // Today's list went out at 4am: a "Today" save reaches only this device, so say so (tell the coach).
+      var sn = new Date(studioShift(Date.now())), isToday = v.d === sn.toISOString().slice(0, 10) && sn.getUTCHours() >= 4;
+      var msg = el("div","ostat ok", x.demo ? "Demo mode · nothing sent (no Leader endpoint set)."
+        : isToday ? "Saved ✓ On your list now. Today’s SALES OPS already went out, so tell the coach too."
+        : "Saved ✓ On your list now. The SALES OPS post (or the 4am update) adds it for everyone.");
       done.insertBefore(msg, done.lastChild);
     }, function(){ save.disabled = false; save.textContent = "Retry"; stat.textContent = "Not saved. Check your signal and tap Retry."; });
   });
