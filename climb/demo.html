@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Climb the Ladder · demo controls</title>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
+<link rel="stylesheet" href="climb.css">
+<style>
+body{background:#f3f2f7;color:var(--navy)}
+.wrap{max-width:900px;margin:0 auto;padding:28px max(16px,4vw)}
+h1{margin:0;font-size:44px;line-height:1;font-weight:900;text-transform:uppercase}
+h2{margin:28px 0 10px;font-size:22px;font-weight:900;text-transform:uppercase}
+p,li{font-size:17px;line-height:1.45}
+ol{padding-left:22px}
+a{color:var(--navy)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-weight:900;text-transform:uppercase;font-size:16px;min-height:48px;padding:0 18px;border:0;border-radius:0;background:var(--navy);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+button.red{background:#d6001c}
+button:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+.status{margin-top:12px;padding:12px 14px;background:#fff;font-size:16px;min-height:46px}
+.list{display:flex;flex-direction:column;gap:6px}
+.m{display:flex;align-items:center;gap:10px;background:#fff;padding:8px 10px;flex-wrap:wrap}
+.m .nm{flex:1;font-weight:700;text-transform:uppercase;min-width:140px}
+.m button{min-height:40px;font-size:14px;padding:0 12px}
+.sw{width:14px;height:14px;flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Climb the Ladder · demo</h1>
+  <p>Demo data only. Nothing here touches a real studio.</p>
+  <ol>
+    <li>Open the <a href="board.html?s=demo" target="_blank" rel="noopener">demo lobby board</a> on the TV or a laptop.</li>
+    <li><b>Member signs up:</b> tap <b>Start next class</b>, then scan the code on the board with your phone and join.</li>
+    <li><b>Earns a point:</b> tap <b>Start next class</b> again (a new code appears, like a new class), scan again. Your phone shows +1 and the board updates.</li>
+    <li><b>Ranks up:</b> tap <b>1 away</b> next to your name below, <b>Start next class</b>, scan. Your phone shows the new rank and prize and the TV runs the takeover.</li>
+  </ol>
+  <div class="btns">
+    <button type="button" id="next">Start next class</button>
+    <button type="button" class="alt" id="seed">Load sample members</button>
+    <button type="button" class="red" id="reset">Reset demo</button>
+  </div>
+  <div class="status" id="status" aria-live="polite">Ready.</div>
+  <h2>Members</h2>
+  <div class="list" id="list"><p>No members yet.</p></div>
+</div>
+<script type="module">
+import { db, RANKS, rankIndex, nextInfo, esc, randomCode } from './core.js';
+import { collection, doc, getDocs, setDoc, addDoc, onSnapshot, writeBatch, updateDoc, increment, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const base = 'studios/demo';
+const $ = id => document.getElementById(id);
+const say = t => { $('status').textContent = t; };
+const SAMPLE = [['Indy O.',31],['Wren D.',27],['Zion B.',25],['Max E.',24],['Sky Q.',22],['Tate X.',20],['Reese U.',19],['Nico A.',18],['Parker I.',16],['Jordan P.',15],['Dana G.',13],['Emery V.',13],['Finley C.',12],['Harper J.',11],['Kai Y.',10],['Quinn D.',9],['Jamie H.',8],['Drew N.',8],['Sam W.',7],['Alex R.',6],['Cameron F.',5],['Rowan S.',5],['Taylor M.',4],['Casey L.',3],['Morgan S.',3],['Riley K.',2],['Jesse W.',1],['Noa P.',1]];
+let n = 0;
+$('next').onclick = async () => {
+  const id = 'demo-' + Date.now(), code = randomCode(), label = 'Demo class ' + (++n);
+  const now = Date.now();
+  await setDoc(doc(db, base, 'classes', id), { code, opens: Timestamp.fromMillis(now - 60000), closes: Timestamp.fromMillis(now + 3 * 3600000), label });
+  await setDoc(doc(db, base, 'state', 'current'), { cls: id, code, label });
+  say(label + ' is live. A new code is on the board.');
+};
+$('seed').onclick = async () => {
+  const b = writeBatch(db);
+  SAMPLE.forEach(([name, count], i) => b.set(doc(db, base, 'members', 'sample-' + i), { name, count, lastClass: 'seed', createdAt: serverTimestamp() }));
+  await b.commit(); say('Sample members loaded.');
+};
+$('reset').onclick = async () => {
+  say('Clearing…');
+  for (const c of ['members', 'scans', 'events', 'private', 'classes', 'state']) {
+    const snap = await getDocs(collection(db, base, c));
+    for (let i = 0; i < snap.docs.length; i += 400) { const b = writeBatch(db); snap.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+  }
+  say('Demo cleared. On your phone, tap "Not you? Switch member" if it still remembers you.');
+};
+async function plusOne(m) {
+  await updateDoc(doc(db, base, 'members', m.id), { count: increment(1) });
+  const after = m.count + 1;
+  if (rankIndex(after) > rankIndex(m.count)) await addDoc(collection(db, base, 'events'), { type: 'rankup', member: m.id, name: m.name, count: after, rank: rankIndex(after), at: serverTimestamp() });
+  say(m.name + ' +1 (simulated scan).');
+}
+async function oneAway(m) {
+  const x = nextInfo(m.count); if (!x) return say(m.name + ' is already at the top.');
+  await updateDoc(doc(db, base, 'members', m.id), { count: x.n.at - 1 }); say(m.name + ' is now 1 class from ' + x.n.n + '.');
+}
+onSnapshot(collection(db, base, 'members'), snap => {
+  const ms = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.id.startsWith('sample') - b.id.startsWith('sample')) || b.count - a.count);
+  $('list').innerHTML = ms.length ? ms.map(m => { const r = RANKS[rankIndex(m.count)];
+    return '<div class="m"><span class="sw" style="background:' + r.c + '"></span><span class="nm">' + esc(m.name) + ' · ' + m.count + ' · ' + r.n + (m.id.startsWith('sample') ? '' : ' (real phone)') + '</span><button type="button" data-a="one" data-id="' + esc(m.id) + '">+1 scan</button><button type="button" class="alt" data-a="away" data-id="' + esc(m.id) + '">1 away</button></div>'; }).join('') : '<p>No members yet.</p>';
+  $('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; const m = ms.find(x => x.id === b.dataset.id); if (!m) return; (b.dataset.a === 'one' ? plusOne : oneAway)(m).catch(err => say('Error: ' + err.message)); };
+});
+</script>
+</body>
+</html>

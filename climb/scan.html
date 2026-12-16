@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#211551">
+<title>Climb the Ladder · check in</title>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
+<link rel="stylesheet" href="climb.css">
+<style>
+html,body{background:var(--navy);color:#fff}
+.scr{min-height:100dvh;max-width:480px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}
+.big{font-size:64px;line-height:.9;font-weight:900;text-transform:uppercase}
+p{margin:0;font-size:18px;line-height:1.35}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+input{font:inherit;font-size:20px;letter-spacing:0;text-transform:none;height:54px;padding:0 14px;border:0;border-radius:0;background:#fff;color:var(--navy)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+.btn{margin-top:auto;min-height:56px;padding:0 20px;display:flex;justify-content:space-between;align-items:center;font:inherit;font-size:19px;font-weight:900;text-transform:uppercase;color:#fff;background:#d6001c;border:0;border-radius:0;width:100%;text-decoration:none;cursor:pointer}
+.btn[disabled]{opacity:.6}
+.err{color:#ffb3bd;font-size:16px;min-height:20px}
+.bar{height:16px;background:rgba(255,255,255,.18)}
+.rung{height:28px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:15px;font-weight:700;text-transform:uppercase}
+.small{font-size:14px;opacity:.75;text-align:center}
+.small a{color:inherit}
+</style>
+</head>
+<body>
+<main id="app" class="scr" aria-live="polite"><p>Loading…</p></main>
+<script type="module">
+import { db, RANKS, NAVY, STUDIOS, rankIndex, nextInfo, esc, stripe, params, memberId } from './core.js';
+import { doc, getDoc, collection, addDoc, writeBatch, increment, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const P = params(), S = P.s, C = P.c, K = P.k;
+const cfg = STUDIOS[S];
+const app = document.getElementById('app');
+const base = S ? 'studios/' + S : '';
+const KEY = 'ctl:' + S;
+const store = { get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }, del() { try { localStorage.removeItem(KEY); } catch (e) {} } };
+let label = '';
+
+const top = () => '<div class="top"><span class="tr">F45 ' + esc(cfg.name) + '</span><span>' + esc(label) + '</span></div>';
+const show = (html, bg = NAVY, ink = '#fff') => { document.body.style.background = bg; app.style.color = ink; app.innerHTML = html; window.scrollTo(0, 0); };
+const notYou = () => '<div class="small">Not you? <a href="#" id="switch">Switch member</a></div>';
+function wireSwitch() { const a = document.getElementById('switch'); if (a) a.onclick = e => { e.preventDefault(); store.del(); askPhone(); }; }
+function fail(title, text) { show(top() + '<div class="big" style="font-size:52px">' + esc(title) + '</div><p>' + esc(text) + '</p>'); }
+
+async function start() {
+  if (!cfg || !C || !K) return fail('Scan the TV', 'Point your camera at the code on the lobby TV after class.');
+  const cls = await getDoc(doc(db, base, 'classes', C));
+  const now = Date.now(), v = cls.data();
+  if (!v || v.code !== K) return fail('Code not valid', 'Scan the code on the lobby TV again.');
+  label = v.label || '';
+  if (now < v.opens.toMillis()) return fail('Too early', 'This code opens 10 minutes before class.');
+  if (now > v.closes.toMillis()) return fail('Code expired', 'This class has closed. Scan the code on the lobby TV after your next class.');
+  const id = store.get();
+  if (id) { const m = await getDoc(doc(db, base, 'members', id)); if (m.exists()) return checkIn(id, m.data()); store.del(); }
+  askPhone();
+}
+
+function askPhone() {
+  show(top() + '<div><div class="tr" style="font-size:16px">Climb the Ladder</div><div class="big" style="margin-top:6px">Check in</div></div>' +
+    '<p>Enter your mobile number. We use it to find you on the ladder and never show it on the board.</p>' +
+    '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="ph">Mobile<input id="ph" type="tel" inputmode="tel" autocomplete="tel" required></label><div class="err" id="err"></div><button class="btn" type="submit"><span>Continue</span><span aria-hidden="true">→</span></button></form>');
+  const f = document.getElementById('f');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const phone = document.getElementById('ph').value;
+    if (phone.replace(/\D/g, '').length < 10) { document.getElementById('err').textContent = 'Enter a 10-digit mobile number.'; return; }
+    f.querySelector('button').disabled = true;
+    const id = await memberId(S, phone);
+    const m = await getDoc(doc(db, base, 'members', id));
+    if (m.exists()) { store.set(id); checkIn(id, m.data()); } else askName(id, phone);
+  };
+}
+
+function askName(id, phone) {
+  show(top() + '<div><div class="tr" style="font-size:16px">New here?</div><div class="big" style="margin-top:6px">Join the ladder</div></div>' +
+    '<p>Today\'s class counts as your first. You start as a Rookie and get an F45 towel.</p>' +
+    '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="fn">First name<input id="fn" autocomplete="given-name" required maxlength="20"></label><label for="ln">Last name<input id="ln" autocomplete="family-name" required maxlength="30"></label>' +
+    '<p style="font-size:14px;opacity:.75">The board shows your first name and last initial only.</p><div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ladder</span><span aria-hidden="true">→</span></button></form>');
+  const f = document.getElementById('f');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const first = document.getElementById('fn').value.trim(), last = document.getElementById('ln').value.trim();
+    if (!first || !last) return;
+    f.querySelector('button').disabled = true;
+    const name = (first.charAt(0).toUpperCase() + first.slice(1)).slice(0, 20) + ' ' + last.charAt(0).toUpperCase() + '.';
+    try {
+      const b = writeBatch(db);
+      b.set(doc(db, base, 'scans', C + '_' + id), { member: id, cls: C, code: K, at: serverTimestamp() });
+      b.set(doc(db, base, 'members', id), { name, count: 1, lastClass: C, createdAt: serverTimestamp() });
+      b.set(doc(db, base, 'private', id), { first, last, phone: phone.replace(/\D/g, '').slice(-10), createdAt: serverTimestamp() });
+      await b.commit();
+      store.set(id);
+      addDoc(collection(db, base, 'events'), { type: 'join', member: id, name, count: 1, rank: 0, at: serverTimestamp() }).catch(() => {});
+      result({ name, count: 1 }, true);
+    } catch (err) { document.getElementById('err').textContent = 'That did not go through. Check the code is still open and try again.'; f.querySelector('button').disabled = false; }
+  };
+}
+
+async function checkIn(id, m) {
+  show(top() + '<p>Checking you in…</p>');
+  const sref = doc(db, base, 'scans', C + '_' + id);
+  if ((await getDoc(sref)).exists()) return already(m);
+  const before = m.count || 0, after = before + 1;
+  try {
+    const b = writeBatch(db);
+    b.set(sref, { member: id, cls: C, code: K, at: serverTimestamp() });
+    b.update(doc(db, base, 'members', id), { count: increment(1), lastClass: C });
+    await b.commit();
+  } catch (err) { return fail('Not counted', 'That scan did not go through. Check the code is still open and scan again.'); }
+  const up = rankIndex(after) > rankIndex(before);
+  if (up) addDoc(collection(db, base, 'events'), { type: 'rankup', member: id, name: m.name, count: after, rank: rankIndex(after), at: serverTimestamp() }).catch(() => {});
+  result({ name: m.name, count: after }, up);
+}
+
+const first = n => String(n).split(' ')[0];
+const ladderLink = () => '<a class="btn" href="board.html?s=' + encodeURIComponent(S) + '"><span>See the ladder</span><span aria-hidden="true">→</span></a>';
+function rungs(c) {
+  const me = rankIndex(c);
+  return '<div style="display:flex;flex-direction:column;gap:4px">' + RANKS.slice().reverse().map(q => { const i = RANKS.indexOf(q);
+    return '<div class="rung" style="background:' + (i === me ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.06)') + '"><span style="width:12px;height:12px;flex:none;background:' + q.c + '"></span><span style="flex:1">' + q.n + (i === me ? ' · you' : '') + '</span><span style="font-weight:400">' + (q.at || 'Join') + '</span></div>'; }).join('') + '</div>';
+}
+function progress(c, ink, track) {
+  const x = nextInfo(c);
+  if (!x) return '<div class="up" style="font-size:28px;font-weight:900">Top of the ladder. Keep it going.</div>';
+  return '<div style="display:flex;flex-direction:column;gap:8px"><div class="up" style="font-size:28px;line-height:1;font-weight:900">' + x.left + ' more to <span style="color:' + (ink || x.n.c) + '">' + x.n.n + '</span></div>' +
+    '<div class="bar" style="background:' + track + '"><div style="width:' + Math.max(4, x.pct) + '%;height:16px;background:' + (ink || x.n.c) + '"></div></div>' +
+    '<p>' + (x.n.p ? 'Unlocks: ' + x.n.p + '.' : 'Next rung on the ladder.') + '</p></div>';
+}
+function result(m, special) {
+  const i = rankIndex(m.count), r = RANKS[i];
+  if (special) { // join or rank-up
+    const joined = m.count === 1;
+    show('<div style="position:absolute;left:0;right:0;top:0;height:12px;background:' + stripe() + '"></div>' + top() +
+      '<div><div class="tr" style="font-size:20px">' + (joined ? 'Welcome, ' : 'Level up, ') + esc(first(m.name)) + '</div><div class="up" style="font-size:' + (r.n.length <= 7 ? 80 : r.n.length <= 9 ? 64 : 52) + 'px;line-height:.88;font-weight:900;margin-top:6px">' + r.n + '</div><div class="up" style="font-size:24px;font-weight:700;margin-top:6px">' + m.count + (m.count === 1 ? ' class' : ' classes') + ' · Rank ' + (i + 1) + ' of 7</div></div>' +
+      '<div style="padding:22px;background:#fff;color:' + NAVY + '"><div class="tr" style="font-size:14px">' + (r.p ? 'Prize unlocked' : 'New rank') + '</div><div class="up" style="font-size:40px;line-height:.95;font-weight:900;margin-top:8px">' + (r.p || 'You\'re on the board') + '</div><p style="margin-top:8px">' + (r.p ? 'Grab it from a coach after class.' : 'Look up: your name just moved on the lobby TV.') + '</p></div>' +
+      progress(m.count, r.k, 'rgba(0,0,0,.15)') + ladderLink() + notYou(), r.c, r.k);
+  } else {
+    show(top() + '<div><div class="tr" style="font-size:18px">Checked in, ' + esc(first(m.name)) + '</div><div style="display:flex;align-items:baseline;gap:14px;white-space:nowrap"><span style="font-size:104px;line-height:.9;font-weight:900">+1</span><span class="up" style="font-size:32px;font-weight:900">' + m.count + ' classes</span></div></div>' +
+      '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:34px;line-height:1;font-weight:900">' + r.n + '</span><span class="tr" style="font-size:13px">Rank ' + (i + 1) + ' of 7</span></div>' +
+      progress(m.count, null, 'rgba(255,255,255,.18)') + rungs(m.count) + ladderLink() + notYou());
+  }
+  wireSwitch();
+}
+function already(m) {
+  const r = RANKS[rankIndex(m.count)];
+  show(top() + '<div><div class="tr" style="font-size:18px">Already counted</div><div class="big" style="font-size:52px;margin-top:6px">You\'re in for this class</div></div>' +
+    '<p>One point per class. Scan again after your next class.</p>' +
+    '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:30px;font-weight:900">' + r.n + '</span><span class="up" style="font-weight:700">' + m.count + ' classes</span></div>' +
+    progress(m.count, null, 'rgba(255,255,255,.18)') + ladderLink() + notYou());
+  wireSwitch();
+}
+start().catch(() => fail('Something went wrong', 'Check your connection and scan the code again.'));
+</script>
+</body>
+</html>

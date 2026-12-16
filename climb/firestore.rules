@@ -1,0 +1,60 @@
+rules_version = '2';
+// Climb the Ladder (Firebase project plu-climb-the-ladder). Paste into Firestore > Rules.
+// Real studios: anyone may read the board; writes are limited to a valid scan of an open class code.
+// studios/demo is an open sandbox for demos.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /studios/demo/{doc=**} {
+      allow read, write: if true;
+    }
+    match /studios/{s} {
+      function classDoc(c) { return /databases/$(db)/documents/studios/$(s)/classes/$(c); }
+      function scanDoc(id) { return /databases/$(db)/documents/studios/$(s)/scans/$(id); }
+      function memberDoc(m) { return /databases/$(db)/documents/studios/$(s)/members/$(m); }
+      function cls(c) { return get(classDoc(c)).data; }
+      function scanNew(m, c) { return existsAfter(scanDoc(c + '_' + m)) && !exists(scanDoc(c + '_' + m)); }
+
+      match /classes/{c} {
+        allow read: if true;
+        allow create: if s != 'demo'
+          && request.resource.data.keys().hasOnly(['code', 'opens', 'closes', 'label'])
+          && request.resource.data.code is string && request.resource.data.code.size() >= 16
+          && request.resource.data.opens is timestamp && request.resource.data.closes is timestamp
+          && request.resource.data.closes > request.time
+          && request.resource.data.opens < request.time + duration.value(2, 'h')
+          && request.resource.data.closes < request.resource.data.opens + duration.value(3, 'h');
+      }
+      match /scans/{id} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['member', 'cls', 'code', 'at'])
+          && id == request.resource.data.cls + '_' + request.resource.data.member
+          && request.resource.data.code == cls(request.resource.data.cls).code
+          && request.time >= cls(request.resource.data.cls).opens
+          && request.time <= cls(request.resource.data.cls).closes
+          && request.resource.data.at == request.time;
+      }
+      match /members/{m} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['name', 'count', 'lastClass', 'createdAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 24
+          && request.resource.data.count == 1
+          && scanNew(m, request.resource.data.lastClass);
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'lastClass'])
+          && request.resource.data.count == resource.data.count + 1
+          && scanNew(m, request.resource.data.lastClass);
+      }
+      match /private/{m} {
+        allow create: if request.resource.data.keys().hasOnly(['first', 'last', 'phone', 'createdAt'])
+          && existsAfter(memberDoc(m)) && !exists(memberDoc(m));
+      }
+      match /events/{e} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['type', 'member', 'name', 'count', 'rank', 'at'])
+          && request.resource.data.type in ['join', 'rankup']
+          && request.resource.data.at == request.time
+          && exists(memberDoc(request.resource.data.member))
+          && request.resource.data.name == get(memberDoc(request.resource.data.member)).data.name;
+      }
+    }
+  }
+}
