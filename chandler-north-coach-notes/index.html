@@ -2630,7 +2630,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "b4f5602d0502";
+var PAGE_VERSION = "99870a19cca5";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3088,7 +3088,7 @@ function card(p){
     rmWi = el("button","rmwalk","Remove this card");
     rmWi.addEventListener("click", function(){
       if (!rmWi.dataset.armed) { rmWi.dataset.armed = "1"; rmWi.textContent = "Tap again to remove"; setTimeout(function(){ if (rmWi.isConnected) { delete rmWi.dataset.armed; rmWi.textContent = "Remove this card"; } }, 4000); return; }
-      var ix = roster.findIndex(function(x){ return x.i === p.i; }); if (ix >= 0) roster.splice(ix, 1); render();
+      var ix = roster.findIndex(function(x){ return x.i === p.i; }); if (ix >= 0) roster.splice(ix, 1); boot();
     });
     panel.appendChild(rmWi);
   }
@@ -3466,21 +3466,43 @@ function wiFindRows(rows, q, kind){
   return Object.keys(best).map(function(k){ return best[k].row; })
     .sort(function(a, b){ return minOfAny(a.t) - minOfAny(b.t) || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0); }).slice(0, 8);
 }
+// A "Booked at" text ("2026-12-16 06:12" or "12/16/2026 6:12") as its day, or "".
+function wiDay(s){
+  var t = String(s || ""), m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + "-" + m[2] + "-" + m[3];
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? m[3] + "-" + ("0" + m[1]).slice(-2) + "-" + ("0" + m[2]).slice(-2) : "";
+}
+// row.pre = how many EARLIER classes today the same client is booked into (each one is a visit before this class), so a second
+// class the same day is never counted as the milestone the first one is.
+function wiPre(rows){
+  var by = {};
+  (rows || []).forEach(function(r){ if (!r.bd && r.c) (by[r.c] = by[r.c] || []).push(r); });
+  Object.keys(by).forEach(function(c){
+    var ts = []; by[c].forEach(function(r){ var m = minOfAny(r.t); if (ts.indexOf(m) < 0) ts.push(m); });
+    ts.sort(function(a, b){ return a - b; });
+    by[c].forEach(function(r){ r.pre = ts.indexOf(minOfAny(r.t)); });
+  });
+  return rows;
+}
 // Is it verified by Mindbody, and the one line that says why. row = the Bookings row or null; num = the class number the coach typed.
+// Mindbody's visit count on a booking is a snapshot from when it was booked: a booking made on an earlier day can't confirm today's class,
+// and earlier classes the same day count as visits before this one.
 function wiVerdict(kind, row, num){
   if (kind === "Birthday") {
-    if (!row) return { verified: false, text: "Not in today’s bookings. Saved as coach-reported (nobody has checked it in Mindbody)." };
-    return row.bd ? { verified: true, text: "Mindbody’s birthday flag is on today’s booking." }
-                  : { verified: false, text: "Today’s booking has no Mindbody birthday flag. Saved as coach-reported." };
+    if (!row) return { verified: false, text: "Not in today\u2019s bookings. Saved as coach-reported (nobody has checked it in Mindbody)." };
+    return row.bd ? { verified: true, text: "Mindbody\u2019s birthday flag is on today\u2019s booking." }
+                  : { verified: false, text: "Today\u2019s booking has no Mindbody birthday flag. Saved as coach-reported." };
   }
   var n = parseInt(num, 10);
   if (!(n > 0)) return { verified: false, text: "" };
   var out = " Saved as coach-reported; it stays out of the milestone list and the reel.";
-  if (!row) return { verified: false, text: "Not in today’s bookings. Coach-reported class #" + n + "." + out };
-  if (row.v == null) return { verified: false, text: "Mindbody’s visit count isn’t on the booking. Coach-reported class #" + n + "." + out };
-  var mb = row.v + 1, stale = row.ba && String(row.ba).slice(0, 10) < String(row.d || "");
-  if (mb === n && WI_TIERS.indexOf(n) >= 0) return { verified: true, text: "Mindbody shows " + row.v + " visits before today, so today is class #" + mb + "." };
-  return { verified: false, text: "Mindbody shows " + row.v + " visits" + (stale ? " when they booked (" + String(row.ba).slice(0, 10) + ")" : " before today") + ", so class #" + mb + ", not #" + n + "." + out };
+  if (!row) return { verified: false, text: "Not in today\u2019s bookings. Coach-reported class #" + n + "." + out };
+  if (row.v == null) return { verified: false, text: "Mindbody\u2019s visit count isn\u2019t on the booking. Coach-reported class #" + n + "." + out };
+  var day = wiDay(row.ba), mb = row.v + 1 + (row.pre || 0);
+  if (day && day < String(row.d || "")) return { verified: false, text: "Mindbody\u2019s count (" + row.v + " visits) is from when they booked on " + day + ", so it can\u2019t confirm today\u2019s class. Coach-reported class #" + n + "." + out };
+  if (mb === n && WI_TIERS.indexOf(n) >= 0) return { verified: true, text: "Mindbody shows " + row.v + " visits before today" + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + " booked today" : "") + ", so today is class #" + mb + "." };
+  return { verified: false, text: "Mindbody shows " + row.v + " visits before today" + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + " booked today" : "") + ", so class #" + mb + ", not #" + n + "." + out };
 }
 // Today's classes (the studio's schedule; the list's own wording and coach when today's list already has that class, so it joins that group).
 function wiClasses(nowMs){
@@ -3518,7 +3540,8 @@ function wiRows(done){ // done(rows) or done(null, "nocode" | "refused" | "offli
   var url = ROSTER_API + "?today=1&studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
   var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 15000) : 0;
   fetch(url, ac ? { signal: ac.signal } : undefined).then(function(r){ if (to) clearTimeout(to); return r.json(); }).then(function(j){
-    if (j && j.ok && Array.isArray(j.rows)) { var rows = j.rows.map(function(r){ r.d = j.today; return r; }); wiCache = { at: Date.now(), rows: rows }; done(rows); }
+    if (j && j.ok && Array.isArray(j.rows)) { var rows = wiPre(j.rows.map(function(r){ r.d = j.today; return r; })); wiCache = { at: Date.now(), rows: rows }; done(rows); }
+    else if (j && j.ok) done(null, "notready"); // the Coach Roster script has no ?today yet (not redeployed)
     else done(null, "refused");
   }).catch(function(){ if (to) clearTimeout(to); done(null, "offline"); });
 }
@@ -3571,7 +3594,7 @@ function wiForm(kind){
     }
     if (kind === "Milestone") {
       numIn = el("input"); numIn.type = "number"; numIn.inputMode = "numeric"; numIn.min = "1"; numIn.max = "5000"; numIn.placeholder = "e.g. 100";
-      if (picked && picked.v != null && WI_TIERS.indexOf(picked.v + 1) >= 0) numIn.value = String(picked.v + 1);
+      if (picked && picked.v != null && wiVerdict(kind, picked, String(picked.v + 1 + (picked.pre || 0))).verified) numIn.value = String(picked.v + 1 + (picked.pre || 0));
       detail.appendChild(field2(picked ? "Which class number is this?" : "The class number you see in Mindbody", numIn, "wi-num"));
       numIn.addEventListener("input", showVerdict);
     }
@@ -3580,12 +3603,12 @@ function wiForm(kind){
   function field2(label, input, id){ var w = el("div","ofield"); var l = el("label", null, label); l.htmlFor = id; input.id = id; w.appendChild(l); w.appendChild(input); return w; }
   function drawResults(rows, why){
     res.innerHTML = "";
-    if (why) res.appendChild(el("div","wimsg", why === "nocode" ? noCodeMsg() : why === "refused" ? "Today’s bookings wouldn’t load (this device’s code was refused). You can type the name instead." : "Couldn’t load today’s bookings. Check your signal, or type the name instead."));
+    if (why) res.appendChild(el("div","wimsg", why === "nocode" ? noCodeMsg() : why === "notready" ? "Searching today\u2019s bookings isn\u2019t ready for this studio yet. Type the name instead." : why === "refused" ? "Today’s bookings wouldn’t load (this device’s code was refused). You can type the name instead." : "Couldn’t load today’s bookings. Check your signal, or type the name instead."));
     (rows || []).forEach(function(r){
       var b = el("button","wires-row"); b.type = "button"; b.appendChild(el("b", null, r.n));
       var more = r.t + (r.co ? " · Coach " + r.co : "") + (kind === "Milestone" && r.v != null ? " · " + r.v + " visits before today" : "") + (kind === "Birthday" && r.bd ? " · Mindbody birthday flag" : "");
       b.appendChild(el("small", null, more));
-      b.addEventListener("click", function(){ picked = r; typed = false; drawDetail(); res.innerHTML = ""; res.appendChild(el("div","wimsg","Picked: " + r.n + ". Search again to change.")); });
+      b.addEventListener("click", function(){ clearTimeout(timer); seq++; picked = r; typed = false; drawDetail(); res.innerHTML = ""; res.appendChild(el("div","wimsg","Picked: " + r.n + ". Search again to change.")); });
       res.appendChild(b);
     });
     if (rows && !rows.length && q.value.trim().length >= 2) {
@@ -3593,7 +3616,7 @@ function wiForm(kind){
       again.addEventListener("click", function(){ wiCache = null; run(); }); res.appendChild(again);
     }
     var t = el("button","wires-row","Not in today’s bookings: type their name"); t.type = "button";
-    t.addEventListener("click", function(){ picked = null; typed = true; drawDetail(); res.innerHTML = ""; if (nameIn) nameIn.focus(); });
+    t.addEventListener("click", function(){ clearTimeout(timer); seq++; picked = null; typed = true; drawDetail(); res.innerHTML = ""; if (nameIn) nameIn.focus(); });
     res.appendChild(t);
   }
   function run(){
@@ -3611,7 +3634,7 @@ function wiForm(kind){
     var cls = clsSel && clsSel.value !== "" ? classes[+clsSel.value] : null, why = wiProblem(kind, picked, nameIn ? nameIn.value : "", cls, numIn ? numIn.value : "");
     if (why) { stat.textContent = why; return; }
     // Already on this list (the booking was in the saved list, or this device already added it): open that card, no second one.
-    var dup = picked ? roster.filter(function(x){ return String(x.i) === picked.b || (x.w && x.bid === picked.b && x.k === kind); })[0] : null;
+    var dup = picked ? roster.filter(function(x){ return x.k === kind && (String(x.i) === picked.b || (x.w && x.bid === picked.b)); })[0] : null;
     var p = dup || wiEntry(kind, picked, nameIn ? nameIn.value : "", cls, numIn ? numIn.value : "", "WALKIN-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5));
     if (!dup) { roster.push(p); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render(); }
     wiBox.innerHTML = "";
@@ -3626,10 +3649,12 @@ document.getElementById("walkin").addEventListener("click", wiChooser);
 // The list as it came (live or #r=) plus walk-ins added here, before this device's OTHER SALES OPPORTUNITY cards are merged in.
 // rosterFresh = roster was just replaced by a list (start, applyNewer); otherwise a redraw rebuilds from listRoster.
 var listRoster = [], rosterFresh = true;
-// A booking a coach already added here (birthday / milestone, verified) is not shown a second time when the saved list also has it.
+// A booking a coach already added here and Mindbody verified is not shown a second time when the saved list also has it.
+// (A coach-reported card never hides anything.) A coach-added card from an earlier day is dropped.
 function dropListed(list){
-  var taken = {}; list.forEach(function(p){ if (p.w && p.bid) taken[p.bid] = 1; });
-  return list.filter(function(p){ return p.w || !taken[String(p.i)]; });
+  var taken = {}, today = new Date(studioShift(Date.now())).toISOString().slice(0, 10);
+  list.forEach(function(p){ if (p.w && p.vf && p.bid) taken[p.bid] = 1; });
+  return list.filter(function(p){ return p.w ? !(p.d && p.d < today) : !taken[String(p.i)]; });
 }
 function boot(){
   if (rosterFresh) { listRoster = roster.filter(function(p){ return !p._local; }); rosterFresh = false; }
