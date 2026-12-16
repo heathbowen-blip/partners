@@ -2630,7 +2630,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "99870a19cca5";
+var PAGE_VERSION = "83d13c657c25";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3230,7 +3230,7 @@ function card(p){
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     body.append("k", ROSTER_KEY); // the device's code: request body only, never the URL (checklist C4)
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
-      .then(function(){ store("sent:"+p.i, "1"); if (p.w && p.vf && p.bid) store("sent:"+p.bid, "1"); if (rmWi) rmWi.style.display = "none"; c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
+      .then(function(){ store("sent:"+p.i, "1"); if (rmWi) rmWi.style.display = "none"; c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
       .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
   });
   c.appendChild(panel);
@@ -3475,13 +3475,28 @@ function wiDay(s){
 }
 // row.pre = how many EARLIER classes today the same client is booked into (each one is a visit before this class), so a second
 // class the same day is never counted as the milestone the first one is.
+// An earlier class only counts when it starts at or after this row was booked: the visit count was a snapshot taken at booking time,
+// so an earlier class attended BEFORE the booking is already inside it. No readable booked-at time: "unsure", never verified.
+function wiBookedMin(ba){
+  var m = String(ba || "").match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!m) return -1;
+  var h = +m[1]; if (m[3]) h = (h % 12) + (/pm/i.test(m[3]) ? 12 : 0);
+  return h * 60 + +m[2];
+}
 function wiPre(rows){
   var by = {};
   (rows || []).forEach(function(r){ if (!r.bd && r.c) (by[r.c] = by[r.c] || []).push(r); });
   Object.keys(by).forEach(function(c){
-    var ts = []; by[c].forEach(function(r){ var m = minOfAny(r.t); if (ts.indexOf(m) < 0) ts.push(m); });
-    ts.sort(function(a, b){ return a - b; });
-    by[c].forEach(function(r){ r.pre = ts.indexOf(minOfAny(r.t)); });
+    by[c].forEach(function(r){
+      var bm = wiBookedMin(r.ba), me = minOfAny(r.t), seen = [], n = 0, unsure = false;
+      by[c].forEach(function(o){
+        var om = minOfAny(o.t);
+        if (om >= me || seen.indexOf(om) >= 0) return;
+        seen.push(om);
+        if (bm < 0) unsure = true; else if (om >= bm) n++;
+      });
+      r.pre = n; if (unsure) r.unsure = 1;
+    });
   });
   return rows;
 }
@@ -3500,7 +3515,8 @@ function wiVerdict(kind, row, num){
   if (!row) return { verified: false, text: "Not in today\u2019s bookings. Coach-reported class #" + n + "." + out };
   if (row.v == null) return { verified: false, text: "Mindbody\u2019s visit count isn\u2019t on the booking. Coach-reported class #" + n + "." + out };
   var day = wiDay(row.ba), mb = row.v + 1 + (row.pre || 0);
-  if (day && day < String(row.d || "")) return { verified: false, text: "Mindbody\u2019s count (" + row.v + " visits) is from when they booked on " + day + ", so it can\u2019t confirm today\u2019s class. Coach-reported class #" + n + "." + out };
+  if (!day || day < String(row.d || "")) return { verified: false, text: "Mindbody\u2019s count (" + row.v + " visits) is from when they booked" + (day ? " on " + day : "") + ", so it can\u2019t confirm today\u2019s class. Coach-reported class #" + n + "." + out };
+  if (row.unsure) return { verified: false, text: "Mindbody\u2019s count can\u2019t be matched to the other classes they\u2019re booked into today. Coach-reported class #" + n + "." + out };
   if (mb === n && WI_TIERS.indexOf(n) >= 0) return { verified: true, text: "Mindbody shows " + row.v + " visits before today" + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + " booked today" : "") + ", so today is class #" + mb + "." };
   return { verified: false, text: "Mindbody shows " + row.v + " visits before today" + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + " booked today" : "") + ", so class #" + mb + ", not #" + n + "." + out };
 }
@@ -3653,8 +3669,8 @@ var listRoster = [], rosterFresh = true;
 // (A coach-reported card never hides anything.) A coach-added card from an earlier day is dropped.
 function dropListed(list){
   var taken = {}, today = new Date(studioShift(Date.now())).toISOString().slice(0, 10);
-  list.forEach(function(p){ if (p.w && p.vf && p.bid) taken[p.bid] = 1; });
-  return list.filter(function(p){ return p.w ? !(p.d && p.d < today) : !taken[String(p.i)]; });
+  list.forEach(function(p){ if (p.w && p.vf && p.bid) taken[p.bid + "|" + p.k] = 1; }); // same booking AND same kind: a Circle Back / Trial card for that booking stays
+  return list.filter(function(p){ return p.w ? !(p.d && p.d < today) : !taken[String(p.i) + "|" + p.k]; });
 }
 function boot(){
   if (rosterFresh) { listRoster = roster.filter(function(p){ return !p._local; }); rosterFresh = false; }
