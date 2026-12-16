@@ -138,6 +138,18 @@
   .allclear p{margin:2px 0 0;font-size:14px;line-height:1.4;color:#0F6E56}
   .walkin-hint{margin:24px 0 0;text-align:center;font-size:13px;color:var(--grey)}
   .walkin-hint:not([hidden]) + .walkin{margin-top:8px}
+  /* Birthday / milestone for someone not on the list (Heath, Dec 16 2026) */
+  .wibtn{display:block;margin-top:8px}
+  .wires{margin-top:8px}
+  .wires-row{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-top:0;background:#fff;font-size:15px;color:var(--black)}
+  .wires-row:first-child{border-top:1px solid var(--line)}
+  .wires-row small{display:block;margin-top:2px;font-size:12px;color:var(--grey)}
+  .wimsg{font-size:13px;color:var(--grey);margin:6px 1px}
+  .wipick{margin-top:12px;padding:10px 12px;background:#eceaf5;border-left:4px solid var(--navy);font-size:14px}
+  .wiok,.wiwarn{margin-top:12px;padding:10px 12px;font-size:14px;line-height:1.35}
+  .wiok{background:#E1F5EE;color:#0F6E56;font-weight:700}
+  .wiwarn{background:#FFF4D6;color:#6b4a00}
+  .wiok b,.wiwarn b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px}
   .qbox{border:1px solid var(--line);padding:14px;margin-top:14px;background:#fff}
   .qbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
   .qbtn{width:100%;padding:15px;font-weight:900;font-size:15px;letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--navy);background:#fff;color:var(--navy)}
@@ -219,6 +231,7 @@
   <div id="list"></div>
   <p class="walkin-hint" id="walkinHint" hidden>Someone show up who isn’t listed?</p>
   <button class="walkin" id="walkin">+ Someone not on the list</button>
+  <div id="wiBox"></div>
   </div>
 </main>
 
@@ -2617,7 +2630,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "f0e9795274e2";
+var PAGE_VERSION = "b4f5602d0502";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3060,7 +3073,7 @@ function card(p){
   var b = badgeFor(p);
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
-  g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v) : p.k === "Birthday" ? "Birthday today" : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : p.k === "Other" ? ("Added by " + (p.lb || "the sales lead")) : ("First visit" + (p.p ? " · " + p.p : ""))));
+  g.appendChild(el("div","meta", p.k === "Milestone" ? ("Class #" + p.v + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Birthday" ? ("Birthday today" + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : p.k === "Other" ? ("Added by " + (p.lb || "the sales lead")) : ("First visit" + (p.p ? " · " + p.p : ""))));
   if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
@@ -3069,6 +3082,16 @@ function card(p){
   c.appendChild(head);
 
   var panel = el("div","panel");
+  var rmWi = null;
+  if (p.w) { // added by a coach on this device (Heath, Dec 16 2026): says whether Mindbody verified it, and can be removed until it is sent
+    var wn = el("div", p.vf ? "wiok" : "wiwarn"); wn.appendChild(el("b", null, p.vf ? "Verified in Mindbody" : "Coach-reported")); wn.appendChild(document.createTextNode(p.vn || "")); panel.appendChild(wn);
+    rmWi = el("button","rmwalk","Remove this card");
+    rmWi.addEventListener("click", function(){
+      if (!rmWi.dataset.armed) { rmWi.dataset.armed = "1"; rmWi.textContent = "Tap again to remove"; setTimeout(function(){ if (rmWi.isConnected) { delete rmWi.dataset.armed; rmWi.textContent = "Remove this card"; } }, 4000); return; }
+      var ix = roster.findIndex(function(x){ return x.i === p.i; }); if (ix >= 0) roster.splice(ix, 1); render();
+    });
+    panel.appendChild(rmWi);
+  }
   if (p.k === "First class") addProfilePhoto(panel, p);
   var phoneInput = null;
   if (needsPhone(p)) {
@@ -3172,8 +3195,11 @@ function card(p){
     var phoneVal = phoneInput ? phoneInput.value.trim() : "";
     if (phoneVal && phoneVal.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     // Walk-ins and OTHER SALES OPPORTUNITY people have no booking: no booking ID; the other's full name and its own type go instead.
-    var payload = { bookingId: /^(WALKIN|OSO)-/.test(String(p.i)) ? "" : p.i, name: nameInput ? nameInput.value.trim() : p.k === "Other" && p.f ? (p.f + " " + (p.l || "")).trim() : p.n, classDate: p.d || "", classTime: p.t || "",
-                    coach: p.c || "", type: p.k === "Other" ? OTHER_LABEL : p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", phone: phoneInput ? phoneInput.value.trim() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "" };
+    var payload = { bookingId: p.w ? (p.vf ? (p.bid || "") : "") : /^(WALKIN|OSO)-/.test(String(p.i)) ? "" : p.i, name: nameInput ? nameInput.value.trim() : (p.k === "Other" || p.w) && p.f ? (p.f + " " + (p.l || "")).trim() : p.n, classDate: p.d || "", classTime: p.t || "",
+                    coach: p.c || "", type: p.k === "Other" ? OTHER_LABEL : p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", phone: phoneInput ? phoneInput.value.trim() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "",
+                    // Added by a coach (birthday / milestone for someone not on the list): verified by Mindbody or coach-reported (no booking ID then).
+                    source: p.w ? "walk-in" : "", verified: p.w ? (p.vf ? "mindbody" : "coach-reported") : "", clientId: p.w ? (p.cid || "") : "",
+                    mbVisits: p.w && p.mbv != null ? String(p.mbv) : "", claimed: p.w && p.k === "Milestone" ? String(p.v || "") : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     // No code on this device: nothing leaves the page (demo mode without a photo still shows the preview below).
     if (!ROSTER_KEY && (ENDPOINT || (photo && UPLOAD_KIND[p.k] && !photoLink))) { alertBox(result, noCodeMsg()); return; }
@@ -3200,11 +3226,11 @@ function card(p){
     // Belt and braces: iPhone sends arrived empty on Dec 2, so the key fields also ride in the URL (Zapier keeps the query string separately).
     payload.ua = (navigator.userAgent || "").slice(0, 160);
     var qs = new URLSearchParams({ bookingId: payload.bookingId, name: payload.name, classDate: payload.classDate, classTime: payload.classTime,
-      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua });
+      coach: payload.coach, type: payload.type, outcome: payload.outcome, rebook: payload.rebook, rebookCoach: payload.rebookCoach, hesitation: payload.hesitation, product: payload.product, invited: payload.invited, agreement: payload.agreement, aggregator: payload.aggregator, pass: payload.pass, by: payload.by, photo: payload.photo, voice: payload.voice, note: payload.note.slice(0, 1200), ua: payload.ua, source: payload.source, verified: payload.verified, clientId: payload.clientId, mbVisits: payload.mbVisits, claimed: payload.claimed });
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     body.append("k", ROSTER_KEY); // the device's code: request body only, never the URL (checklist C4)
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
-      .then(function(){ store("sent:"+p.i, "1"); c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
+      .then(function(){ store("sent:"+p.i, "1"); if (p.w && p.vf && p.bid) store("sent:"+p.bid, "1"); if (rmWi) rmWi.style.display = "none"; c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
       .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
   });
   c.appendChild(panel);
@@ -3415,20 +3441,200 @@ function shrinkPhoto(file, done){
   img.src = url;
 }
 
-document.getElementById("walkin").addEventListener("click", function(){
+// ---------- Birthday or milestone for someone not on the list (Heath, Dec 16 2026) ----------
+// "+ Someone not on the list" asks what it is for. Birthday / Milestone: the coach searches TODAY's Bookings tab live (the Coach
+// Roster script's ?today=1). Booking Capture logs a booking minutes after it is made, with Mindbody's real visit count and
+// birthday flag, so someone who booked on arrival is usually there. Found = the card is built from that booking and marked
+// verified. Not found (or the number disagrees with Mindbody) = the coach types the name and the number they see in Mindbody;
+// saved "coach-reported": no booking ID goes with it, so it never counts as a milestone and the reel never sees it.
+// The card then works like any booked birthday/milestone card (photo or video to the studio's Milestones / Birthdays folder, Celebrated, Send).
+// Never stored or sent: a birth date. Only "birthday today".
+var WI_TIERS = [50, 100, 300, 500, 1000]; // the Coach Companion milestone classes (MILESTONES in lib/salesops.ts)
+function wiNorm(s){ var t = String(s || ""); try { t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e) {} return normName(t); }
+// Today's Bookings rows (as the roster script returns them) that match every word typed: one row per person and class.
+// Birthday prefers the person's birthday row, Milestone prefers their member row (it carries the count).
+function wiFindRows(rows, q, kind){
+  var qn = wiNorm(q), words = qn.split(" ").filter(Boolean);
+  if (qn.length < 2) return [];
+  var best = {};
+  (rows || []).forEach(function(r){
+    var hay = wiNorm(r.n);
+    if (!words.every(function(w){ return hay.indexOf(w) >= 0; })) return;
+    var key = (r.c || hay) + "|" + minOfAny(r.t), rank = kind === "Birthday" ? (r.bd ? 2 : 1) : (r.bd ? 1 : 2), cur = best[key];
+    if (!cur || rank > cur.rank || (rank === cur.rank && String(r.ba) > String(cur.row.ba))) best[key] = { row: r, rank: rank };
+  });
+  return Object.keys(best).map(function(k){ return best[k].row; })
+    .sort(function(a, b){ return minOfAny(a.t) - minOfAny(b.t) || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0); }).slice(0, 8);
+}
+// Is it verified by Mindbody, and the one line that says why. row = the Bookings row or null; num = the class number the coach typed.
+function wiVerdict(kind, row, num){
+  if (kind === "Birthday") {
+    if (!row) return { verified: false, text: "Not in today’s bookings. Saved as coach-reported (nobody has checked it in Mindbody)." };
+    return row.bd ? { verified: true, text: "Mindbody’s birthday flag is on today’s booking." }
+                  : { verified: false, text: "Today’s booking has no Mindbody birthday flag. Saved as coach-reported." };
+  }
+  var n = parseInt(num, 10);
+  if (!(n > 0)) return { verified: false, text: "" };
+  var out = " Saved as coach-reported; it stays out of the milestone list and the reel.";
+  if (!row) return { verified: false, text: "Not in today’s bookings. Coach-reported class #" + n + "." + out };
+  if (row.v == null) return { verified: false, text: "Mindbody’s visit count isn’t on the booking. Coach-reported class #" + n + "." + out };
+  var mb = row.v + 1, stale = row.ba && String(row.ba).slice(0, 10) < String(row.d || "");
+  if (mb === n && WI_TIERS.indexOf(n) >= 0) return { verified: true, text: "Mindbody shows " + row.v + " visits before today, so today is class #" + mb + "." };
+  return { verified: false, text: "Mindbody shows " + row.v + " visits" + (stale ? " when they booked (" + String(row.ba).slice(0, 10) + ")" : " before today") + ", so class #" + mb + ", not #" + n + "." + out };
+}
+// Today's classes (the studio's schedule; the list's own wording and coach when today's list already has that class, so it joins that group).
+function wiClasses(nowMs){
+  var iso = new Date(studioShift(nowMs)).toISOString().slice(0, 10), mmdd = iso.slice(5), out = [];
+  if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) return out;
+  (SCHEDULE[new Date(iso + "T12:00:00Z").getUTCDay()] || []).slice(0, SHORT_DAYS.indexOf(mmdd) >= 0 ? 2 : undefined).forEach(function(x){
+    var on = roster.filter(function(p){ return p.d === iso && p.t && minOfAny(p.t) === minOf(x[0]); })[0];
+    out.push({ d: iso, t: on ? on.t : x[0], c: on && on.c ? on.c : x[1] });
+  });
+  return out;
+}
+// What stops "Add to my list", or "".
+function wiProblem(kind, row, typedName, cls, num){
+  if (!row) {
+    if (String(typedName || "").trim().split(/\s+/).filter(Boolean).length < 2) return "Add their first and last name.";
+    if (!cls) return "Pick the class.";
+  }
+  if (kind === "Milestone" && !(parseInt(num, 10) > 0)) return row ? "Enter the class number." : "Enter the class number you see in Mindbody.";
+  return "";
+}
+// The roster-shaped card. i = local WALKIN- id (kept across redraws like a walk-in); w = added by the coach; vf = verified by Mindbody;
+// bid / cid = the booking and Mindbody client when found; mbv = Mindbody's visits before today; vn = the line the card shows.
+function wiEntry(kind, row, typedName, cls, num, id){
+  var full = String(row ? row.n : typedName).trim().replace(/\s+/g, " "), parts = full.split(" "), first = parts[0] || "", last = parts.slice(1).join(" ");
+  var v = wiVerdict(kind, row, num);
+  var e = { i: id, n: (first + " " + (last ? last.charAt(0).toUpperCase() + "." : "")).trim(), f: first, l: last,
+    d: row ? row.d : cls.d, t: row ? row.t : cls.t, c: row ? row.co : cls.c, k: kind, v: kind === "Milestone" ? parseInt(num, 10) : 0, w: 1, vf: v.verified ? 1 : 0, vn: v.text };
+  if (row) { e.bid = row.b; e.cid = row.c; if (row.v != null) e.mbv = row.v; }
+  return e;
+}
+var wiBox = document.getElementById("wiBox"), wiCache = null;
+function wiRows(done){ // done(rows) or done(null, "nocode" | "refused" | "offline")
+  if (wiCache && Date.now() - wiCache.at < 20000) { done(wiCache.rows); return; }
+  if (!ROSTER_KEY || !ROSTER_API) { done(null, "nocode"); return; }
+  var url = ROSTER_API + "?today=1&studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
+  var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 15000) : 0;
+  fetch(url, ac ? { signal: ac.signal } : undefined).then(function(r){ if (to) clearTimeout(to); return r.json(); }).then(function(j){
+    if (j && j.ok && Array.isArray(j.rows)) { var rows = j.rows.map(function(r){ r.d = j.today; return r; }); wiCache = { at: Date.now(), rows: rows }; done(rows); }
+    else done(null, "refused");
+  }).catch(function(){ if (to) clearTimeout(to); done(null, "offline"); });
+}
+function addRegularWalkin(){
   var p = { i: "WALKIN-" + Date.now(), n: "Walk-in", d: roster[0] ? roster[0].d : "", t: "", c: "", k: "Walk-in", v: 1 };
   roster.push(p); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render();
   var cards = list.querySelectorAll(".card"); var last = cards[cards.length - 1]; last.classList.add("open"); last.scrollIntoView({behavior:"smooth"});
-});
+}
+function wiChooser(){
+  if (wiBox.firstChild) { wiBox.innerHTML = ""; return; } // the button again closes it
+  var box = el("div","osoform"); box.appendChild(el("b", null, "Someone not on the list"));
+  box.appendChild(el("div","hint","What is it for?"));
+  [["Birthday","🎂 Birthday"], ["Milestone","🏆 Milestone"], ["Walk-in","Regular walk-in"]].forEach(function(o){
+    var b = el("button","qbtn wibtn", o[1]); b.type = "button";
+    b.addEventListener("click", function(){ if (o[0] === "Walk-in") { wiBox.innerHTML = ""; addRegularWalkin(); } else wiForm(o[0]); });
+    box.appendChild(b);
+  });
+  wiBox.appendChild(box);
+}
+function wiForm(kind){
+  wiBox.innerHTML = "";
+  var f = el("div","osoform wiform"); f.setAttribute("role","group"); f.setAttribute("aria-label", kind + " for someone not on the list");
+  f.appendChild(el("b", null, kind === "Birthday" ? "🎂 Birthday" : "🏆 Milestone"));
+  function field(label, input, id){ var w = el("div","ofield"); var l = el("label", null, label); l.htmlFor = id; input.id = id; w.appendChild(l); w.appendChild(input); f.appendChild(w); return w; }
+  var q = el("input"); q.type = "text"; q.autocomplete = "off"; q.setAttribute("autocapitalize","words"); q.spellcheck = false; q.placeholder = "First or last name";
+  field("Find them in today’s bookings", q, "wi-q");
+  var res = el("div","wires"); res.setAttribute("aria-live","polite"); f.appendChild(res);
+  var detail = el("div"); f.appendChild(detail);
+  var stat = el("div","ostat"); stat.setAttribute("aria-live","polite");
+  var btns = el("div","btn2"), add = el("button","pri","Add to my list"), cancel = el("button", null, "Cancel");
+  add.type = "button"; cancel.type = "button"; btns.appendChild(add); btns.appendChild(cancel); f.appendChild(btns); f.appendChild(stat);
+  var picked = null, typed = false, nameIn = null, clsSel = null, numIn = null, verdictBox = null, classes = wiClasses(Date.now()), timer = 0, seq = 0;
+  function showVerdict(){
+    if (!verdictBox) return;
+    var v = wiVerdict(kind, picked, numIn ? numIn.value : "");
+    verdictBox.className = v.text ? (v.verified ? "wiok" : "wiwarn") : ""; verdictBox.innerHTML = "";
+    if (v.text) { verdictBox.appendChild(el("b", null, v.verified ? "Verified in Mindbody" : "Coach-reported")); verdictBox.appendChild(document.createTextNode(v.text)); }
+  }
+  function drawDetail(){
+    detail.innerHTML = ""; nameIn = clsSel = numIn = verdictBox = null; stat.textContent = "";
+    if (!picked && !typed) return;
+    if (picked) {
+      var s = el("div","wipick"); s.appendChild(el("b", null, picked.n)); s.appendChild(el("span", null, " · " + picked.t + (picked.co ? " · Coach " + picked.co : ""))); detail.appendChild(s);
+    } else {
+      nameIn = el("input"); nameIn.type = "text"; nameIn.autocomplete = "off"; nameIn.setAttribute("autocapitalize","words"); nameIn.spellcheck = false; nameIn.value = q.value.trim();
+      detail.appendChild(field2("Their first and last name", nameIn, "wi-name"));
+      clsSel = el("select"); clsSel.appendChild(new Option(classes.length ? "Pick the class" : "No classes today", ""));
+      classes.forEach(function(x, i){ clsSel.appendChild(new Option(x.t + " · Coach " + x.c, String(i))); });
+      detail.appendChild(field2("Class today", clsSel, "wi-class"));
+    }
+    if (kind === "Milestone") {
+      numIn = el("input"); numIn.type = "number"; numIn.inputMode = "numeric"; numIn.min = "1"; numIn.max = "5000"; numIn.placeholder = "e.g. 100";
+      if (picked && picked.v != null && WI_TIERS.indexOf(picked.v + 1) >= 0) numIn.value = String(picked.v + 1);
+      detail.appendChild(field2(picked ? "Which class number is this?" : "The class number you see in Mindbody", numIn, "wi-num"));
+      numIn.addEventListener("input", showVerdict);
+    }
+    verdictBox = el("div"); verdictBox.setAttribute("aria-live","polite"); detail.appendChild(verdictBox); showVerdict();
+  }
+  function field2(label, input, id){ var w = el("div","ofield"); var l = el("label", null, label); l.htmlFor = id; input.id = id; w.appendChild(l); w.appendChild(input); return w; }
+  function drawResults(rows, why){
+    res.innerHTML = "";
+    if (why) res.appendChild(el("div","wimsg", why === "nocode" ? noCodeMsg() : why === "refused" ? "Today’s bookings wouldn’t load (this device’s code was refused). You can type the name instead." : "Couldn’t load today’s bookings. Check your signal, or type the name instead."));
+    (rows || []).forEach(function(r){
+      var b = el("button","wires-row"); b.type = "button"; b.appendChild(el("b", null, r.n));
+      var more = r.t + (r.co ? " · Coach " + r.co : "") + (kind === "Milestone" && r.v != null ? " · " + r.v + " visits before today" : "") + (kind === "Birthday" && r.bd ? " · Mindbody birthday flag" : "");
+      b.appendChild(el("small", null, more));
+      b.addEventListener("click", function(){ picked = r; typed = false; drawDetail(); res.innerHTML = ""; res.appendChild(el("div","wimsg","Picked: " + r.n + ". Search again to change.")); });
+      res.appendChild(b);
+    });
+    if (rows && !rows.length && q.value.trim().length >= 2) {
+      var again = el("button","wires-row","No booking found. Booked seconds ago? Tap to search again"); again.type = "button";
+      again.addEventListener("click", function(){ wiCache = null; run(); }); res.appendChild(again);
+    }
+    var t = el("button","wires-row","Not in today’s bookings: type their name"); t.type = "button";
+    t.addEventListener("click", function(){ picked = null; typed = true; drawDetail(); res.innerHTML = ""; if (nameIn) nameIn.focus(); });
+    res.appendChild(t);
+  }
+  function run(){
+    var mine = ++seq, text = q.value.trim();
+    if (text.length < 2) { res.innerHTML = ""; return; }
+    res.innerHTML = ""; res.appendChild(el("div","wimsg","Checking today’s bookings…"));
+    wiRows(function(rows, why){ if (mine !== seq) return; picked = null; typed = false; drawDetail(); drawResults(rows ? wiFindRows(rows, text, kind) : null, why); });
+  }
+  q.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(run, 300); });
+  q.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); run(); } });
+  cancel.addEventListener("click", function(){ wiBox.innerHTML = ""; });
+  add.addEventListener("click", function(){
+    stat.className = "ostat";
+    if (!picked && !typed) { stat.textContent = "Search for them, or choose “Not in today’s bookings”."; q.focus(); return; }
+    var cls = clsSel && clsSel.value !== "" ? classes[+clsSel.value] : null, why = wiProblem(kind, picked, nameIn ? nameIn.value : "", cls, numIn ? numIn.value : "");
+    if (why) { stat.textContent = why; return; }
+    // Already on this list (the booking was in the saved list, or this device already added it): open that card, no second one.
+    var dup = picked ? roster.filter(function(x){ return String(x.i) === picked.b || (x.w && x.bid === picked.b && x.k === kind); })[0] : null;
+    var p = dup || wiEntry(kind, picked, nameIn ? nameIn.value : "", cls, numIn ? numIn.value : "", "WALKIN-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5));
+    if (!dup) { roster.push(p); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render(); }
+    wiBox.innerHTML = "";
+    var c = cardCache[p.i]; if (c) { c.classList.add("open"); c.scrollIntoView({behavior:"smooth"}); }
+    if (dup) { var m = el("div","ostat ok","They’re already on your list. Their card is open."); wiBox.appendChild(m); setTimeout(function(){ if (m.isConnected) m.remove(); }, 6000); }
+  });
+  wiBox.appendChild(f); q.focus();
+}
+document.getElementById("walkin").addEventListener("click", wiChooser);
 
 // Start: show what we have now (the #r= list, or "Loading"), then swap in the live list when it arrives.
 // The list as it came (live or #r=) plus walk-ins added here, before this device's OTHER SALES OPPORTUNITY cards are merged in.
 // rosterFresh = roster was just replaced by a list (start, applyNewer); otherwise a redraw rebuilds from listRoster.
 var listRoster = [], rosterFresh = true;
+// A booking a coach already added here (birthday / milestone, verified) is not shown a second time when the saved list also has it.
+function dropListed(list){
+  var taken = {}; list.forEach(function(p){ if (p.w && p.bid) taken[p.bid] = 1; });
+  return list.filter(function(p){ return p.w || !taken[String(p.i)]; });
+}
 function boot(){
   if (rosterFresh) { listRoster = roster.filter(function(p){ return !p._local; }); rosterFresh = false; }
   else listRoster = listRoster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }).concat(roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; }));
-  roster = withLocalOthers(listRoster); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+  roster = dropListed(withLocalOthers(listRoster)); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
 var leaderView = null;
 boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
@@ -3540,7 +3746,7 @@ function renderLeader(){
 var ALL_DEADLINE = "Save before the post goes out: when the review to-do is checked off, or 7:00 PM at the latest.";
 var allRows = [];   // [{p, ta, row, stat, base}] for the view on screen
 // (OTHER SALES OPPORTUNITY people have their note already: they're listed in their own section below, not given a note box.)
-function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in" && p.k !== "Other"; }); }
+function leaderPeople(){ return roster.filter(function(p){ return p.k !== "Walk-in" && p.k !== "Other" && !p.w; }); }
 function savedNote(p){ var s = store("lsaved:" + p.i); return (s != null ? s : (p.ln || "")).trim(); }
 function rowChanged(r){ var v = r.ta.value.trim(); return !!v && v !== r.base; }
 function allNotesDirty(){ return allRows.some(function(r){ return document.body.contains(r.ta) && rowChanged(r); }); }
