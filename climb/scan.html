@@ -117,7 +117,7 @@ async function checkIn(id, m) {
 }
 
 const first = n => String(n).split(' ')[0];
-const ladderLink = () => '<a class="btn" href="board.html?s=' + encodeURIComponent(S) + '"><span>See the ladder</span><span aria-hidden="true">→</span></a>';
+const ladderLink = (bg) => '<a class="btn"' + (bg ? ' style="background:' + bg + '"' : '') + ' href="board.html?s=' + encodeURIComponent(S) + '"><span>See the ladder</span><span aria-hidden="true">→</span></a>';
 function rungs(c) {
   const me = rankIndex(c);
   return '<div style="display:flex;flex-direction:column;gap:4px">' + RANKS.slice().reverse().map(q => { const i = RANKS.indexOf(q);
@@ -137,7 +137,7 @@ function result(m, special) {
     show('<div style="position:absolute;left:0;right:0;top:0;height:12px;background:' + stripe() + '"></div>' + top() +
       '<div><div class="tr" style="font-size:20px">' + (joined ? 'Welcome, ' : 'Level up, ') + esc(first(m.name)) + '</div><div class="up" style="font-size:' + (r.n.length <= 7 ? 80 : r.n.length <= 9 ? 64 : 52) + 'px;line-height:.88;font-weight:900;margin-top:6px">' + r.n + '</div><div class="up" style="font-size:24px;font-weight:700;margin-top:6px">' + m.count + (m.count === 1 ? ' class' : ' classes') + ' · Rank ' + (i + 1) + ' of 7</div></div>' +
       '<div style="padding:22px;background:#fff;color:' + NAVY + '"><div class="tr" style="font-size:14px">' + (r.p ? 'Prize unlocked' : 'New rank') + '</div><div class="up" style="font-size:40px;line-height:.95;font-weight:900;margin-top:8px">' + (r.p || 'You\'re on the board') + '</div><p style="margin-top:8px">' + (r.p ? 'Grab it from a coach after class.' : 'Look up: your name just moved on the lobby TV.') + '</p></div>' +
-      progress(m.count, r.k, 'rgba(0,0,0,.15)') + ladderLink() + notYou(), r.c, r.k);
+      progress(m.count, r.k, 'rgba(0,0,0,.15)') + ladderLink(r.k === NAVY ? NAVY : '#000') + notYou(), r.c, r.k);
   } else {
     show(top() + '<div><div class="tr" style="font-size:18px">Checked in, ' + esc(first(m.name)) + '</div><div style="display:flex;align-items:baseline;gap:14px;white-space:nowrap"><span style="font-size:104px;line-height:.9;font-weight:900">+1</span><span class="up" style="font-size:32px;font-weight:900">' + m.count + ' classes</span></div></div>' +
       '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:34px;line-height:1;font-weight:900">' + r.n + '</span><span class="tr" style="font-size:13px">Rank ' + (i + 1) + ' of 7</span></div>' +
