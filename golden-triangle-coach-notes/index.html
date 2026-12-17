@@ -2651,7 +2651,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "04dc6d6f4205";
+var PAGE_VERSION = "4dbcdb08d47a";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -4388,6 +4388,7 @@ function suBuild(){
   var saved = store(SU_STORE) || ""; if (saved && suNames().indexOf(saved) >= 0) sel.value = saved;
   who.appendChild(wl); who.appendChild(sel); v.appendChild(who);
   v.appendChild(el("div","sunote","Please film in 1080p at 30 fps (iPhone: Settings > Camera > Record Video > 1080p HD at 30 fps). The files are smaller, upload faster and cut cleanly into shorts."));
+  v.appendChild(el("div","sunote","Only film members who are happy to be on our social media. Skip anyone who has asked not to be filmed."));
   var briefs = el("div"); v.appendChild(briefs);
   var hyl = el("label","suchk"), hy = el("input"); hy.type = "checkbox"; hyl.appendChild(hy); hyl.appendChild(document.createTextNode(" HYROX footage (kept separate from the daily shorts)")); v.appendChild(hyl);
   var pick = el("label","sudrop","Tap to add photos and videos"), fin = document.createElement("input"); fin.type = "file"; fin.multiple = true; fin.accept = "image/*,video/*"; fin.style.display = "none"; pick.appendChild(fin); v.appendChild(pick);
