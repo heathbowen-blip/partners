@@ -24,10 +24,21 @@ export const RANKS = [
   { n: 'Life Changer', at: 30, p: 'One month of custom coaching', c: '#d6001c', k: '#fff' }
 ];
 
-// Studio settings. schedule: weekday (0 = Sunday) -> class start times, studio local time.
-// TODO before launch: load West Highland's January schedule from Mindbody.
+// Studio settings. schedule: weekday (0 = Sunday) -> class start times in studio local time.
+// 'HH:MM' uses classMins; 'HH:MM/60' sets that class's length in minutes.
+// West Highland: regular weekly pattern from Mindbody (week of Dec 14, 2026), HYROX included.
+// January 2027 classes were not in Mindbody yet on Dec 16: refresh once they are loaded.
+const WH_MWF = ['05:15', '06:15', '07:15', '08:15', '12:00', '15:30', '16:30'];
 export const STUDIOS = {
-  'west-highland': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45, schedule: null },
+  'west-highland': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45, schedule: {
+    0: ['07:00/60', '09:00', '10:00'],
+    1: [...WH_MWF, '17:30', '18:30'],
+    2: [...WH_MWF, '17:45/60'],
+    3: [...WH_MWF, '17:30', '18:30'],
+    4: [...WH_MWF, '17:30'],
+    5: ['05:15', '06:15', '07:15', '08:15', '12:00', '14:00/60', '16:30'],
+    6: ['08:30/60', '09:45/60']
+  } },
   'demo': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true }
 };
 export const OPEN_BEFORE = 5;   // code goes live this many minutes before class
@@ -76,11 +87,12 @@ export function currentClass(cfg, now = Date.now()) {
   if (!cfg.schedule) return null;
   const p = parts(now, cfg.tz);
   const times = cfg.schedule[DAYS.indexOf(p.weekday)] || [];
-  const list = times.map(t => {
+  const list = times.map(entry => {
+    const [t, len] = entry.split('/'); const mins = len ? Number(len) : cfg.classMins;
     const [h, m] = t.split(':').map(Number);
     const start = zonedToUtc(+p.year, +p.month, +p.day, h, m, cfg.tz);
     return { id: p.year + p.month + p.day + '-' + t.replace(':', ''), label: fmtTime(t) + ' class', start,
-      opens: start - OPEN_BEFORE * 60000, closes: start + (cfg.classMins + OPEN_AFTER) * 60000 };
+      opens: start - OPEN_BEFORE * 60000, closes: start + (mins + OPEN_AFTER) * 60000 };
   }).filter(c => now >= c.opens && now <= c.closes);
   if (!list.length) return null;
   const started = list.filter(c => c.start <= now);
@@ -89,7 +101,7 @@ export function currentClass(cfg, now = Date.now()) {
 export function nextClassLabel(cfg, now = Date.now()) {
   if (!cfg.schedule) return '';
   const p = parts(now, cfg.tz);
-  const today = cfg.schedule[DAYS.indexOf(p.weekday)] || [];
+  const today = (cfg.schedule[DAYS.indexOf(p.weekday)] || []).map(e => e.split('/')[0]);
   const hhmm = p.hour + ':' + p.minute;
   const t = today.find(x => x > hhmm);
   return t ? 'Next class ' + fmtTime(t) : 'See you tomorrow';
