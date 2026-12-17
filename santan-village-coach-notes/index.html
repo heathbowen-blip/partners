@@ -178,7 +178,7 @@
   /* Social Upload tab (Heath, Dec 17 2026) */
   .sunote{font-size:13px;line-height:1.4;color:var(--grey);background:#fff;border:1px solid var(--line);padding:10px 12px;margin:0 0 4px}
   .susec{margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--navy)}
-  .subrief{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:14px;color:var(--black);font:inherit}
+  .subrief{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:14px;color:var(--black);font:inherit;cursor:pointer}
   .subrief.on{border:2px solid var(--navy);padding:13px}
   .subrief h3{margin:0 0 4px;font-size:17px;color:var(--navy);text-transform:uppercase;letter-spacing:.02em}
   .sumeta{font-size:13px;color:var(--grey);line-height:1.4}
@@ -2651,7 +2651,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "65ce28fccc3b";
+var PAGE_VERSION = "3219b954c88b";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -4179,8 +4179,8 @@ function suDue(due, today){
   return due < today ? { text: "Overdue since " + md, late: true } : { text: "Due " + WD[d.getUTCDay()] + " " + md, late: false };
 }
 // <shot date>_<who>_<brief>_<original name>, safe characters only. The shot date = the file's own date in the studio's zone.
-function suFileName(file, who, brief, nowMs){
-  var ms = file.lastModified > 1420070400000 && file.lastModified <= nowMs + 60000 ? file.lastModified : nowMs;
+function suFileName(file, who, brief, nowMs, shotMs){
+  var lm = shotMs || file.lastModified, ms = lm > 1420070400000 && lm <= nowMs + 60000 ? lm : nowMs;
   var date = new Date(studioShift(ms)).toISOString().slice(0, 10);
   var w = String(who || "unknown").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "unknown";
   var orig = String(file.name || "upload").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "") || "upload";
@@ -4192,18 +4192,21 @@ function suFileName(file, who, brief, nowMs){
 // resume = true: carry on from what Drive already has (a manual Retry).
 function suRun(it, io, resume){
   var total = it.file.size, tries = 0, restarts = 0;
-  function begin(){ return io.session(it).then(function(j){ it.url = j.uploadUrl; it.sent = 0; it.pct = 0; }); }
+  var guards = 0;
+  function begin(){ return io.session(it).then(function(j){ it.url = j.uploadUrl; it.sent = 0; it.pct = 0; it.guess = false; }); }
   function pct(n){ return Math.min(99, Math.floor(100 * n / total)); }
   function done(r){
     var d = {}; try { d = JSON.parse(r.text || "{}"); } catch (e) {}
     it.link = d.webViewLink || (d.id ? "https://drive.google.com/file/d/" + d.id + "/view" : ""); it.state = "done"; it.pct = 100; return it;
   }
   function step(){
+    // Everything is sent but Drive hasn't said "done": never send an empty piece, ask where things stand.
+    if (it.sent >= total) { if (guards++ > 2) { var g = new Error("couldn\u2019t confirm the last piece"); g.fatal = true; throw g; } return recover(); }
     var base = it.sent, end = Math.min(base + SU_CHUNK, total);
     return io.put(it.url, it.file.slice(base, end), "bytes " + base + "-" + (end - 1) + "/" + total, function(loaded){ it.pct = pct(base + loaded); io.draw(it); }).then(function(r){
       if (r.status === 200 || r.status === 201) return done(r);
-      if (r.status === 308) { var m = /bytes=0-(\d+)/.exec(r.range || ""); it.sent = m ? +m[1] + 1 : end; it.pct = pct(it.sent); io.draw(it); return step(); }
-      var e = new Error("Drive said " + r.status); e.fatal = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429; throw e;
+      if (r.status === 308) { var m = /bytes=0-(\d+)/.exec(r.range || ""); it.guess = !m; it.sent = m ? +m[1] + 1 : end; tries = 0; it.pct = pct(it.sent); io.draw(it); return step(); }
+      var e = new Error("Drive said " + r.status); e.fatal = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429 && !it.guess; throw e;
     });
   }
   function restart(){ if (restarts++ >= 2) { var e = new Error("couldn’t pick up where it stopped"); e.fatal = true; throw e; } return begin().then(step); }
@@ -4212,7 +4215,7 @@ function suRun(it, io, resume){
     return io.put(it.url, null, "bytes */" + total).then(function(r){
       if (r.status === 200 || r.status === 201) return done(r);
       var m = /bytes=0-(\d+)/.exec(r.range || "");
-      if (r.status === 308 && m) { it.sent = +m[1] + 1; it.pct = pct(it.sent); io.draw(it); return step(); }
+      if (r.status === 308 && m) { it.guess = false; it.sent = +m[1] + 1; it.pct = pct(it.sent); io.draw(it); return step(); }
       return restart();
     }, function(){ return restart(); });
   }
@@ -4225,10 +4228,35 @@ function suRun(it, io, resume){
   if (!total) { var e0 = new Error("empty file"); e0.fatal = true; return Promise.reject(e0); }
   return (resume && it.url ? go(recover) : begin().then(function(){ return go(step); }));
 }
-function suMsg(e){ var m = String(e && e.message || "error"); return /network|timeout|Failed to fetch/i.test(m) ? "Lost signal. Check your connection and tap Retry." : m; }
+// The file's photo/video type: its own, else by extension; "" = not a photo or video.
+function suMime(f){
+  var t = String(f.type || "");
+  if (/^(image|video)\//.test(t)) return t;
+  var ext = String(f.name || "").split(".").pop().toLowerCase();
+  return ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", heif: "image/heif", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", "3gp": "video/3gpp", webm: "video/webm" })[ext] || "";
+}
+// A QuickTime / MP4 file's own creation time from its 'mvhd' box (seconds since 1904, UTC), in ms since 1970; 0 if absent or not plausible.
+// iPhones set a picked file's lastModified to the pick time, not the shoot time, so the video's own clock is read first.
+function suMvhd(b){
+  for (var i = 4; i + 24 < b.length; i++) {
+    if (b[i] === 0x6d && b[i + 1] === 0x76 && b[i + 2] === 0x68 && b[i + 3] === 0x64) {
+      var o = i + 8, secs = b[i + 4] === 1 ? b[o + 4] * 16777216 + b[o + 5] * 65536 + b[o + 6] * 256 + b[o + 7] : b[o] * 16777216 + b[o + 1] * 65536 + b[o + 2] * 256 + b[o + 3];
+      var ms = (secs - 2082844800) * 1000;
+      return secs && ms > 1420070400000 && ms <= Date.now() + 60000 ? ms : 0;
+    }
+  }
+  return 0;
+}
+// The shoot time of a picked file: a video's own creation time when it can be read, else 0 (the caller falls back to lastModified).
+function suShot(f){
+  if (!/^video\//.test(suMime(f)) || !f.slice || !f.slice(0, 1).arrayBuffer) return Promise.resolve(0);
+  var head = f.slice(0, Math.min(f.size, 1048576)), tail = f.slice(Math.max(0, f.size - 4194304), f.size);
+  return head.arrayBuffer().then(function(a){ return suMvhd(new Uint8Array(a)) || tail.arrayBuffer().then(function(c){ return suMvhd(new Uint8Array(c)); }); }).catch(function(){ return 0; });
+}
+function suMsg(e){ var m = String(e && e.message || "error"); return /network|timeout|Failed to fetch|Load failed|pick up where it stopped|confirm the last piece/i.test(m) ? "Lost signal. Check your connection and tap Retry." : m; }
 
 var socialView = document.getElementById("socialview"), suBriefs = null, suToday = "", suBriefsAt = 0, suSel = "GEN", suQueue = [], suBusy = false, suWake = null, suUI = null;
-function suActive(){ return suBusy || suQueue.some(function(x){ return x.state === "wait" || x.state === "up"; }); }
+function suActive(){ return suBusy || suQueue.some(function(x){ return x.state === "wait" || x.state === "up" || x.state === "fail"; }); }
 function suWho(){ return suUI ? suUI.who.value : ""; }
 function suNames(){
   var list = COACHES.slice();
@@ -4250,6 +4278,8 @@ function suDraw(){
     if (it.state === "fail") {
       var r = el("button","qbtn","Retry" + (it.sent ? " from " + Math.floor(100 * it.sent / it.file.size) + "%" : "")); r.type = "button"; r.style.marginTop = "10px";
       r.addEventListener("click", function(){ it.state = "wait"; it.err = ""; it.retry = true; suDraw(); suPump(); }); f.appendChild(r);
+      var rm = el("button","rmwalk","Remove"); rm.type = "button";
+      rm.addEventListener("click", function(){ suQueue = suQueue.filter(function(x){ return x !== it; }); suDraw(); }); f.appendChild(rm);
     }
     q.appendChild(f);
   });
@@ -4258,7 +4288,7 @@ function suDraw(){
 }
 var suIO = {
   session: function(it){
-    var q = new URLSearchParams({ k: ROSTER_KEY, studio: UPLOAD_STUDIO, kind: it.kind, mime: guessMime(it.file), size: String(it.file.size), name: it.name, mod: String(it.file.lastModified || ""), origin: location.origin });
+    var q = new URLSearchParams({ k: ROSTER_KEY, studio: UPLOAD_STUDIO, kind: it.kind, mime: suMime(it.file), size: String(it.file.size), name: it.name, mod: String(it.shot || it.file.lastModified || ""), origin: location.origin });
     return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){
       if (!j || !j.ok || !j.uploadUrl) { var e = new Error(j && j.error === "too-big" ? "That file is over 500 MB." : j && j.error === "unauthorized" ? noCodeMsg() : "Couldn’t start the upload (" + ((j && j.error) || "no link") + ")."); e.fatal = true; throw e; }
       return j;
@@ -4278,10 +4308,11 @@ var suIO = {
 };
 function suLog(it){
   var q = new URLSearchParams({ log: "1", k: ROSTER_KEY, studio: UPLOAD_STUDIO, brief: it.brief, by: it.who, name: it.name, size: String(it.file.size), kind: it.kind, shot: it.name.slice(0, 10), link: it.link || "" });
-  function once(n){ return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){ if (!j || !j.ok) throw new Error("log"); }).catch(function(){ if (n < 2) return suIO.wait(1500).then(function(){ return once(n + 1); }); }); }
-  return once(0).then(function(){ (suBriefs || []).forEach(function(b){ if (b.id === it.brief) b.n++; }); });
+  function once(n){ return fetch(UPLOAD_API + "?" + q.toString()).then(function(r){ return r.json(); }).then(function(j){ if (!j || !j.ok) throw new Error("log"); return true; }).catch(function(){ if (n < 2) return suIO.wait(1500).then(function(){ return once(n + 1); }); return false; }); }
+  return once(0).then(function(ok){ if (ok) (suBriefs || []).forEach(function(b){ if (b.id === it.brief) b.n++; }); });
 }
-function suWakeOn(){ try { if (navigator.wakeLock && !suWake) navigator.wakeLock.request("screen").then(function(l){ suWake = l; }, function(){}); } catch (e) {} }
+function suWakeOn(){ try { if (navigator.wakeLock && !suWake) navigator.wakeLock.request("screen").then(function(l){ suWake = l; l.addEventListener("release", function(){ if (suWake === l) suWake = null; }); }, function(){}); } catch (e) {} }
+document.addEventListener("visibilitychange", function(){ if (!document.hidden && suBusy) suWakeOn(); });
 function suWakeOff(){ try { if (suWake) { suWake.release(); suWake = null; } } catch (e) {} }
 function suPump(){
   if (suBusy) return;
@@ -4297,18 +4328,18 @@ function suAdd(files){
   if (!ROSTER_KEY) { msg.textContent = noCodeMsg(); return; }
   if (!by) { msg.textContent = "Choose your name first."; suUI.who.focus(); return; }
   var open = suQueue.filter(function(x){ return x.state === "wait" || x.state === "up"; }).length, room = SU_BATCH - open, skipped = 0, now = Date.now();
+  var hy = suUI.hyrox.checked, brief = suSel, kind = hy ? "hyrox" : "social", chain = Promise.resolve();
   [].slice.call(files).forEach(function(f){
-    var mime = guessMime(f);
-    if (!/^(image|video)\//.test(mime)) { skipped++; return; }
-    if (room <= 0) { skipped++; return; }
-    var hy = suUI.hyrox.checked;
-    var it = { file: f, who: by, brief: suSel, kind: hy ? "hyrox" : "social", state: "wait", pct: 0, sent: 0, name: suFileName(f, by, suSel, now) };
-    if (f.size > SU_MAX) { it.state = "fail"; it.err = "That file is " + suMb(f.size) + " MB. The limit is 500 MB."; }
-    else room--;
-    suQueue.push(it);
+    if (!suMime(f) || room <= 0) { skipped++; return; }
+    var big = f.size > SU_MAX; if (!big) room--;
+    chain = chain.then(function(){ return big ? 0 : suShot(f); }).then(function(ms){
+      var it = { file: f, who: by, brief: brief, kind: kind, state: "wait", pct: 0, sent: 0, shot: ms || 0 };
+      it.name = suFileName(f, by, brief, now, ms);
+      if (big) { it.state = "fail"; it.err = "That file is " + suMb(f.size) + " MB. The limit is 500 MB."; }
+      suQueue.push(it); suDraw(); suPump();
+    });
   });
   if (skipped) msg.textContent = skipped + " skipped: only photos and videos, up to " + SU_BATCH + " at a time.";
-  suDraw(); suPump();
 }
 function suDrawBriefs(){
   if (!suUI) return;
@@ -4316,7 +4347,8 @@ function suDrawBriefs(){
   var who = suWho(), list = (suBriefs || []).filter(function(b){ return suVisible(b, who); });
   if (suSel !== "GEN" && !list.some(function(b){ return b.id === suSel; })) suSel = "GEN";
   function card(id, title, bodyFn, b){
-    var c = el("button","subrief" + (suSel === id ? " on" : "")); c.type = "button"; c.setAttribute("aria-pressed", suSel === id ? "true" : "false");
+    var c = el("div","subrief" + (suSel === id ? " on" : "")); c.setAttribute("role","button"); c.tabIndex = 0; c.setAttribute("aria-pressed", suSel === id ? "true" : "false");
+    c.addEventListener("keydown", function(ev){ if (ev.target === c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); suSel = id; suDrawBriefs(); } });
     c.appendChild(el("h3", null, title)); bodyFn(c);
     c.addEventListener("click", function(ev){ if (ev.target.tagName === "A") return; suSel = id; suDrawBriefs(); });
     box.appendChild(c);
