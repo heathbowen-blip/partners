@@ -2682,7 +2682,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "85882a34ce9e";
+var PAGE_VERSION = "7a60684bf27f";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3697,8 +3697,8 @@ function walkinPays(p){ return !!p.wt && WALKIN_PAY.indexOf(p.wt) >= 0; }
 // What must be true before Send: an outcome, a name (walk-in cards carry theirs), the waiver tick for a walk-in, and the
 // drop-in tick too where that type pays (ps.needPay).
 function canSend(chosen, name, ps){ return !!chosen && !!String(name || "").trim() && (!ps || (!!ps.signed && (!ps.needPay || !!ps.paid))); }
-// The pay + sign box: 1. Pay drop-in QR (this studio's Stripe link), 2. Sign waiver QR (shared Jotform, studio + name filled in),
-// then the coach ticks each one. The ticks are not stored on the device; they ride with the note (paid / waiver = "yes").
+// The sign (+ pay) box: Pay drop-in QR (this studio's Stripe link) only for a Drop-in / app guest, then Sign waiver QR (shared
+// Jotform, studio + name filled in) for every walk-in; the coach ticks each one shown. The ticks are not stored on the device; they ride with the note (paid / waiver = "yes").
 function addPaySign(panel, p, onChange){
   var pay = walkinPays(p);
   var st = { paid: !pay, signed: false }; // a type that does not pay has nothing to tick for payment
@@ -3758,7 +3758,7 @@ function wtForm(){
     b.addEventListener("click", function(){ picked = t.id; [].forEach.call(grid.children, function(x){ x.classList.remove("on"); }); b.classList.add("on"); stat.textContent = ""; });
     grid.appendChild(b);
   });
-  f.appendChild(el("div","hint","Not booked = they pay a drop-in and sign the waiver before class. The card shows both QR codes."));
+  f.appendChild(el("div","hint","Not booked = they sign the waiver before class. A Drop-in or app guest also pays the $30 drop-in. The card shows the QR codes."));
   var btns = el("div","btn2"), add = el("button","pri","Add to my list"), cancel = el("button", null, "Cancel");
   add.type = "button"; cancel.type = "button"; btns.appendChild(add); btns.appendChild(cancel); f.appendChild(btns); f.appendChild(stat);
   cancel.addEventListener("click", function(){ wiBox.innerHTML = ""; });
