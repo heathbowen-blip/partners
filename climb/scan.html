@@ -52,7 +52,7 @@ async function start() {
   const now = Date.now(), v = cls.data();
   if (!v || v.code !== K) return fail('Code not valid', 'Scan the code on the lobby TV again.');
   label = v.label || '';
-  if (now < v.opens.toMillis()) return fail('Too early', 'This code opens 10 minutes before class.');
+  if (now < v.opens.toMillis()) return fail('Too early', 'This code opens 5 minutes before class.');
   if (now > v.closes.toMillis()) return fail('Code expired', 'This class has closed. Scan the code on the lobby TV after your next class.');
   const id = store.get();
   if (id) { const m = await getDoc(doc(db, base, 'members', id)); if (m.exists()) return checkIn(id, m.data()); store.del(); }

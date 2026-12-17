@@ -30,8 +30,8 @@ export const STUDIOS = {
   'west-highland': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45, schedule: null },
   'demo': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true }
 };
-export const OPEN_BEFORE = 10;  // code goes live this many minutes before class
-export const OPEN_AFTER = 30;   // and stays live this many minutes after class ends
+export const OPEN_BEFORE = 5;   // code goes live this many minutes before class
+export const OPEN_AFTER = 10;   // and stays live this many minutes after class ends
 
 export const rankIndex = c => { let i = 0; RANKS.forEach((r, j) => { if (c >= r.at) i = j; }); return i; };
 export function nextInfo(c) {
@@ -71,7 +71,7 @@ export function fmtTime(hhmm) {
   return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
 }
 // The class the lobby TV should show right now: the latest class that has started,
-// or the next one if it opens within OPEN_BEFORE minutes. Null when nothing is open.
+// or the next one once its code is live. Null when nothing is open.
 export function currentClass(cfg, now = Date.now()) {
   if (!cfg.schedule) return null;
   const p = parts(now, cfg.tz);

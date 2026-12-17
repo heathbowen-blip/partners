@@ -130,7 +130,7 @@ function showQR(id, code, label) {
   $('qr').className = ''; $('qr').innerHTML = '';
   new QRCode($('qr'), { text: url, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M });
 }
-function showClosed(text) { shownId = null; $('classlabel').textContent = text; $('qr').className = 'closed'; $('qr').textContent = 'Code appears 10 minutes before class'; }
+function showClosed(text) { shownId = null; $('classlabel').textContent = text; $('qr').className = 'closed'; $('qr').textContent = 'Code appears 5 minutes before class'; }
 if (cfg.demo) {
   onSnapshot(doc(db, base, 'state', 'current'), d => { const v = d.data(); if (v && v.cls) showQR(v.cls, v.code, v.label || 'Demo class'); else showClosed('Start a demo class'); });
 } else {
