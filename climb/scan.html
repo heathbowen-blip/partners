@@ -40,6 +40,22 @@ const KEY = 'ctl:' + S;
 const store = { get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }, del() { try { localStorage.removeItem(KEY); } catch (e) {} } };
 let label = '';
 
+// Scan-accepted sound: the laser fly-over from the studio shorts. Phones only allow sound after a tap,
+// so every check-in path starts from a button; 'ambient' keeps it quiet when the phone is on silent.
+let actx = null, buf = null;
+const raw = fetch('sounds/scan.mp3').then(r => r.arrayBuffer()).catch(() => null);
+function unlock() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
+}
+async function ding() {
+  try {
+    if (!actx) return;
+    if (!buf) { const a = await raw; if (!a) return; buf = await actx.decodeAudioData(a.slice(0)); }
+    const s = actx.createBufferSource(); s.buffer = buf; s.connect(actx.destination); s.start();
+  } catch (e) {}
+}
+
 const top = () => '<div class="top"><span class="tr">F45 ' + esc(cfg.name) + '</span><span>' + esc(label) + '</span></div>';
 const show = (html, bg = NAVY, ink = '#fff') => { document.body.style.background = bg; app.style.color = ink; app.innerHTML = html; window.scrollTo(0, 0); };
 const notYou = () => '<div class="small">Not you? <a href="#" id="switch">Switch member</a></div>';
@@ -55,8 +71,18 @@ async function start() {
   if (now < v.opens.toMillis()) return fail('Too early', 'This code opens 5 minutes before class.');
   if (now > v.closes.toMillis()) return fail('Code expired', 'This class has closed. Scan the code on the lobby TV after your next class.');
   const id = store.get();
-  if (id) { const m = await getDoc(doc(db, base, 'members', id)); if (m.exists()) return checkIn(id, m.data()); store.del(); }
+  if (id) { const m = await getDoc(doc(db, base, 'members', id)); if (m.exists()) return ready(id, m.data()); store.del(); }
   askPhone();
+}
+
+function ready(id, m) {
+  const i = rankIndex(m.count || 0), r = RANKS[i];
+  show(top() + '<div><div class="tr" style="font-size:18px">Hi, ' + esc(first(m.name)) + '</div><div class="big" style="margin-top:6px">Done with class?</div></div>' +
+    '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:30px;font-weight:900">' + r.n + '</span><span class="up" style="font-weight:700">' + (m.count || 0) + ' classes</span></div>' +
+    progress(m.count || 0, null, 'rgba(255,255,255,.18)') +
+    '<button class="btn" type="button" id="go" style="min-height:72px;font-size:24px"><span>Count my class</span><span aria-hidden="true">→</span></button>' + notYou());
+  document.getElementById('go').onclick = () => { unlock(); checkIn(id, m); };
+  wireSwitch();
 }
 
 function askPhone() {
@@ -65,7 +91,7 @@ function askPhone() {
     '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="ph">Mobile<input id="ph" type="tel" inputmode="tel" autocomplete="tel" required></label><div class="err" id="err"></div><button class="btn" type="submit"><span>Continue</span><span aria-hidden="true">→</span></button></form>');
   const f = document.getElementById('f');
   f.onsubmit = async e => {
-    e.preventDefault();
+    e.preventDefault(); unlock();
     const phone = document.getElementById('ph').value;
     if (phone.replace(/\D/g, '').length < 10) { document.getElementById('err').textContent = 'Enter a 10-digit mobile number.'; return; }
     f.querySelector('button').disabled = true;
@@ -82,7 +108,7 @@ function askName(id, phone) {
     '<p style="font-size:14px;opacity:.75">The board shows your first name and last initial only.</p><div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ladder</span><span aria-hidden="true">→</span></button></form>');
   const f = document.getElementById('f');
   f.onsubmit = async e => {
-    e.preventDefault();
+    e.preventDefault(); unlock();
     const first = document.getElementById('fn').value.trim(), last = document.getElementById('ln').value.trim();
     if (!first || !last) return;
     f.querySelector('button').disabled = true;
@@ -131,6 +157,7 @@ function progress(c, ink, track) {
     '<p>' + (x.n.p ? 'Unlocks: ' + x.n.p + '.' : 'Next rung on the ladder.') + '</p></div>';
 }
 function result(m, special) {
+  ding();
   const i = rankIndex(m.count), r = RANKS[i];
   if (special) { // join or rank-up
     const joined = m.count === 1;
