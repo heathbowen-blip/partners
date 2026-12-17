@@ -76,7 +76,7 @@ function renderLadder() {
   $('ladder').innerHTML = RANKS.slice().reverse().map(r => {
     const i = RANKS.indexOf(r);
     const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count);
-    return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + (r.p || 'Rank only') + '</div></div>' +
+    return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + (r.p || 'Achieve rank') + '</div></div>' +
       '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + '"><span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
   }).join('');
   // shrink names if a busy month overflows the ladder
