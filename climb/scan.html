@@ -42,19 +42,22 @@ let label = '';
 
 // Scan-accepted sound: the laser fly-over from the studio shorts. Phones only allow sound after a tap,
 // so every check-in path starts from a button; 'ambient' keeps it quiet when the phone is on silent.
-let actx = null, buf = null;
-const raw = fetch('sounds/scan.mp3').then(r => r.arrayBuffer()).catch(() => null);
+// Rank-up adds the level-up fanfare (option B, picked by Heath Dec 16 2026) as the laser recedes.
+let actx = null;
+const SOUNDS = { scan: 'sounds/scan.mp3', levelup: 'sounds/levelup.mp3' }, raw = {}, bufs = {};
+for (const k in SOUNDS) raw[k] = fetch(SOUNDS[k]).then(r => r.arrayBuffer()).catch(() => null);
 function unlock() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
 }
-async function ding() {
+async function play(k, delay = 0) {
   try {
     if (!actx) return;
-    if (!buf) { const a = await raw; if (!a) return; buf = await actx.decodeAudioData(a.slice(0)); }
-    const s = actx.createBufferSource(); s.buffer = buf; s.connect(actx.destination); s.start();
+    if (!bufs[k]) { const a = await raw[k]; if (!a) return; bufs[k] = await actx.decodeAudioData(a.slice(0)); }
+    const s = actx.createBufferSource(); s.buffer = bufs[k]; s.connect(actx.destination); s.start(actx.currentTime + delay);
   } catch (e) {}
 }
+function ding(levelUp) { play('scan'); if (levelUp) play('levelup', 0.9); }
 
 const top = () => '<div class="top"><span class="tr">F45 ' + esc(cfg.name) + '</span><span>' + esc(label) + '</span></div>';
 const show = (html, bg = NAVY, ink = '#fff') => { document.body.style.background = bg; app.style.color = ink; app.innerHTML = html; window.scrollTo(0, 0); };
@@ -157,7 +160,7 @@ function progress(c, ink, track) {
     '<p>' + (x.n.p ? 'Unlocks: ' + x.n.p + '.' : 'Next rung on the ladder.') + '</p></div>';
 }
 function result(m, special) {
-  ding();
+  ding(special && m.count > 1);   // joining gets the laser; a new rank gets laser + fanfare
   const i = rankIndex(m.count), r = RANKS[i];
   if (special) { // join or rank-up
     const joined = m.count === 1;
