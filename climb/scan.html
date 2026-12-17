@@ -121,16 +121,22 @@ function askName(id, phone) {
   show(top() + '<div><div class="tr" style="font-size:16px">New here?</div><div class="big" style="margin-top:6px">Join the ladder</div></div>' +
     '<p>' + (phase(cfg) === 'signup' ? 'Points start ' + esc(startDay) + '. Sign up now, start as a Rookie and get your F45 towel.' : 'Today\'s class counts as your first. You start as a Rookie and get an F45 towel.') + '</p>' +
     '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="fn">First name<input id="fn" autocomplete="given-name" required maxlength="20"></label><label for="ln">Last name<input id="ln" autocomplete="family-name" required maxlength="30"></label>' +
-    '<p style="font-size:14px;opacity:.75">The board shows your first name and last initial only.</p>' +
+    '<label for="nn">Board name (optional)<input id="nn" maxlength="16" autocomplete="off" placeholder="Leave blank for first name + last initial"></label>' +
+    '<p style="font-size:16px">On the board: <b class="up" id="preview">—</b></p>' +
     '<label for="ack" style="flex-direction:row;align-items:flex-start;gap:12px;letter-spacing:0;text-transform:none;font-size:17px;font-weight:400;line-height:1.35;cursor:pointer"><input id="ack" type="checkbox" required style="width:26px;height:26px;flex:none;margin:0;accent-color:#d6001c"><span>' + esc(FEE_TEXT) + '</span></label><div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ladder</span><span aria-hidden="true">→</span></button></form>');
   const f = document.getElementById('f');
+  const defName = () => { const a = document.getElementById('fn').value.trim(), b = document.getElementById('ln').value.trim();
+    return a ? (a.charAt(0).toUpperCase() + a.slice(1)).slice(0, 20) + (b ? ' ' + b.charAt(0).toUpperCase() + '.' : '') : ''; };
+  const boardName = () => document.getElementById('nn').value.replace(/\s+/g, ' ').trim().slice(0, 16) || defName();
+  const pv = () => { document.getElementById('preview').textContent = boardName() || '—'; };
+  ['fn', 'ln', 'nn'].forEach(i => document.getElementById(i).addEventListener('input', pv));
   f.onsubmit = async e => {
     e.preventDefault(); unlock();
     const first = document.getElementById('fn').value.trim(), last = document.getElementById('ln').value.trim();
     if (!first || !last) return;
     if (!document.getElementById('ack').checked) { document.getElementById('err').textContent = 'Check the box to agree to the $10 participation fee.'; return; }
     f.querySelector('button').disabled = true;
-    const name = (first.charAt(0).toUpperCase() + first.slice(1)).slice(0, 20) + ' ' + last.charAt(0).toUpperCase() + '.';
+    const name = boardName();   // nickname if they chose one, else first name + last initial
     const pts = phase(cfg) === 'live' ? 1 : 0;   // sign-ups before the start join with 0 points
     try {
       const b = writeBatch(db);
@@ -161,7 +167,7 @@ async function checkIn(id, m) {
   result({ name: m.name, count: after }, up);
 }
 
-const first = n => String(n).split(' ')[0];
+const first = n => /^\S+ \S\.$/.test(String(n)) ? String(n).split(' ')[0] : String(n);   // 'Mia R.' -> Mia; nicknames stay whole
 const ladderLink = (bg) => '<a class="btn"' + (bg ? ' style="background:' + bg + '"' : '') + ' href="board.html?s=' + encodeURIComponent(S) + '"><span>See the ladder</span><span aria-hidden="true">→</span></a>';
 function rungs(c) {
   const me = rankIndex(c);
