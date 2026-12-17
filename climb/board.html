@@ -42,11 +42,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
     <div class="ladder" id="ladder"></div>
     <div class="side">
       <div class="qrcard">
-        <div class="tr" style="font-size:16px">Scan after class</div>
-        <div class="up" style="margin-top:8px;font-size:44px;line-height:.95;font-weight:900;white-space:nowrap">Scan in. Step up.</div>
+        <div class="tr" style="font-size:16px" id="qrkick">Scan after class</div>
+        <div class="up" style="margin-top:8px;font-size:44px;line-height:.95;font-weight:900;white-space:nowrap" id="qrhead">Scan in. Step up.</div>
         <div class="up" style="margin-top:6px;font-size:26px;font-weight:900" id="classlabel">&nbsp;</div>
         <div id="qr"></div>
-        <div style="margin-top:10px;font-size:18px">New code every class · New? Scan to join</div>
+        <div style="margin-top:10px;font-size:18px" id="qrfoot">New code every class · New? Scan to join</div>
       </div>
       <div class="panel"><div class="tr" style="font-size:16px">Just leveled up</div><div id="feed" style="display:flex;flex-direction:column;gap:10px"></div></div>
       <div class="panel"><div class="tr" style="font-size:16px">Almost there</div><div id="almost" style="display:flex;flex-direction:column;gap:10px"></div></div>
@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
   <div id="overlay"></div>
 </div>
 <script type="module">
-import { db, RANKS, NAVY, STUDIOS, rankIndex, nextInfo, esc, stripe, params, currentClass, nextClassLabel, monthLabel, randomCode } from './core.js';
+import { db, RANKS, NAVY, STUDIOS, rankIndex, nextInfo, esc, stripe, params, currentClass, nextClassLabel, monthLabel, randomCode, phase, dayLabel } from './core.js';
 import { collection, doc, getDoc, setDoc, onSnapshot, query, orderBy, limit, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const S = params().s || 'west-highland';
@@ -67,7 +67,17 @@ let members = [], hot = null, hotTimer;
 
 function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); $('tv').style.transform = 'scale(' + s + ') translate(-50%,-50%)'; }
 addEventListener('resize', fit); fit();
-$('sub').textContent = cfg.name + ' · ' + monthLabel(cfg);
+const startDay = cfg.season ? dayLabel(cfg, cfg.season.start) : '';
+function setPhaseText() {
+  const ph = phase(cfg);
+  $('sub').textContent = cfg.name + ' · ' + (ph === 'signup' || ph === 'before' ? 'Starts ' + startDay : ph === 'over' ? 'Final standings' : monthLabel(cfg));
+  const signup = ph === 'signup';
+  $('qrkick').textContent = signup ? 'Sign up after class' : 'Scan after class';
+  $('qrhead').textContent = signup ? 'Join the ladder' : 'Scan in. Step up.';
+  $('qrfoot').textContent = signup ? 'Points start ' + startDay + ' · Get your F45 towel' : 'New code every class · New? Scan to join';
+  return ph;
+}
+setPhaseText();
 
 function renderLadder() {
   const total = members.reduce((a, m) => a + (m.count || 0), 0);
@@ -75,7 +85,7 @@ function renderLadder() {
   $('bar').style.width = Math.min(100, total / cfg.goal * 100) + '%';
   $('ladder').innerHTML = RANKS.slice().reverse().map(r => {
     const i = RANKS.indexOf(r);
-    const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count);
+    const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count || ((a.createdAt && a.createdAt.toMillis()) || 9e15) - ((b.createdAt && b.createdAt.toMillis()) || 9e15));
     return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + (r.p || 'Achieve rank') + '</div></div>' +
       '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + '"><span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
   }).join('');
@@ -84,7 +94,7 @@ function renderLadder() {
   for (const px of [22, 20, 18, 16, 14]) { L.style.setProperty('--chip', px + 'px'); if (L.scrollHeight <= L.clientHeight + 1) break; }
   $('almost').innerHTML = members.map(m => ({ m, x: nextInfo(m.count) })).filter(o => o.x && o.x.left <= 2)
     .sort((a, b) => a.x.left - b.x.left || b.m.count - a.m.count).slice(0, 3)
-    .map(o => '<div class="line"><span style="flex:1">' + esc(o.m.name) + '</span><span style="font-weight:400;text-transform:none">' + o.x.left + ' to</span><span style="color:' + o.x.n.c + ';font-weight:900">' + o.x.n.n + '</span></div>').join('') || '<div style="font-size:20px;opacity:.7">Scan after class to start climbing.</div>';
+    .map(o => '<div class="line"><span style="flex:1">' + esc(o.m.name) + '</span><span style="font-weight:400;text-transform:none">' + o.x.left + ' to</span><span style="color:' + o.x.n.c + ';font-weight:900">' + o.x.n.n + '</span></div>').join('') || '<div style="font-size:20px;opacity:.7">' + (phase(cfg) === 'signup' ? 'Points start ' + startDay + '. Sign up now.' : 'Scan after class to start climbing.') + '</div>';
 }
 function renderFeed(evts) {
   $('feed').innerHTML = evts.slice(0, 3).map(e => { const r = RANKS[e.rank] || RANKS[0];
@@ -130,11 +140,14 @@ function showQR(id, code, label) {
   $('qr').className = ''; $('qr').innerHTML = '';
   new QRCode($('qr'), { text: url, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M });
 }
-function showClosed(text) { shownId = null; $('classlabel').textContent = text; $('qr').className = 'closed'; $('qr').textContent = 'Code appears 5 minutes before class'; }
+function showClosed(text, box) { shownId = null; $('classlabel').textContent = text; $('qr').className = 'closed'; $('qr').textContent = box || 'Code appears 5 minutes before class'; }
 if (cfg.demo) {
   onSnapshot(doc(db, base, 'state', 'current'), d => { const v = d.data(); if (v && v.cls) showQR(v.cls, v.code, v.label || 'Demo class'); else showClosed('Start a demo class'); });
 } else {
   async function tick() {
+    const ph = setPhaseText();
+    if (ph === 'before') return showClosed('Sign-ups open ' + dayLabel(cfg, cfg.season.signup), 'Starts ' + startDay);
+    if (ph === 'over') return showClosed('Challenge complete', 'Thanks for climbing');
     const c = currentClass(cfg);
     if (!c) return showClosed(cfg.schedule ? nextClassLabel(cfg) : 'Schedule not loaded');
     const ref = doc(db, base, 'classes', c.id);

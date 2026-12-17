@@ -30,7 +30,9 @@ export const RANKS = [
 // January 2027 classes were not in Mindbody yet on Dec 16: refresh once they are loaded.
 const WH_MWF = ['05:15', '06:15', '07:15', '08:15', '12:00', '15:30', '16:30'];
 export const STUDIOS = {
-  'west-highland': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45, schedule: {
+  // season: sign-ups open Dec 26, points count Jan 1-31 (studio time). Mirrored in firestore.rules.
+  'west-highland': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45,
+    season: { signup: 1798268400000, start: 1798786800000, end: 1801465200000 }, schedule: {
     0: ['07:00/60', '09:00', '10:00'],
     1: [...WH_MWF, '17:30', '18:30'],
     2: [...WH_MWF, '17:45/60'],
@@ -43,6 +45,13 @@ export const STUDIOS = {
 };
 export const OPEN_BEFORE = 5;   // code goes live this many minutes before class
 export const OPEN_AFTER = 10;   // and stays live this many minutes after class ends
+
+// 'before' sign-ups open, 'signup' join only (no points), 'live' points count, 'over' final standings
+export function phase(cfg, now = Date.now()) {
+  const s = cfg.season; if (!s) return 'live';
+  return now < s.signup ? 'before' : now < s.start ? 'signup' : now < s.end ? 'live' : 'over';
+}
+export const dayLabel = (cfg, ts) => new Intl.DateTimeFormat('en-US', { timeZone: cfg.tz, month: 'long', day: 'numeric' }).format(new Date(ts));
 
 export const rankIndex = c => { let i = 0; RANKS.forEach((r, j) => { if (c >= r.at) i = j; }); return i; };
 export function nextInfo(c) {

@@ -13,6 +13,10 @@ service cloud.firestore {
       function memberDoc(m) { return /databases/$(db)/documents/studios/$(s)/members/$(m); }
       function cls(c) { return get(classDoc(c)).data; }
       function scanNew(m, c) { return existsAfter(scanDoc(c + '_' + m)) && !exists(scanDoc(c + '_' + m)); }
+      // West Highland season (Denver time): sign-ups from Dec 26 2026, points Jan 1 - Jan 31 2027. Mirrors core.js.
+      function seasoned() { return s == 'west-highland'; }
+      function preSeason() { return seasoned() && request.time >= timestamp.value(1798268400000) && request.time < timestamp.value(1798786800000); }
+      function inSeason() { return !seasoned() || (request.time >= timestamp.value(1798786800000) && request.time < timestamp.value(1801465200000)); }
 
       match /classes/{c} {
         allow read: if true;
@@ -37,10 +41,11 @@ service cloud.firestore {
         allow read: if true;
         allow create: if request.resource.data.keys().hasOnly(['name', 'count', 'lastClass', 'createdAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 24
-          && request.resource.data.count == 1
+          && ((request.resource.data.count == 1 && inSeason()) || (request.resource.data.count == 0 && preSeason()))
           && scanNew(m, request.resource.data.lastClass);
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'lastClass'])
           && request.resource.data.count == resource.data.count + 1
+          && inSeason()
           && scanNew(m, request.resource.data.lastClass);
       }
       match /private/{m} {
