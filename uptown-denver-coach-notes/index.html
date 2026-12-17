@@ -2605,7 +2605,7 @@ var NO_AGREEMENT = ["3 Day Trial ($30)","Something else (ring it up in Mindbody)
 var DROPIN_PAY_URL = "https://buy.stripe.com/9B600k2yN00S4Bmbew0co01";
 var TRIAL_ADDON_PAY_URL = "https://buy.stripe.com/bJecN6b5j9Bs5FqdmE0co02"; // Coach Companion sheet, tab Payment links, cols B (Drop In- walk-in $30) and C (Trial Add-on (2 Session) $30), read Dec 17 2026. Paid links email the studio via F45 Drop-In and Trial Add-on Purchase Alerts; nobody is added to Mindbody automatically.
 // ONE shared liability-waiver Jotform for every studio: Studio + first/last name prefilled from the card, signed on the guest's phone.
-var WAIVER_URL = "https://form.jotform.com/263506636277060"; // DRAFT Jotform (DISABLED until Heath's OK, Dec 17 2026): built from the Mindbody standard waiver text (Dec 17 2026), title, studio and Colorado law set for Uptown Denver. The Studio entity sentence is a marked blank until confirmed from this studio's own Mindbody waiver.
+var WAIVER_URL = "https://form.jotform.com/263506636277060"; // Jotform (DISABLED until Heath's OK, Dec 17 2026): Mindbody standard waiver text, word for word, this studio's own title, entity (F45 Uptown LLC) and Colorado law; see docs/waiver-entities.md.
 var WAIVER_STUDIO = "F45 Uptown Denver"; // this studio's exact option in the waiver's Studio dropdown
 function waiverLink(first, last){
   var parts = [];
@@ -2682,7 +2682,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "b422038a6708";
+var PAGE_VERSION = "5430c0d42003";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
