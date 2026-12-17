@@ -2682,7 +2682,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "d69c5027bad9";
+var PAGE_VERSION = "3e9ac5253199";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2939,7 +2939,8 @@ function beats(welcome, win, backup, backupLabel){
 function doThis(p){
   if (p.k === "First class" && p.a === "ClassPass") return beats(COPY.welcomeApp, "Suggest their next visit day and time."); // no trial offer, no backup
   if (p.k === "First class" && p.a) return beats(COPY.welcomeOtherApp, "Book their next visit.");
-  if (p.k === "First class" && p.x === "fcf") return beats(COPY.welcomeFirstClass, "Day-1 membership or class pack.", "2 more trial classes for $30. Card on file in Mindbody.");
+  // Backup: PLACEHOLDER WORDING (Heath, Dec 17 2026) until it is on the sheet's First Class Free row; same words as lib/salesops.ts.
+  if (p.k === "First class" && p.x === "fcf") return beats(COPY.welcomeFirstClass, "Day-1 membership or class pack.", "2 more trial classes for $30, paid by QR.");
   if (p.k === "First class" && p.x === "nm") return beats(COPY.welcomeNew, "Local: day-1 membership or our trial.", "book another Drop In or One Week Pass.", "Not local");
   if (p.k === "First class" && p.x === "trial") return beats(COPY.welcomeFirstClass, "Day-1 membership.", "Book their next trial class and cheer them on.");
   if (p.k === "First class") return beats(COPY.welcomeFirstClass, "Day-1 membership.", "book their next class and cheer them on.");
@@ -3183,8 +3184,9 @@ function card(p){
   }
   var todo = doThis(p);
   if (todo) { var dt = el("div","dothis"); dt.appendChild(el("b", null, "Do this")); dt.appendChild(document.createTextNode(todo)); panel.appendChild(dt); }
-  // Not booked = pay a drop-in AND sign the waiver before class (Heath, Dec 14 2026): Send stays locked until both are ticked.
-  var paySign = walkinPaySign(p) ? addPaySign(panel, p, function(){ upd(); }) : null;
+  // Not booked = sign the waiver before class; a Drop-in / app guest also pays the drop-in (Heath, Dec 17 2026). Send stays locked
+  // until the required ticks are done.
+  var paySign = walkinSigns(p) ? addPaySign(panel, p, function(){ upd(); }) : null;
   // Sales leader's note (Leader tab, read by the 6pm prep) and a short summary of past Coach Companion notes on return visits.
   if (p.ln) { var ln = el("div","lnote"); ln.appendChild(el("b", null, "📌 From " + (p.lb || "the sales lead"))); ln.appendChild(document.createTextNode(p.ln)); panel.appendChild(ln); }
   if (p.h && p.h.length) panel.appendChild(histBox(p.h));
@@ -3269,7 +3271,7 @@ function card(p){
   panel.appendChild(outs);
   var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
   var result = el("div"); panel.appendChild(result);
-  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !canSend(chosen, nameInput ? nameInput.value : "-", paySign ? { paid: paySign.paid(), signed: paySign.signed() } : null); panel.setAttribute("data-complete", send.disabled ? "" : "1"); }
+  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !canSend(chosen, nameInput ? nameInput.value : "-", paySign ? { needPay: paySign.needPay, paid: paySign.paid(), signed: paySign.signed() } : null); panel.setAttribute("data-complete", send.disabled ? "" : "1"); }
   if (nameInput) nameInput.addEventListener("input", upd);
   if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
@@ -3278,7 +3280,7 @@ function card(p){
     var phoneVal = phoneInput ? phoneInput.value.trim() : "";
     if (phoneVal && phoneVal.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     // Walk-ins and OTHER SALES OPPORTUNITY people have no booking: no booking ID; the other's full name and its own type go instead.
-    if (paySign && !(paySign.paid() && paySign.signed())) { alertBox(result, "Not yet: tick that they paid the drop-in and signed the waiver."); return; }
+    if (paySign && !(paySign.signed() && (!paySign.needPay || paySign.paid()))) { alertBox(result, paySign.needPay ? "Not yet: tick that they paid the drop-in and signed the waiver." : "Not yet: tick that they signed the waiver."); return; }
     var payload = { bookingId: p.w ? (p.vf ? (p.bid || "") : "") : /^(WALKIN|OSO)-/.test(String(p.i)) ? "" : p.i, name: nameInput ? nameInput.value.trim() : (p.k === "Other" || p.w || p.wt) && p.f ? (p.f + " " + (p.l || "")).trim() : p.n, classDate: p.d || "", classTime: p.t || "",
                     coach: p.c || "", type: p.k === "Other" ? OTHER_LABEL : p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", phone: phoneInput ? phoneInput.value.trim() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "",
                     // Added by a coach (birthday / milestone for someone not on the list): verified by Mindbody or coach-reported (no booking ID then).
@@ -3366,9 +3368,9 @@ function addVoiceRecorder(panel, onDone){
 // First Class Free "extend" offer (Heath, Dec 14 2026, v1.2): not closed today = offer 2 more classes for $30 through the studio's
 // "Trial Add-on (2 Session)" Stripe link (QR on the guest's phone). Out of Mindbody automation: the studio email gets the payment
 // notice (Purchase Alerts), the sales leader adds the 2 classes by hand.
-// PLACEHOLDER WORDING (Dec 17 2026): the sheet's First Class Free row (Refined v1 (draft), cols B-E) does not carry these words yet;
-// they are the handoff doc's (Dec 14). Swap in the sheet's words once Heath adds them there.
-var EXTEND_Q = "Do they want to book another class? Extend with 2 more classes";
+// PLACEHOLDER WORDING (Heath, Dec 17 2026): the sheet's First Class Free row (Refined v1 (draft), cols B-E) does not carry these words
+// yet; Heath's wording until he adds it there (then swap in the sheet's words).
+var EXTEND_Q = "Do they want to book another class? Extend with 2 more classes for $30.";
 var EXTEND_HINT = "$30 for 2 more classes, paid on their own phone. The studio gets an email; sales adds the 2 classes in Mindbody by hand.";
 function offersExtend(p){ return p.k === "First class" && p.x === "fcf" && !p.a; }
 function buildVerdict(panel, p, onChange){
@@ -3683,22 +3685,25 @@ var WALKIN_TYPES = [
   { id: "passport", label: "Passport", hint: "F45 member from another studio", card: { k: "Passport", p: "Passport" } },
   { id: "app", label: "Unregistered ClassPass / Wellhub / app guest", hint: "Not booked in their app: they book in the app or buy a drop-in. Drop-in card.", card: { k: "First class", x: "nm", p: "Drop-In" } }
 ];
-// Pay + sign (Heath, Dec 14 2026): anyone joining last-minute who isn't booked, or says they booked on ClassPass / another app but
-// can't be found in Mindbody, MUST pay a drop-in AND sign the waiver before class, no exceptions. "Isn't booked" covers every walk-in
-// type here, so all five pay + sign (OPEN QUESTION for Heath: should a First Class Free / Trial class 1 / Passport walk-in pay a
-// drop-in? Taking its id out of this list drops BOTH steps for that type).
-var WALKIN_PAY_SIGN = ["fcf", "trial", "dropin", "passport", "app"];
+// Sign + pay for walk-ins (Heath, Dec 14 + Dec 17 2026): every walk-in type signs the waiver before class, no exceptions. Only a
+// Drop-in and an unregistered ClassPass / Wellhub / app guest also pay the $30 drop-in; First Class Free, Trial class 1 and Passport
+// walk-ins never see a drop-in QR (no $30 next to a free class).
+var WALKIN_SIGN = ["fcf", "trial", "dropin", "passport", "app"];
+var WALKIN_PAY = ["dropin", "app"];
 function walkinType(id){ for (var i = 0; i < WALKIN_TYPES.length; i++) if (WALKIN_TYPES[i].id === id) return WALKIN_TYPES[i]; return null; }
 function walkinLabel(id){ var t = walkinType(id); return t ? t.label : ""; }
-function walkinPaySign(p){ return !!p.wt && WALKIN_PAY_SIGN.indexOf(p.wt) >= 0; }
-// What must be true before Send: an outcome, a name (walk-in cards carry theirs), and both ticks where pay + sign applies.
-function canSend(chosen, name, ps){ return !!chosen && !!String(name || "").trim() && (!ps || (!!ps.paid && !!ps.signed)); }
+function walkinSigns(p){ return !!p.wt && WALKIN_SIGN.indexOf(p.wt) >= 0; }
+function walkinPays(p){ return !!p.wt && WALKIN_PAY.indexOf(p.wt) >= 0; }
+// What must be true before Send: an outcome, a name (walk-in cards carry theirs), the waiver tick for a walk-in, and the
+// drop-in tick too where that type pays (ps.needPay).
+function canSend(chosen, name, ps){ return !!chosen && !!String(name || "").trim() && (!ps || (!!ps.signed && (!ps.needPay || !!ps.paid))); }
 // The pay + sign box: 1. Pay drop-in QR (this studio's Stripe link), 2. Sign waiver QR (shared Jotform, studio + name filled in),
 // then the coach ticks each one. The ticks are not stored on the device; they ride with the note (paid / waiver = "yes").
 function addPaySign(panel, p, onChange){
-  var st = { paid: false, signed: false };
-  var box = el("div","paysign"); box.appendChild(el("b", null, "Not booked: pay + sign before class"));
-  box.appendChild(el("div","hint","No exceptions. They do both on their own phone, then you tick each one."));
+  var pay = walkinPays(p);
+  var st = { paid: !pay, signed: false }; // a type that does not pay has nothing to tick for payment
+  var box = el("div","paysign"); box.appendChild(el("b", null, pay ? "Not booked: pay + sign before class" : "Not booked: sign the waiver before class"));
+  box.appendChild(el("div","hint", pay ? "No exceptions. They do both on their own phone, then you tick each one." : "No exceptions. They sign on their own phone, then you tick it."));
   function step(n, title, url, hint, open, tickText, key){
     var sb = el("div","psstep"); sb.setAttribute("data-step", key); sb.appendChild(el("h4", null, n + ". " + title));
     sb.appendChild(qrBlock(url, hint, open));
@@ -3707,10 +3712,10 @@ function addPaySign(panel, p, onChange){
     cb.addEventListener("change", function(){ st[key] = cb.checked; lab.classList.toggle("on", cb.checked); box.classList.toggle("ok", st.paid && st.signed); onChange(); });
     sb.appendChild(lab); box.appendChild(sb);
   }
-  step(1, "Pay drop-in ($30)", DROPIN_PAY_URL, "Stripe checkout on their phone. The studio gets the payment email; sales adds them and the drop-in in Mindbody by hand.", "Open payment here", "They paid the drop-in", "paid");
-  step(2, "Sign waiver", waiverLink(p.f || "", p.l || ""), "Their name and the studio are filled in. They add the rest and sign.", "Open waiver here", "They signed the waiver", "signed");
+  if (pay) step(1, "Pay drop-in ($30)", DROPIN_PAY_URL, "Stripe checkout on their phone. The studio gets the payment email; sales adds them and the drop-in in Mindbody by hand.", "Open payment here", "They paid the drop-in", "paid");
+  step(pay ? 2 : 1, "Sign waiver", waiverLink(p.f || "", p.l || ""), "Their name and the studio are filled in. They add the rest and sign.", "Open waiver here", "They signed the waiver", "signed");
   panel.appendChild(box);
-  return { paid: function(){ return st.paid; }, signed: function(){ return st.signed; } };
+  return { needPay: pay, paid: function(){ return pay && st.paid; }, signed: function(){ return st.signed; } };
 }
 // What stops "Add to my list", or "".
 function wtProblem(first, last, typeId){
