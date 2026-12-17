@@ -2682,7 +2682,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "f3c6dddec8bb";
+var PAGE_VERSION = "d26280a2e4ee";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2873,6 +2873,7 @@ var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
 var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
 var REBOOK_HOURS = 72;                       // Heath, Dec 3 2026: rebooks further out than 72 hours don't stick
 var STUDIO_TZ = "America/Denver";                   // the studio's own zone (studios.json tz): Arizona has no daylight saving, Colorado does
+var PHONE_EXAMPLE = STUDIO_TZ === "America/Denver" ? "(303) 555-0123" : "(480) 555-0123"; // phone box placeholder in the studio's own area code (Heath, Dec 17 2026)
 // A UTC instant shifted so getUTC* reads the studio's wall clock (daylight saving included). Used for every "studio time" below.
 function studioShift(ms){
   var p = {};
@@ -3176,7 +3177,7 @@ function card(p){
     var pb = el("div","phonebox");
     var pl = el("label", null, "Their phone number"); pl.htmlFor = "ph-" + p.i; pb.appendChild(pl);
     phoneInput = el("input"); phoneInput.type = "tel"; phoneInput.id = "ph-" + p.i; phoneInput.autocomplete = "off";
-    phoneInput.inputMode = "tel"; phoneInput.placeholder = "(480) 555-0123"; phoneInput.value = cardPhone(p) || "";
+    phoneInput.inputMode = "tel"; phoneInput.placeholder = PHONE_EXAMPLE; phoneInput.value = cardPhone(p) || "";
     phoneInput.addEventListener("input", function(){ cardPhone(p, phoneInput.value); if (verdict && verdict.repaint) verdict.repaint(); }); // QR picks up the phone
     pb.appendChild(phoneInput);
     pb.appendChild(el("div","hint", p.wt ? "Optional. They aren't in Mindbody yet: sales adds them by hand, and gets a to-do with this number." : "ClassPass doesn't share it. Ask for it, then type it here."));
