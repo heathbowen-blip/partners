@@ -121,7 +121,7 @@ function askName(id, phone) {
   show(top() + '<div><div class="tr" style="font-size:16px">New here?</div><div class="big" style="margin-top:6px">Join the ladder</div></div>' +
     '<p>' + (phase(cfg) === 'signup' ? 'Points start ' + esc(startDay) + '. Sign up now, start as a Rookie and get your F45 towel.' : 'Today\'s class counts as your first. You start as a Rookie and get an F45 towel.') + '</p>' +
     '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="fn">First name<input id="fn" autocomplete="given-name" required maxlength="20"></label><label for="ln">Last name<input id="ln" autocomplete="family-name" required maxlength="30"></label>' +
-    '<label for="nn">Board name (optional)<input id="nn" maxlength="16" autocomplete="off" placeholder="Leave blank for first name + last initial"></label>' +
+    '<label for="nn">Board name (optional)<input id="nn" maxlength="16" autocomplete="off" placeholder="Your nickname"></label>' +
     '<p style="font-size:16px">On the board: <b class="up" id="preview">—</b></p>' +
     '<label for="ack" style="flex-direction:row;align-items:flex-start;gap:12px;letter-spacing:0;text-transform:none;font-size:17px;font-weight:400;line-height:1.35;cursor:pointer"><input id="ack" type="checkbox" required style="width:26px;height:26px;flex:none;margin:0;accent-color:#d6001c"><span>' + esc(FEE_TEXT) + '</span></label><div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ladder</span><span aria-hidden="true">→</span></button></form>');
   const f = document.getElementById('f');
