@@ -30,9 +30,9 @@ export const RANKS = [
 // January 2027 classes were not in Mindbody yet on Dec 16: refresh once they are loaded.
 const WH_MWF = ['05:15', '06:15', '07:15', '08:15', '12:00', '15:30', '16:30'];
 export const STUDIOS = {
-  // season: sign-ups open Dec 26, points count Jan 1-31 (studio time). Mirrored in firestore.rules.
+  // season: sign-ups open now (coaches can test), points count Jan 1-31 (studio time). Mirrored in firestore.rules.
   'west-highland': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45,
-    season: { signup: 1798268400000, start: 1798786800000, end: 1801465200000 }, schedule: {
+    season: { signup: 0, start: 1798786800000, end: 1801465200000 }, fee: 10, schedule: {
     0: ['07:00/60', '09:00', '10:00'],
     1: [...WH_MWF, '17:30', '18:30'],
     2: [...WH_MWF, '17:45/60'],

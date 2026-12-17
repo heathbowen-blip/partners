@@ -39,6 +39,7 @@ const base = S ? 'studios/' + S : '';
 const KEY = 'ctl:' + S;
 const store = { get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }, del() { try { localStorage.removeItem(KEY); } catch (e) {} } };
 let label = '';
+const FEE_TEXT = "I'm joining Climb the Ladder and agree to a one-time $10 participation fee charged to my studio account.";
 const startDay = cfg && cfg.season ? dayLabel(cfg, cfg.season.start) : '';
 
 // Scan-accepted sound: the laser fly-over from the studio shorts. Phones only allow sound after a tap,
@@ -120,12 +121,14 @@ function askName(id, phone) {
   show(top() + '<div><div class="tr" style="font-size:16px">New here?</div><div class="big" style="margin-top:6px">Join the ladder</div></div>' +
     '<p>' + (phase(cfg) === 'signup' ? 'Points start ' + esc(startDay) + '. Sign up now, start as a Rookie and get your F45 towel.' : 'Today\'s class counts as your first. You start as a Rookie and get an F45 towel.') + '</p>' +
     '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="fn">First name<input id="fn" autocomplete="given-name" required maxlength="20"></label><label for="ln">Last name<input id="ln" autocomplete="family-name" required maxlength="30"></label>' +
-    '<p style="font-size:14px;opacity:.75">The board shows your first name and last initial only.</p><div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ladder</span><span aria-hidden="true">→</span></button></form>');
+    '<p style="font-size:14px;opacity:.75">The board shows your first name and last initial only.</p>' +
+    '<label for="ack" style="flex-direction:row;align-items:flex-start;gap:12px;letter-spacing:0;text-transform:none;font-size:17px;font-weight:400;line-height:1.35;cursor:pointer"><input id="ack" type="checkbox" required style="width:26px;height:26px;flex:none;margin:0;accent-color:#d6001c"><span>' + esc(FEE_TEXT) + '</span></label><div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ladder</span><span aria-hidden="true">→</span></button></form>');
   const f = document.getElementById('f');
   f.onsubmit = async e => {
     e.preventDefault(); unlock();
     const first = document.getElementById('fn').value.trim(), last = document.getElementById('ln').value.trim();
     if (!first || !last) return;
+    if (!document.getElementById('ack').checked) { document.getElementById('err').textContent = 'Check the box to agree to the $10 participation fee.'; return; }
     f.querySelector('button').disabled = true;
     const name = (first.charAt(0).toUpperCase() + first.slice(1)).slice(0, 20) + ' ' + last.charAt(0).toUpperCase() + '.';
     const pts = phase(cfg) === 'live' ? 1 : 0;   // sign-ups before the start join with 0 points
@@ -133,7 +136,7 @@ function askName(id, phone) {
       const b = writeBatch(db);
       b.set(doc(db, base, 'scans', C + '_' + id), { member: id, cls: C, code: K, at: serverTimestamp() });
       b.set(doc(db, base, 'members', id), { name, count: pts, lastClass: C, createdAt: serverTimestamp() });
-      b.set(doc(db, base, 'private', id), { first, last, phone: phone.replace(/\D/g, '').slice(-10), createdAt: serverTimestamp() });
+      b.set(doc(db, base, 'private', id), { first, last, phone: phone.replace(/\D/g, '').slice(-10), feeAck: true, feeText: FEE_TEXT, createdAt: serverTimestamp() });
       await b.commit();
       store.set(id);
       addDoc(collection(db, base, 'events'), { type: 'join', member: id, name, count: pts, rank: 0, at: serverTimestamp() }).catch(() => {});

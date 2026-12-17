@@ -13,9 +13,9 @@ service cloud.firestore {
       function memberDoc(m) { return /databases/$(db)/documents/studios/$(s)/members/$(m); }
       function cls(c) { return get(classDoc(c)).data; }
       function scanNew(m, c) { return existsAfter(scanDoc(c + '_' + m)) && !exists(scanDoc(c + '_' + m)); }
-      // West Highland season (Denver time): sign-ups from Dec 26 2026, points Jan 1 - Jan 31 2027. Mirrors core.js.
+      // West Highland season (Denver time): sign-ups open now with 0 points, points Jan 1 - Jan 31 2027. Mirrors core.js.
       function seasoned() { return s == 'west-highland'; }
-      function preSeason() { return seasoned() && request.time >= timestamp.value(1798268400000) && request.time < timestamp.value(1798786800000); }
+      function preSeason() { return seasoned() && request.time < timestamp.value(1798786800000); }
       function inSeason() { return !seasoned() || (request.time >= timestamp.value(1798786800000) && request.time < timestamp.value(1801465200000)); }
 
       match /classes/{c} {
@@ -49,7 +49,8 @@ service cloud.firestore {
           && scanNew(m, request.resource.data.lastClass);
       }
       match /private/{m} {
-        allow create: if request.resource.data.keys().hasOnly(['first', 'last', 'phone', 'createdAt'])
+        allow create: if request.resource.data.keys().hasOnly(['first', 'last', 'phone', 'feeAck', 'feeText', 'createdAt'])
+          && request.resource.data.feeAck == true
           && existsAfter(memberDoc(m)) && !exists(memberDoc(m));
       }
       match /events/{e} {
