@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Climb the Ladder · lobby board</title>
+<title>Climb the Ranks · lobby board</title>
 <link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
 <link rel="stylesheet" href="climb.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -33,7 +33,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <body>
 <div class="tv" id="tv">
   <div class="head">
-    <div><div class="tr" style="font-size:20px" id="sub">&nbsp;</div><div class="up" style="margin-top:8px;font-size:84px;line-height:.92;font-weight:900">Climb the Ladder</div></div>
+    <div><div class="tr" style="font-size:20px" id="sub">&nbsp;</div><div class="up" style="margin-top:8px;font-size:84px;line-height:.92;font-weight:900">Climb the Ranks</div></div>
     <div style="width:520px"><div class="up" style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;letter-spacing:.2em"><span>Studio total</span><span id="total">0</span></div>
       <div style="margin-top:8px;height:14px;background:rgba(255,255,255,.18)"><div id="bar" style="width:0;height:14px;background:#fff;transition:width .8s"></div></div></div>
     <img src="/ig-shared/f45-logo-white.png" alt="F45 Training" style="width:220px;height:auto">
@@ -55,12 +55,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
   <div id="overlay"></div>
 </div>
 <script type="module">
-import { db, RANKS, NAVY, STUDIOS, rankIndex, nextInfo, esc, stripe, params, currentClass, nextClassLabel, monthLabel, randomCode, phase, dayLabel } from './core.js';
+import { db, RANKS, NAVY, STUDIOS, rankIndex, nextInfo, esc, stripe, params, currentClass, nextClassLabel, randomCode, phase, dayLabel, loadConfig } from './core.js';
 import { collection, doc, getDoc, setDoc, onSnapshot, query, orderBy, limit, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const S = params().s || 'west-highland';
 const cfg = STUDIOS[S];
 const $ = id => document.getElementById(id);
+if (!cfg) { document.body.innerHTML = '<p style="font:24px sans-serif;padding:40px">Unknown studio. Check the board link.</p>'; throw new Error('unknown studio'); }
 const base = 'studios/' + S;
 const loadedAt = Date.now();
 let members = [], hot = null, hotTimer;
@@ -70,10 +71,10 @@ addEventListener('resize', fit); fit();
 const startDay = cfg.season ? dayLabel(cfg, cfg.season.start) : '';
 function setPhaseText() {
   const ph = phase(cfg);
-  $('sub').textContent = cfg.name + ' · ' + (ph === 'signup' || ph === 'before' ? 'Starts ' + startDay : ph === 'over' ? 'Final standings' : monthLabel(cfg));
+  $('sub').textContent = cfg.name + (ph === 'over' ? ' · Final standings' : '');
   const signup = ph === 'signup';
   $('qrkick').textContent = signup ? 'Sign up after class' : 'Scan after class';
-  $('qrhead').textContent = signup ? 'Join the ladder' : 'Scan in. Step up.';
+  $('qrhead').textContent = signup ? 'Join the ranks' : 'Scan in. Step up.';
   $('qrfoot').textContent = signup ? 'Points start ' + startDay + ' · Get your F45 towel' : 'New code every class · New? Scan to join';
   return ph;
 }
@@ -108,9 +109,9 @@ function play() {
   const e = queue.shift(); showing = true;
   const r = RANKS[e.rank] || RANKS[0];
   if (e.type === 'rankup') {
-    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:220px;line-height:.88;font-weight:900">' + esc(e.name) + '</div><div class="up" style="font-size:120px;line-height:.95;font-weight:900">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:44px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + e.count + ' classes</span><span>' + (r.p ? r.p + ' unlocked' : 'New rung on the ladder') + '</span></div></div>';
+    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:220px;line-height:.88;font-weight:900">' + esc(e.name) + '</div><div class="up" style="font-size:120px;line-height:.95;font-weight:900">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:44px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + e.count + ' classes</span><span>' + (r.p ? r.p + ' unlocked' : 'New rank') + '</span></div></div>';
   } else {
-    $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ladder, ' + esc(e.name) + '</div>';
+    $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ranks, ' + esc(e.name) + '</div>';
   }
   setTimeout(() => { $('overlay').innerHTML = ''; showing = false; flash(e.member); play(); }, e.type === 'rankup' ? 5000 : 4000);
 }
@@ -143,13 +144,14 @@ function showQR(id, code, label) {
 function showClosed(text, box) { shownId = null; $('classlabel').textContent = text; $('qr').className = 'closed'; $('qr').textContent = box || 'Code appears 5 minutes before class'; }
 if (cfg.demo) {
   onSnapshot(doc(db, base, 'state', 'current'), d => { const v = d.data(); if (v && v.cls) showQR(v.cls, v.code, v.label || 'Demo class'); else showClosed('Start a demo class'); });
-} else {
-  async function tick() {
+}
+async function tick() {
+    if (cfg.demo) return;
     const ph = setPhaseText();
     if (ph === 'before') return showClosed('Sign-ups open ' + dayLabel(cfg, cfg.season.signup), 'Starts ' + startDay);
     if (ph === 'over') return showClosed('Challenge complete', 'Thanks for climbing');
     const c = currentClass(cfg);
-    if (!c) return showClosed(cfg.schedule ? nextClassLabel(cfg) : 'Schedule not loaded');
+    if (!c) return showClosed(cfg.schedule ? nextClassLabel(cfg) : 'Class times not set yet');
     const ref = doc(db, base, 'classes', c.id);
     let snap = await getDoc(ref);
     if (!snap.exists()) {
@@ -157,9 +159,10 @@ if (cfg.demo) {
       snap = await getDoc(ref);
     }
     showQR(c.id, snap.data().code, c.label);
-  }
-  tick(); setInterval(tick, 15000);
 }
+// studio settings (prizes, class times, goal) from admin.html; the board updates when they change
+loadConfig(S, cfg, () => { renderLadder(); tick(); });
+if (!cfg.demo) setInterval(tick, 15000);
 </script>
 </body>
 </html>

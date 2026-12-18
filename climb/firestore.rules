@@ -1,9 +1,17 @@
 rules_version = '2';
-// Climb the Ladder (Firebase project plu-climb-the-ladder). Paste into Firestore > Rules.
+// Climb the Ranks (Firebase project plu-climb-the-ladder). Paste into Firestore > Rules.
 // Real studios: anyone may read the board; writes are limited to a valid scan of an open class code.
+// Studio settings (prizes, class times, goal) are saved from admin.html with that studio's passcode:
+// config/admin (unreadable, carries the passcode) and config/public (what the pages read) are written together,
+// and public is accepted only when it matches the admin doc written in the same batch.
 // studios/demo is an open sandbox for demos.
 service cloud.firestore {
   match /databases/{db}/documents {
+    // Studio passcodes. Nobody can read them; they could only be created before the setup cutoff (Dec 19 2026 12:00 UTC).
+    match /keys/{s} {
+      allow create: if request.time < timestamp.value(1797681600000) && !exists(/databases/$(db)/documents/keys/$(s))
+        && request.resource.data.keys().hasOnly(['key']) && request.resource.data.key is string && request.resource.data.key.size() >= 6;
+    }
     match /studios/demo/{doc=**} {
       allow read, write: if true;
     }
@@ -13,8 +21,39 @@ service cloud.firestore {
       function memberDoc(m) { return /databases/$(db)/documents/studios/$(s)/members/$(m); }
       function cls(c) { return get(classDoc(c)).data; }
       function scanNew(m, c) { return existsAfter(scanDoc(c + '_' + m)) && !exists(scanDoc(c + '_' + m)); }
-      // West Highland season (Denver time): sign-ups open now with 0 points, points Jan 1 - Jan 31 2027. Mirrors core.js.
-      function seasoned() { return s == 'west-highland'; }
+      // Season for every F45 studio (Phoenix and Denver are both UTC-7 in January): sign-ups open now with 0 points,
+      // points Jan 1 - Jan 31 2027. Mirrors core.js.
+      function seasoned() { return s != 'demo'; }
+      function adminDoc() { return /databases/$(db)/documents/studios/$(s)/config/admin; }
+      function settingsOk(d) {
+        return d.prizes is map && d.prizes.keys().hasOnly(['regular', 'beast', 'elite', 'changer'])
+          && (!('regular' in d.prizes) || (d.prizes.regular is string && d.prizes.regular.size() <= 40))
+          && (!('beast' in d.prizes) || (d.prizes.beast is string && d.prizes.beast.size() <= 40))
+          && (!('elite' in d.prizes) || (d.prizes.elite is string && d.prizes.elite.size() <= 40))
+          && (!('changer' in d.prizes) || (d.prizes.changer is string && d.prizes.changer.size() <= 40))
+          && d.schedule is map && d.schedule.size() <= 7
+          && d.classMins is int && d.classMins >= 20 && d.classMins <= 120
+          && d.goal is int && d.goal >= 1 && d.goal <= 100000
+          && d.nonce is string && d.nonce.size() >= 16 && d.nonce.size() <= 64;
+      }
+      match /config/admin {
+        allow write: if request.resource.data.keys().hasOnly(['prizes', 'schedule', 'classMins', 'goal', 'nonce', 'key', 'updatedAt'])
+          && exists(/databases/$(db)/documents/keys/$(s))
+          && request.resource.data.key == get(/databases/$(db)/documents/keys/$(s)).data.key
+          && settingsOk(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+      }
+      match /config/public {
+        allow read: if true;
+        allow write: if request.resource.data.keys().hasOnly(['prizes', 'schedule', 'classMins', 'goal', 'nonce', 'updatedAt'])
+          && (resource == null || resource.data.nonce != request.resource.data.nonce)
+          && request.resource.data.nonce == getAfter(adminDoc()).data.nonce
+          && request.resource.data.prizes == getAfter(adminDoc()).data.prizes
+          && request.resource.data.schedule == getAfter(adminDoc()).data.schedule
+          && request.resource.data.classMins == getAfter(adminDoc()).data.classMins
+          && request.resource.data.goal == getAfter(adminDoc()).data.goal
+          && request.resource.data.updatedAt == request.time;
+      }
       function preSeason() { return seasoned() && request.time < timestamp.value(1798786800000); }
       function inSeason() { return !seasoned() || (request.time >= timestamp.value(1798786800000) && request.time < timestamp.value(1801465200000)); }
 
