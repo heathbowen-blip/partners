@@ -2934,7 +2934,9 @@ var COPY = {
   winCircleBack: "Ask what would make it easy to commit again (schedule, goals, budget), then offer membership or a class pack.",
   backupCircleBack: "lock in their next class before they leave.",
   birthday: "Wish them a happy birthday and celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
-  milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits."
+  milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
+  // Class 50 (Heath, Dec 18 2026): no pic, no shout-out. Sticker plus encouragement toward the 100 Club.
+  milestone50: "Give them their Tier 50 class sticker. Encourage them to keep up the consistency and make it into the 100 Club."
 };
 function beats(welcome, win, backup, backupLabel){
   var lines = ["👋 " + welcome];
@@ -2956,6 +2958,7 @@ function doThis(p){
     ? beats(COPY.welcomeLastTrial, COPY.winLastTrial, "Class Pack.")
     : beats(COPY.welcomeTrial, "Ask how the studio feels so far. Book their next class and cheer them on.");
   if (p.k === "Passport") return beats(COPY.welcomePassport); // welcome only (sheet: no win, no backup)
+  if (p.k === "Milestone" && Number(p.v) === 50) return beats(COPY.milestone50);
   if (p.k === "Milestone") return beats(COPY.milestone);
   if (p.k === "Birthday") return beats(COPY.birthday);
   if (p.k === "Walk-in") return beats(COPY.welcomeNew, "Day-1 membership or our trial.", "book their next class and cheer them on.");
@@ -3259,7 +3262,10 @@ function card(p){
     vfin.addEventListener("change", function(){ handle(vfin); });
     fin2.addEventListener("change", function(){ handle(fin2); });
   }
-  if (isMile) {
+  var is50 = p.k === "Milestone" && Number(p.v) === 50; // class 50: sticker prompt only, no photo or video
+  if (is50) {
+    // nothing to capture: the DO THIS prompt and the outcome buttons are all it needs
+  } else if (isMile) {
     addPhotoPicker("mic", "\uD83D\uDCF7 Take photo or video", "Snap a photo or a short clip at the celebration. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else if (isPassport) {
     // Passport (F45 member from another studio): welcome only. One tap says they were welcomed; a note is optional.
@@ -3280,7 +3286,7 @@ function card(p){
     if (isFirst && !p.a) addPhotoPicker("qbtn", "\uD83D\uDCF7 Take a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
-  (isMile || isPassport ? OUTCOMES[p.k] : []).forEach(function(o){
+  (isMile || isPassport ? (is50 ? ["Sticker given","No-show"] : OUTCOMES[p.k]) : []).forEach(function(o){
     var ob = el("button", null, o);
     ob.addEventListener("click", function(){ chosen = o; [].forEach.call(outs.children, function(x){ x.classList.remove("on"); }); ob.classList.add("on"); upd(); });
     outs.appendChild(ob);
