@@ -145,6 +145,10 @@
   .wires-row{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-top:0;background:#fff;font-size:15px;color:var(--black)}
   .wires-row:first-child{border-top:1px solid var(--line)}
   .wires-row small{display:block;margin-top:2px;font-size:12px;color:var(--grey)}
+  .winone{padding:12px 14px;border:2px solid #f2b705;background:#fff7d9;font-size:15px;color:var(--black)}
+  .winone b{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+  .wiagain{display:block;margin-top:8px;padding:0;border:0;background:none;font-size:13px;font-weight:600;color:var(--navy);text-decoration:underline;text-align:left}
+  .wihot{border-left:4px solid #f2b705;padding-left:10px;margin-top:10px}
   .wimsg{font-size:13px;color:var(--grey);margin:6px 1px}
   .wipick{margin-top:12px;padding:10px 12px;background:#eceaf5;border-left:4px solid var(--navy);font-size:14px}
   .wiok,.wiwarn{margin-top:12px;padding:10px 12px;font-size:14px;line-height:1.35}
@@ -3846,9 +3850,16 @@ function wiForm(kind){
       res.appendChild(b);
     });
     if (rows && !rows.length && q.value.trim().length >= 2) {
-      var again = el("button","wires-row","No booking found. Booked seconds ago? Tap to search again"); again.type = "button";
-      again.addEventListener("click", function(){ wiCache = null; run(); }); res.appendChild(again);
+      // No match (Heath, Dec 17 2026): say so plainly and open the name fields right away, so it doesn't look like nothing happened.
+      var none = el("div","winone"); none.appendChild(el("b", null, "Not in today’s bookings"));
+      none.appendChild(el("div", null, "We couldn’t find “" + q.value.trim() + "”. Type their name and pick the class below."));
+      var again = el("button","wiagain","Booked seconds ago? Tap to search again"); again.type = "button";
+      again.addEventListener("click", function(){ wiCache = null; run(); }); none.appendChild(again);
+      res.appendChild(none);
+      picked = null; typed = true; drawDetail(); detail.classList.add("wihot");
+      return;
     }
+    detail.classList.remove("wihot");
     var t = el("button","wires-row","Not in today’s bookings: type their name"); t.type = "button";
     t.addEventListener("click", function(){ clearTimeout(timer); seq++; picked = null; typed = true; drawDetail(); res.innerHTML = ""; if (nameIn) nameIn.focus(); });
     res.appendChild(t);
