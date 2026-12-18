@@ -87,7 +87,7 @@ function setPhaseText() {
   const ph = phase(cfg);
   $('sub').textContent = cfg.name + (ph === 'over' ? ' · Final standings' : '');
   const signup = ph === 'signup';
-  $('qrkick').textContent = signup ? 'Sign up after class' : 'Scan after class';
+  $('qrkick').textContent = signup ? 'Scan with your phone camera' : 'Scan after class';
   $('qrhead').textContent = signup ? 'Join the ranks' : 'Scan in. Step up.';
   $('qrfoot').textContent = signup ? 'Points start ' + startDay + ' · Get your F45 towel' : 'New code every class · New? Scan to join';
   return ph;
@@ -125,7 +125,7 @@ function renderPromo() {
   const ms = m => (m.createdAt && typeof m.createdAt.toMillis === 'function') ? m.createdAt.toMillis() : 0;
   const recent = members.slice().sort((a, b) => ms(b) - ms(a)).slice(0, 8);
   $('promo').innerHTML =
-    '<div><div class="tr" style="font-size:24px">Sign up after class \u00b7 $' + (cfg.fee || 10) + ' entry \u00b7 F45 towel when you join</div>' +
+    '<div><div class="tr" style="font-size:24px">Sign up today \u00b7 $' + (cfg.fee || 10) + ' entry \u00b7 F45 towel when you join</div>' +
     '<div class="up" style="margin-top:10px;font-size:170px;line-height:.88;font-weight:900">Join now.</div>' +
     '<div class="up" style="margin-top:8px;font-size:64px;line-height:1;font-weight:900;color:#f2c230">The climb starts ' + esc(startDay) + '</div></div>' +
     '<div class="prow">' + RANKS.map(r => '<div class="pr" style="background:' + r.c + ';color:' + r.k + '"><span class="tr" style="font-size:14px">' + (r.at ? r.at + ' classes' : 'Join') + '</span><span class="up" style="font-size:24px;line-height:1;font-weight:900">' + r.n + '</span><span style="font-size:17px;line-height:1.15">' + esc(r.p || 'Achieve rank') + '</span></div>').join('') + '</div>' +
@@ -200,7 +200,12 @@ async function tick() {
     const ph = setPhaseText();
     if (ph === 'before') return showClosed('Sign-ups open ' + dayLabel(cfg, cfg.season.signup), 'Starts ' + startDay);
     if (ph === 'over') return showClosed('Challenge complete', 'Thanks for climbing');
-    const c = currentClass(cfg);
+    // Before Jan 1: one sign-up code, live around the clock. It renews every 2 hours (the database caps a code at
+    // 3 hours) and never stays open past the season start, so it can't be used for a January point.
+    const BLOCK = 2 * 3600000, b0 = Math.floor(Date.now() / BLOCK) * BLOCK;
+    const c = ph === 'signup'
+      ? { id: 'signup-' + b0, label: 'Sign up anytime', opens: b0, closes: Math.min(b0 + BLOCK + 50 * 60000, cfg.season.start) }
+      : currentClass(cfg);
     if (!c) return showClosed(cfg.schedule ? nextClassLabel(cfg) : 'Class times not set yet');
     const ref = doc(db, base, 'classes', c.id);
     let snap = await getDoc(ref);
