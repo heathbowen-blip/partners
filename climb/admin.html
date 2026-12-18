@@ -55,7 +55,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class="links" id="links"></div>
 
   <h2>Prizes</h2>
-  <p class="hint">The towel, sticker and buddy pass are the same at every studio. Name the other prizes for your studio (40 characters max). Leave Regular blank to keep it a rank with no prize ("Achieve rank").</p>
+  <p class="hint">The towel, sticker and buddy pass are the same at every studio. Name the other prizes for your studio (60 characters max). Leave Regular blank to keep it a rank with no prize ("Achieve rank").</p>
   <div id="ranks"></div>
 
   <h2>Studio goal</h2>
@@ -93,7 +93,7 @@ function renderRanks(prizes) {
     const val = edit ? (prizes[r.id] ?? '') : r.p;
     return '<div class="rank"><div class="tag" style="background:' + r.c + ';color:' + r.k + '">' + esc(r.n) + '<small>' + (r.at ? r.at + ' classes' : 'Join') + '</small></div>' +
       '<div class="f">' + (edit
-        ? '<label for="p-' + r.id + '" style="margin:0">Prize</label><input id="p-' + r.id + '" maxlength="40" value="' + esc(val) + '"' + (r.id === 'regular' ? ' placeholder="No prize (Achieve rank)"' : '') + '>'
+        ? '<label for="p-' + r.id + '" style="margin:0">Prize</label><input id="p-' + r.id + '" maxlength="60" value="' + esc(val) + '"' + (r.id === 'regular' ? ' placeholder="No prize (Achieve rank)"' : '') + '>'
         : '<input id="p-' + r.id + '" value="' + esc(val) + '" disabled aria-label="' + esc(r.n) + ' prize"><span class="lock">Same at every studio</span>') + '</div></div>';
   }).join('');
 }
@@ -127,7 +127,7 @@ async function load() {
 async function save() {
   const S = $('studio').value, cfg = STUDIOS[S], key = $('pass').value.trim();
   if (!key) { $('pass').focus(); return say('Enter your studio passcode first.', 'err'); }
-  const prizes = {}; EDITABLE.forEach(id => { prizes[id] = $('p-' + id).value.trim().slice(0, 40); });
+  const prizes = {}; EDITABLE.forEach(id => { prizes[id] = $('p-' + id).value.trim().slice(0, 60); });
   for (const id of ['beast', 'elite', 'changer']) if (!prizes[id]) { $('p-' + id).focus(); return say('Every rank from Beast up needs a prize name.', 'err'); }
   const schedule = current.schedule, classMins = current.classMins, goal = Math.round(+$('goal').value); // class times pass through unchanged
   if (!(goal >= 1 && goal <= 100000)) { $('goal').focus(); return say('Studio goal must be a number from 1 to 100,000.', 'err'); }

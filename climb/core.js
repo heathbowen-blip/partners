@@ -22,7 +22,7 @@ export const RANKS = [
   { id: 'crusher', n: 'Crusher', at: 15, p: 'Buddy pass', c: '#f2c230', k: NAVY },
   { id: 'beast', n: 'Beast', at: 20, p: 'Reset drop-in', c: '#f28a1c', k: NAVY },
   { id: 'elite', n: 'Elite', at: 25, p: 'FS8 3-class pack', c: '#a776ee', k: NAVY },
-  { id: 'changer', n: 'Life Changer', at: 30, p: 'One month of custom coaching', c: '#d6001c', k: '#fff' }
+  { id: 'changer', n: 'Life Changer', at: 30, p: 'Personal nutrition guidance from custom coaches', c: '#d6001c', k: '#fff' }
 ];
 export const EDITABLE = ['regular', 'beast', 'elite', 'changer'];
 export const DEFAULT_PRIZES = Object.fromEntries(RANKS.filter(r => EDITABLE.includes(r.id)).map(r => [r.id, r.p]));
