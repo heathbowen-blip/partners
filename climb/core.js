@@ -66,7 +66,11 @@ export function loadConfig(S, cfg, onChange) {
     const v = d.data();
     if (v) {
       RANKS.forEach(r => { if (EDITABLE.includes(r.id) && v.prizes && typeof v.prizes[r.id] === 'string') r.p = v.prizes[r.id]; });
-      if (v.schedule) cfg.schedule = v.schedule;
+      if (v.schedule && typeof v.schedule === 'object') {
+        const sch = {};
+        for (let i = 0; i < 7; i++) sch[i] = (Array.isArray(v.schedule[i]) ? v.schedule[i] : []).filter(e => typeof e === 'string' && /^\d{2}:\d{2}(\/\d{2,3})?$/.test(e));
+        cfg.schedule = sch;
+      }
       if (v.classMins) cfg.classMins = v.classMins;
       if (v.goal) cfg.goal = v.goal;
     }

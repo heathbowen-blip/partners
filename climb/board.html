@@ -87,7 +87,7 @@ function renderLadder() {
   $('ladder').innerHTML = RANKS.slice().reverse().map(r => {
     const i = RANKS.indexOf(r);
     const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count || ((a.createdAt && a.createdAt.toMillis()) || 9e15) - ((b.createdAt && b.createdAt.toMillis()) || 9e15));
-    return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + (r.p || 'Achieve rank') + '</div></div>' +
+    return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + esc(r.p || 'Achieve rank') + '</div></div>' +
       '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + '"><span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
   }).join('');
   // shrink names if a busy month overflows the ladder
@@ -109,7 +109,7 @@ function play() {
   const e = queue.shift(); showing = true;
   const r = RANKS[e.rank] || RANKS[0];
   if (e.type === 'rankup') {
-    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:220px;line-height:.88;font-weight:900">' + esc(e.name) + '</div><div class="up" style="font-size:120px;line-height:.95;font-weight:900">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:44px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + e.count + ' classes</span><span>' + (r.p ? r.p + ' unlocked' : 'New rank') + '</span></div></div>';
+    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:220px;line-height:.88;font-weight:900">' + esc(e.name) + '</div><div class="up" style="font-size:120px;line-height:.95;font-weight:900">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:44px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + e.count + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div></div>';
   } else {
     $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ranks, ' + esc(e.name) + '</div>';
   }

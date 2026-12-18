@@ -31,7 +31,7 @@ service cloud.firestore {
           && (!('beast' in d.prizes) || (d.prizes.beast is string && d.prizes.beast.size() <= 40))
           && (!('elite' in d.prizes) || (d.prizes.elite is string && d.prizes.elite.size() <= 40))
           && (!('changer' in d.prizes) || (d.prizes.changer is string && d.prizes.changer.size() <= 40))
-          && d.schedule is map && d.schedule.size() <= 7
+          && d.schedule is map && d.schedule.keys().hasOnly(['0', '1', '2', '3', '4', '5', '6'])
           && d.classMins is int && d.classMins >= 20 && d.classMins <= 120
           && d.goal is int && d.goal >= 1 && d.goal <= 100000
           && d.nonce is string && d.nonce.size() >= 16 && d.nonce.size() <= 64;

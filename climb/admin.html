@@ -123,13 +123,14 @@ function renderLinks(S) {
 async function load() {
   const S = $('studio').value, cfg = STUDIOS[S];
   store.set('ctr:admin:studio', S);
-  $('pass').value = store.get('ctr:admin:pass:' + S) || '';
+  $('pass').value = '';
   renderLinks(S);
   say('Loading ' + cfg.name + '…');
   let v = null;
   try { v = (await getDoc(doc(db, 'studios', S, 'config', 'public'))).data() || null; } catch (e) {}
   renderRanks({ ...DEFAULT_PRIZES, ...(v && v.prizes || {}) });
-  renderDays((v && v.schedule) || cfg.schedule || {});
+  const clean = sch => { const o = {}; for (let i = 0; i < 7; i++) o[i] = (sch && Array.isArray(sch[i]) ? sch[i] : []).filter(e => typeof e === 'string' && /^\d{2}:\d{2}(\/\d{2,3})?$/.test(e)); return o; };
+  renderDays(clean((v && v.schedule) || cfg.schedule));
   $('mins').value = (v && v.classMins) || cfg.classMins;
   $('goal').value = (v && v.goal) || cfg.goal;
   say(v ? 'Showing ' + cfg.name + '\'s saved settings.' : 'No settings saved for ' + cfg.name + ' yet. ' + (cfg.schedule ? 'Class times below are the current defaults.' : 'Add your class times, then save.'));
@@ -142,7 +143,8 @@ async function save() {
   for (const id of ['beast', 'elite', 'changer']) if (!prizes[id]) { $('p-' + id).focus(); return say('Every rank from Beast up needs a prize name.', 'err'); }
   const schedule = {}; let bad = null, count = 0;
   DAYS.forEach((d, i) => { const list = parseDay($('d-' + i).value); list.forEach(x => { if (!x.v && !bad) bad = d; });
-    const times = [...new Set(list.filter(x => x.v).map(x => x.v))].sort(); count += times.length; schedule[i] = times; });
+    const byStart = new Map(); list.filter(x => x.v).forEach(x => byStart.set(x.v.split('/')[0], x.v)); // one class per start time
+    const times = [...byStart.values()].sort(); count += times.length; schedule[i] = times; });
   if (bad) return say('Fix the class times marked in red on ' + bad + '.', 'err');
   if (!count) return say('Add at least one class time.', 'err');
   const classMins = Math.round(+$('mins').value), goal = Math.round(+$('goal').value);
@@ -156,7 +158,6 @@ async function save() {
   $('save').disabled = true; say('Saving…');
   try {
     await b.commit();
-    store.set('ctr:admin:pass:' + S, key);
     say('Saved. ' + cfg.name + '\'s board and members\' phones now use these settings.', 'ok');
     renderDays(schedule);
   } catch (e) {
