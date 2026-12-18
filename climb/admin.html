@@ -46,7 +46,7 @@ button:disabled{opacity:.5;cursor:default}
 <div class="wrap">
   <div class="tr" style="font-size:14px">F45 · Climb the Ranks</div>
   <h1>Studio settings</h1>
-  <p>Set your studio's prizes and class times. Changes show on your lobby board and members' phones within seconds.</p>
+  <p>Set your studio's prizes and studio goal. Changes show on your lobby board and members' phones within seconds.</p>
 
   <div class="row2" style="margin-top:18px">
     <div><label for="studio">Studio</label><select id="studio"></select></div>
@@ -58,12 +58,14 @@ button:disabled{opacity:.5;cursor:default}
   <p class="hint">The towel, sticker and buddy pass are the same at every studio. Name the other prizes for your studio (40 characters max). Leave Regular blank to keep it a rank with no prize ("Achieve rank").</p>
   <div id="ranks"></div>
 
-  <h2>Class times</h2>
-  <p class="hint">One line per day, times separated by commas, like <b>5:15am, 6:15am, 5:30pm</b>. Add <b>/60</b> after a time for a 60-minute class (<b>8:30am/60</b>). Each class gets its own code on the lobby TV, live from 5 minutes before class to 10 minutes after it ends.</p>
+  <h2>Studio goal</h2>
+  <p class="hint">Total classes the whole studio is aiming for in January. It fills the studio total bar on the lobby board.</p>
   <div class="row2" style="margin-top:10px">
-    <div><label for="mins">Usual class length (minutes)</label><input id="mins" type="number" min="20" max="120" step="5" inputmode="numeric"></div>
     <div><label for="goal">Studio goal (total classes)</label><input id="goal" type="number" min="1" max="100000" step="50" inputmode="numeric"></div>
   </div>
+
+  <h2>Class times</h2>
+  <p class="hint">From your studio's Mindbody schedule. Each class gets its own code on the lobby TV, live from 5 minutes before class to 10 minutes after it ends. <b>Class times are managed centrally and can't be changed here.</b></p>
   <div id="days"></div>
 
   <div class="btns"><button type="button" id="save">Save settings</button><button type="button" class="alt" id="reload">Undo changes</button></div>
@@ -84,18 +86,6 @@ $('studio').value = ids.includes(first) ? first : (ids.includes(store.get('ctr:a
 
 function say(t, kind) { $('status').textContent = t; $('status').className = 'status' + (kind ? ' ' + kind : ''); }
 
-// '5:15am', '17:30', '8:30 am/60' -> '05:15' or '08:30/60'
-function parseTime(raw) {
-  const m = raw.trim().toLowerCase().replace(/\s+/g, ' ').match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?\s*(?:\/\s*(\d{2,3}))?$/);
-  if (!m) return null;
-  let h = +m[1]; const mi = m[2] ? +m[2] : 0, ap = m[3], len = m[4];
-  if (mi > 59 || h > 23) return null;
-  if (ap) { if (h < 1 || h > 12) return null; if (ap[0] === 'p' && h < 12) h += 12; if (ap[0] === 'a' && h === 12) h = 0; }
-  if (len && (+len < 20 || +len > 120)) return null;
-  return String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') + (len ? '/' + (+len) : '');
-}
-const parseDay = text => text.split(',').map(s => s.trim()).filter(Boolean).map(s => ({ s, v: parseTime(s) }));
-const show12 = e => { const [t, len] = e.split('/'); return fmtTime(t).replace(' ', '').toLowerCase() + (len ? '/' + len : ''); };
 
 function renderRanks(prizes) {
   $('ranks').innerHTML = RANKS.map(r => {
@@ -107,13 +97,12 @@ function renderRanks(prizes) {
         : '<input id="p-' + r.id + '" value="' + esc(val) + '" disabled aria-label="' + esc(r.n) + ' prize"><span class="lock">Same at every studio</span>') + '</div></div>';
   }).join('');
 }
-function renderDays(schedule) {
-  $('days').innerHTML = DAYS.map((d, i) => '<div class="day"><b>' + d.slice(0, 3) + '</b><div><input id="d-' + i + '" aria-label="' + d + ' class times" value="' + esc((schedule[i] || []).map(show12).join(', ')) + '"><div class="chips" id="c-' + i + '"></div></div></div>').join('');
-  DAYS.forEach((_, i) => { const inp = $('d-' + i); inp.oninput = () => chips(i); chips(i); });
-}
-function chips(i) {
-  const list = parseDay($('d-' + i).value);
-  $('c-' + i).innerHTML = list.map(x => x.v ? '<span>' + esc(fmtTime(x.v.split('/')[0]) + (x.v.includes('/') ? ' · ' + x.v.split('/')[1] + ' min' : '')) + '</span>' : '<span class="bad">Can\'t read "' + esc(x.s) + '"</span>').join('');
+// read-only: class times come from Mindbody and are set centrally
+let current = { schedule: {}, classMins: 45 };
+function renderDays(schedule, classMins) {
+  current = { schedule, classMins };
+  $('days').innerHTML = DAYS.map((d, i) => '<div class="day"><b>' + d.slice(0, 3) + '</b><div class="chips" style="margin-top:8px">' +
+    ((schedule[i] || []).length ? schedule[i].map(e => '<span>' + esc(fmtTime(e.split('/')[0]) + ' · ' + (e.split('/')[1] || classMins) + ' min') + '</span>').join('') : '<span>No classes</span>') + '</div></div>').join('');
 }
 function renderLinks(S) {
   const board = new URL('board.html', location.href).href.split('?')[0] + '?s=' + encodeURIComponent(S);
@@ -130,10 +119,9 @@ async function load() {
   try { v = (await getDoc(doc(db, 'studios', S, 'config', 'public'))).data() || null; } catch (e) {}
   renderRanks({ ...DEFAULT_PRIZES, ...(v && v.prizes || {}) });
   const clean = sch => { const o = {}; for (let i = 0; i < 7; i++) o[i] = (sch && Array.isArray(sch[i]) ? sch[i] : []).filter(e => typeof e === 'string' && /^\d{2}:\d{2}(\/\d{2,3})?$/.test(e)); return o; };
-  renderDays(clean((v && v.schedule) || cfg.schedule));
-  $('mins').value = (v && v.classMins) || cfg.classMins;
+  renderDays(clean((v && v.schedule) || cfg.schedule), (v && v.classMins) || cfg.classMins);
   $('goal').value = (v && v.goal) || cfg.goal;
-  say(v ? 'Showing ' + cfg.name + '\'s saved settings.' : 'No settings saved for ' + cfg.name + ' yet. ' + (cfg.schedule ? 'Class times below are the current defaults.' : 'Add your class times, then save.'));
+  say(v ? 'Showing ' + cfg.name + '\'s saved settings.' : 'No settings saved for ' + cfg.name + ' yet. ' + (cfg.schedule ? 'Class times below are the current defaults.' : 'Class times haven\'t been loaded yet.'));
 }
 
 async function save() {
@@ -141,14 +129,7 @@ async function save() {
   if (!key) { $('pass').focus(); return say('Enter your studio passcode first.', 'err'); }
   const prizes = {}; EDITABLE.forEach(id => { prizes[id] = $('p-' + id).value.trim().slice(0, 40); });
   for (const id of ['beast', 'elite', 'changer']) if (!prizes[id]) { $('p-' + id).focus(); return say('Every rank from Beast up needs a prize name.', 'err'); }
-  const schedule = {}; let bad = null, count = 0;
-  DAYS.forEach((d, i) => { const list = parseDay($('d-' + i).value); list.forEach(x => { if (!x.v && !bad) bad = d; });
-    const byStart = new Map(); list.filter(x => x.v).forEach(x => byStart.set(x.v.split('/')[0], x.v)); // one class per start time
-    const times = [...byStart.values()].sort(); count += times.length; schedule[i] = times; });
-  if (bad) return say('Fix the class times marked in red on ' + bad + '.', 'err');
-  if (!count) return say('Add at least one class time.', 'err');
-  const classMins = Math.round(+$('mins').value), goal = Math.round(+$('goal').value);
-  if (!(classMins >= 20 && classMins <= 120)) { $('mins').focus(); return say('Class length must be 20 to 120 minutes.', 'err'); }
+  const schedule = current.schedule, classMins = current.classMins, goal = Math.round(+$('goal').value); // class times pass through unchanged
   if (!(goal >= 1 && goal <= 100000)) { $('goal').focus(); return say('Studio goal must be a number from 1 to 100,000.', 'err'); }
   const nonce = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
   const data = { prizes, schedule, classMins, goal, nonce, updatedAt: serverTimestamp() };
@@ -159,7 +140,6 @@ async function save() {
   try {
     await b.commit();
     say('Saved. ' + cfg.name + '\'s board and members\' phones now use these settings.', 'ok');
-    renderDays(schedule);
   } catch (e) {
     say(/permission/i.test(e.message) ? 'That passcode isn\'t right for ' + cfg.name + '. Nothing was saved.' : 'Couldn\'t save: ' + e.message, 'err');
   } finally { $('save').disabled = false; }

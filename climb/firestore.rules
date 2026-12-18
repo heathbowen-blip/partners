@@ -36,10 +36,17 @@ service cloud.firestore {
           && d.goal is int && d.goal >= 1 && d.goal <= 100000
           && d.nonce is string && d.nonce.size() >= 16 && d.nonce.size() <= 64;
       }
+      function publicDoc() { return /databases/$(db)/documents/studios/$(s)/config/public; }
+      // Studio passcode: prizes and goal only; class times and class length must stay as they are.
+      // Owner passcode (keys/_owner, Heath/Claude): may also set class times.
+      function studioKeyOk(d) {
+        return exists(/databases/$(db)/documents/keys/$(s)) && d.key == get(/databases/$(db)/documents/keys/$(s)).data.key
+          && exists(publicDoc()) && d.schedule == get(publicDoc()).data.schedule && d.classMins == get(publicDoc()).data.classMins;
+      }
+      function ownerKeyOk(d) { return exists(/databases/$(db)/documents/keys/_owner) && d.key == get(/databases/$(db)/documents/keys/_owner).data.key; }
       match /config/admin {
         allow write: if request.resource.data.keys().hasOnly(['prizes', 'schedule', 'classMins', 'goal', 'nonce', 'key', 'updatedAt'])
-          && exists(/databases/$(db)/documents/keys/$(s))
-          && request.resource.data.key == get(/databases/$(db)/documents/keys/$(s)).data.key
+          && (studioKeyOk(request.resource.data) || ownerKeyOk(request.resource.data))
           && settingsOk(request.resource.data)
           && request.resource.data.updatedAt == request.time;
       }
