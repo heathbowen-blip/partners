@@ -395,7 +395,7 @@ src="https://www.facebook.com/tr?id=1864435961442738&ev=PageView&noscript=1"
         fetch(WEBHOOK_URL, { method: "POST", mode: "no-cors", body: payload, keepalive: true }).catch(function () {});
       }
     } catch (err) { /* lead capture failure must never block payment */ }
-    window.location.href = STRIPE_URL;
+    window.location.href = STRIPE_URL + (STRIPE_URL.indexOf("?") < 0 ? "?" : "&") + "prefilled_email=" + encodeURIComponent(data.email);
   });
 
   // Sticky CTA: show after the hero, hide while the form is on screen
