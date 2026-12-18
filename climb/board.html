@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .take{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 212px,1368px 212px,1368px 100%,0 100%);padding:80px 632px 80px 80px;display:flex;flex-direction:column;justify-content:center;gap:16px;overflow:hidden;animation:pop .35s ease-out}
 .stage{flex:1;position:relative;min-width:0;min-height:0;display:flex}
 .stage>.ladder{transition:opacity .6s}
-#promo{position:absolute;inset:0;display:none;flex-direction:column;justify-content:space-between;gap:20px;transition:opacity .6s;--chip:24px}
+#promo{position:absolute;inset:0;display:none;flex-direction:column;justify-content:space-between;gap:20px;transition:opacity .6s;--chip:24px;overflow:hidden}
 .prow{display:flex;gap:10px}
 .pr{flex:1;min-width:0;padding:14px 14px 16px;display:flex;flex-direction:column;gap:6px}
 .stat{flex:1;padding:22px 26px;background:#2b2161}
@@ -119,9 +119,10 @@ const PROMO_SECS = 12, BOARD_SECS = 18;
 function renderPromo() {
   const n = members.length;
   const days = Math.max(0, Math.ceil((cfg.season.start - Date.now()) / 86400000));
-  const recent = members.slice().sort((a, b) => ((b.createdAt && b.createdAt.toMillis()) || 0) - ((a.createdAt && a.createdAt.toMillis()) || 0)).slice(0, 10);
+  const ms = m => (m.createdAt && typeof m.createdAt.toMillis === 'function') ? m.createdAt.toMillis() : 0;
+  const recent = members.slice().sort((a, b) => ms(b) - ms(a)).slice(0, 8);
   $('promo').innerHTML =
-    '<div><div class="tr" style="font-size:24px">Sign up after class \u00b7 $10 entry \u00b7 F45 towel when you join</div>' +
+    '<div><div class="tr" style="font-size:24px">Sign up after class \u00b7 $' + (cfg.fee || 10) + ' entry \u00b7 F45 towel when you join</div>' +
     '<div class="up" style="margin-top:10px;font-size:170px;line-height:.88;font-weight:900">Join now.</div>' +
     '<div class="up" style="margin-top:8px;font-size:64px;line-height:1;font-weight:900;color:#f2c230">The climb starts ' + esc(startDay) + '</div></div>' +
     '<div class="prow">' + RANKS.map(r => '<div class="pr" style="background:' + r.c + ';color:' + r.k + '"><span class="tr" style="font-size:14px">' + (r.at ? r.at + ' classes' : 'Join') + '</span><span class="up" style="font-size:24px;line-height:1;font-weight:900">' + r.n + '</span><span style="font-size:17px;line-height:1.15">' + esc(r.p || 'Achieve rank') + '</span></div>').join('') + '</div>' +
@@ -133,9 +134,9 @@ let promoOn = false;
 function rotate() {
   if (cfg.demo || phase(cfg) !== 'signup') { $('promo').style.display = 'none'; $('ladder').style.opacity = 1; promoOn = false; return; }
   promoOn = !promoOn;
-  if (promoOn) { renderPromo(); $('promo').style.display = 'flex'; $('promo').style.opacity = 1; $('ladder').style.opacity = 0; }
-  else { $('promo').style.opacity = 0; $('ladder').style.opacity = 1; setTimeout(() => { if (!promoOn) $('promo').style.display = 'none'; }, 650); }
   setTimeout(rotate, (promoOn ? PROMO_SECS : BOARD_SECS) * 1000);
+  if (promoOn) { try { renderPromo(); } catch (e) {} $('promo').style.opacity = 0; $('promo').style.display = 'flex'; requestAnimationFrame(() => requestAnimationFrame(() => { $('promo').style.opacity = 1; })); $('ladder').style.opacity = 0; }
+  else { $('promo').style.opacity = 0; $('ladder').style.opacity = 1; setTimeout(() => { if (!promoOn) $('promo').style.display = 'none'; }, 650); }
 }
 setTimeout(rotate, 1500);
 
@@ -146,7 +147,7 @@ function play() {
   const e = queue.shift(); showing = true;
   const r = RANKS[e.rank] || RANKS[0];
   if (e.type === 'rankup') {
-    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:' + Math.min(200, Math.floor(1180 / (0.6 * Math.max(6, String(e.name).length)))) + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + esc(e.name) + '</div><div class="up" style="font-size:96px;line-height:.95;font-weight:900;white-space:nowrap">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:40px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + e.count + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div></div>';
+    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:' + Math.min(200, Math.floor(1180 / (0.6 * Math.max(6, String(e.name).length)))) + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + esc(e.name) + '</div><div class="up" style="font-size:96px;line-height:.95;font-weight:900;white-space:nowrap">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:40px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div></div>';
   } else {
     $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ranks, ' + esc(e.name) + '</div>';
   }
