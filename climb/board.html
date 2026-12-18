@@ -25,7 +25,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #qr{margin-top:12px;width:220px;height:220px;padding:12px;border:2px solid #000}
 #qr img,#qr canvas{width:192px!important;height:192px!important;display:block}
 .closed{display:grid;place-items:center;text-align:center;height:220px;margin-top:12px;border:2px dashed #999;font-size:26px;font-weight:900;text-transform:uppercase;padding:16px}
-.take{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 212px,1368px 212px,1368px 100%,0 100%);padding:80px 632px 80px 80px;display:flex;flex-direction:column;justify-content:center;gap:16px;overflow:hidden;animation:pop .35s ease-out}
+.take{position:absolute;inset:0;padding:96px 600px 96px 96px;display:flex;flex-direction:column;justify-content:center;gap:16px;overflow:hidden;animation:pop .35s ease-out}
+.takeqr{position:absolute;display:flex;flex-direction:column;align-items:center;gap:10px}
+.takeqr .q{padding:12px;background:#fff}
+.takeqr .q img{width:192px;height:192px;display:block}
 .stage{flex:1;position:relative;min-width:0;min-height:0;display:flex}
 .stage>.ladder{transition:opacity .6s}
 #promo{position:absolute;inset:0;display:none;flex-direction:column;justify-content:space-between;gap:20px;transition:opacity .6s;--chip:24px;overflow:hidden}
@@ -147,11 +150,19 @@ function play() {
   const e = queue.shift(); showing = true;
   const r = RANKS[e.rank] || RANKS[0];
   if (e.type === 'rankup') {
-    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:' + Math.min(200, Math.floor(1180 / (0.6 * Math.max(6, String(e.name).length)))) + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + esc(e.name) + '</div><div class="up" style="font-size:96px;line-height:.95;font-weight:900;white-space:nowrap">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:40px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div></div>';
+    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:' + Math.min(200, Math.floor(1180 / (0.6 * Math.max(6, String(e.name).length)))) + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + esc(e.name) + '</div><div class="up" style="font-size:96px;line-height:.95;font-weight:900;white-space:nowrap">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:40px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div>' + takeQR(r.k) + '</div>';
   } else {
     $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ranks, ' + esc(e.name) + '</div>';
   }
   setTimeout(() => { $('overlay').innerHTML = ''; showing = false; flash(e.member); play(); }, e.type === 'rankup' ? 5000 : 4000);
+}
+// The class QR, copied into the takeover at the same spot as on the board, so people can keep scanning.
+function takeQR(ink) {
+  const q = $('qr'); if (!q || q.className === 'closed') return '';
+  const c = q.querySelector('canvas'), im = q.querySelector('img');
+  const src = c ? c.toDataURL() : (im && im.src) || ''; if (!src) return '';
+  let x = 0, y = 0; for (let el = q; el && el !== $('tv'); el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+  return '<div class="takeqr" style="left:' + (x - 2) + 'px;top:' + (y - 36) + 'px;color:' + ink + '"><div class="tr" style="font-size:18px">Scan for class</div><div class="q"><img alt="" src="' + src + '"></div></div>';
 }
 function flash(id) { hot = id; renderLadder(); clearTimeout(hotTimer); hotTimer = setTimeout(() => { hot = null; }, 3500); }
 
