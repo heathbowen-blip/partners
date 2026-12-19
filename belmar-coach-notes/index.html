@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "9829ed9646dc";
+var PAGE_VERSION = "553ca3157560";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3048,7 +3048,12 @@ var list = document.getElementById("list");
 // small grey prompt right above "+ Someone not on the list", so the button stays the only tappable thing.
 var walkinHint = document.getElementById("walkinHint");
 var CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="#0F6E56"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Tomorrow's list exists once a live list that covers that date (even an empty, quiet one) has loaded, or a card for it is on the page.
+function dayReady(iso){ var v = viewDay(); return !v.tomorrow || iso !== v.iso || liveDates.indexOf(iso) >= 0 || roster.some(function(p){ return p.d === iso && !isWalk(p); }); }
 function allClear(iso){
+  if (!dayReady(iso)) { // 6pm has passed but the 6pm Prep's list has not loaded (or it is Sunday morning and tomorrow is not built yet): never a false all-clear
+    var w = el("div","empty", "Tomorrow’s list isn’t ready yet. It is built at 6:00 PM studio time and loads here by itself."); list.appendChild(w); walkinHint.hidden = false; return;
+  }
   var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
   var box = el("div","allclear"); box.setAttribute("role","status");
   box.innerHTML = CHECK_ICON;
@@ -3079,8 +3084,12 @@ function nextIso(iso){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getU
 // "Someone not on the list" forms all use this one answer. The Leader tab keeps listing the whole roster.
 var PREP_MIN = 18 * 60;
 // Wording for the day shown: "today" becomes "tomorrow" in the add-someone forms while the page is on tomorrow's list.
-function dw(t){ return viewDay().tomorrow ? t.replace(/today/g, "tomorrow") : t; }
-function viewDay(){
+function dw(t){ return viewDay().tomorrow ? t.replace(/today/g, "tomorrow").replace(/Today/g, "Tomorrow") : t; }
+// viewDayNow() is the clock's answer; viewDay() is the day the page was DRAWN for (set by boot()), so the header, the cards, the Coach box and
+// the add forms never disagree, and the flip waits (redrawIfDayChanged) while a card is open or holds unsent work, or a form is open.
+var shownDay = null;
+function viewDay(){ return shownDay || viewDayNow(); }
+function viewDayNow(){
   var t = todayDone(), n = new Date(studioShift(Date.now())), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
   var anyToday = roster.some(function(p){ return p.d === t.iso || (!p.d && isWalk(p)); });
   var tomorrow = nowMin >= PREP_MIN || (t.done && !anyToday);
@@ -3093,8 +3102,10 @@ function daysAhead(list){ var t = todayDone(); return list.filter(function(d){ r
 function emptyPageDays(){ var a = daysAhead(liveDates); if (a.length) return a; var t = todayDone(); return [t.done ? t.next : t.iso]; }
 // The page redraws when the studio's day flips or today's last class starts, even if the list itself didn't change (an iPad left open).
 var drawnDay = "";
-function dayKey(){ var v = viewDay(); return v.today + ":" + v.iso; }
-function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open") || leaderDirty()) return; boot(); }
+function dayKey(){ var v = viewDayNow(); return v.today + ":" + v.iso; }
+// Unsent work on any card (collapsed too): the flip to tomorrow must never drop it (reviewer, Dec 19 2026).
+function anyUnsentCard(){ return Object.keys(cardCache).some(function(id){ return unsentIn(cardCache[id]); }); }
+function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open") || leaderDirty() || anyUnsentCard() || (wiBox && wiBox.firstChild)) return; boot(); }
 function render(){
   prevCards = cardCache; cardCache = {};
   list.innerHTML = ""; walkinHint.hidden = true;
@@ -3920,7 +3931,7 @@ function dropListed(list){
 function boot(){
   if (rosterFresh) { listRoster = roster.filter(function(p){ return !p._local; }); rosterFresh = false; }
   else listRoster = listRoster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }).concat(roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; }));
-  roster = dropListed(withLocalOthers(listRoster)); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+  roster = dropListed(withLocalOthers(listRoster)); shownDay = viewDayNow(); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
 var leaderView = null;
 boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
