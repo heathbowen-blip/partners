@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "76e75b239e82";
+var PAGE_VERSION = "9de1322d24e5";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3075,14 +3075,14 @@ function todayDone(){
       .forEach(function(x){ last = Math.max(last, minOf(x[0])); });
   }
   roster.forEach(function(p){ if (p.d === iso && p.t) last = Math.max(last, minOfAny(p.t)); });
-  return { iso: iso, next: nextIso(iso), done: last < 0 || nowMin >= last };
+  return { iso: iso, next: nextIso(iso), done: last < 0 || nowMin >= last, last: last };
 }
 function nextIso(iso){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
 // THE day the page is about (Heath, Dec 19 2026: today/tomorrow was confusing, especially with people to add during or after the session).
-// Today until 6:00 PM studio time, when the 6pm Prep builds tomorrow's list; then tomorrow. Earlier than 6pm only if today's last class has
+// Today until the LATER of 6:00 PM studio time (the 6pm Prep builds tomorrow's list) and 75 minutes after today's last class starts; then tomorrow. Earlier than 6pm only if today's last class has
 // started AND nothing is on today (no card for today, no walk-in or coach-added person). The header, the cards, the Coach box and the
 // "Someone not on the list" forms all use this one answer. The Leader tab keeps listing the whole roster.
-var PREP_MIN = 18 * 60;
+var PREP_MIN = 18 * 60, AFTER_LAST_MIN = 75; // flip = the LATER of 6:00 PM and 75 minutes after today's last class starts (Heath, Dec 19 2026: a 6pm class is still running at 6:00)
 // Wording for the day shown: "today" becomes "tomorrow" in the add-someone forms while the page is on tomorrow's list.
 function dw(t){ return viewDay().tomorrow ? t.replace(/today/g, "tomorrow").replace(/Today/g, "Tomorrow") : t; }
 // viewDayNow() is the clock's answer; viewDay() is the day the page was DRAWN for (set by boot()), so the header, the cards, the Coach box and
@@ -3092,7 +3092,8 @@ function viewDay(){ return shownDay || viewDayNow(); }
 function viewDayNow(){
   var t = todayDone(), n = new Date(studioShift(Date.now())), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
   var anyToday = roster.some(function(p){ return p.d === t.iso || (!p.d && isWalk(p)); });
-  var tomorrow = nowMin >= PREP_MIN || (t.done && !anyToday);
+  var flipMin = Math.max(PREP_MIN, t.last >= 0 ? t.last + AFTER_LAST_MIN : 0); // minutes after midnight; past 24:00 = not before midnight
+  var tomorrow = nowMin >= flipMin || (t.done && !anyToday);
   return { iso: tomorrow ? t.next : t.iso, today: t.iso, tomorrow: tomorrow, word: tomorrow ? "tomorrow" : "today" };
 }
 // Days that can still show an "All clear" panel: later days, and today until its last class has started. Earlier days never do
