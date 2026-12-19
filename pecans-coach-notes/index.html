@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "2c5b0679f8c6";
+var PAGE_VERSION = "c9f539176266";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2993,6 +2993,7 @@ function fillCoaches(){   // re-run when the live roster arrives, so tonight's s
 function coachKey(n){ return String(n == null ? "" : n).replace(/\s+/g, " ").trim().toLowerCase(); }
 function findCoach(list, n){ var k = coachKey(n); if (!k) return ""; for (var i = 0; i < list.length; i++) if (coachKey(list[i]) === k) return list[i]; return ""; }
 function coachOnNow(){
+  if (viewDay().tomorrow) return ""; // nobody is "on now" for tomorrow's list: the coach picks (Dec 19 2026)
   var n = new Date(studioShift(Date.now()));
   var iso = n.toISOString().slice(0, 10), mmdd = iso.slice(5), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
   if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) return "";
@@ -3015,12 +3016,10 @@ function coachOnNow(){
 function setDayline(){
   // The first day that still has something to show (Heath, Dec 15 2026): a day with cards, or a live day still ahead with nobody on it
   // (an empty day's "All clear" panel goes once its last class has started). Today with classes still to come = today.
-  var today = todayDone().iso, all = []; // cards from before today never head the page after midnight
-  roster.forEach(function(p){ if (p.d && p.d >= today && !isWalk(p) && all.indexOf(p.d) < 0) all.push(p.d); });
-  daysAhead(liveDates.filter(function(d){ return all.indexOf(d) < 0; })).forEach(function(d){ all.push(d); }); all.sort();
-  var iso = all[0] || emptyPageDays()[0];
-  var d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
-  document.getElementById("dayline").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  var iso = viewDay().iso; // the one day the page shows (Dec 19 2026)
+  var d =/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(iso + "T12:00:00") : new Date();
+  var vdw = viewDay().tomorrow ? "Tomorrow · " : "Today · ";
+  document.getElementById("dayline").textContent = vdw + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
 // ---------- Speech ----------
@@ -3074,6 +3073,19 @@ function todayDone(){
   return { iso: iso, next: nextIso(iso), done: last < 0 || nowMin >= last };
 }
 function nextIso(iso){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+// THE day the page is about (Heath, Dec 19 2026: today/tomorrow was confusing, especially with people to add during or after the session).
+// Today until 6:00 PM studio time, when the 6pm Prep builds tomorrow's list; then tomorrow. Earlier than 6pm only if today's last class has
+// started AND nothing is on today (no card for today, no walk-in or coach-added person). The header, the cards, the Coach box and the
+// "Someone not on the list" forms all use this one answer. The Leader tab keeps listing the whole roster.
+var PREP_MIN = 18 * 60;
+// Wording for the day shown: "today" becomes "tomorrow" in the add-someone forms while the page is on tomorrow's list.
+function dw(t){ return viewDay().tomorrow ? t.replace(/today/g, "tomorrow") : t; }
+function viewDay(){
+  var t = todayDone(), n = new Date(studioShift(Date.now())), nowMin = n.getUTCHours() * 60 + n.getUTCMinutes();
+  var anyToday = roster.some(function(p){ return p.d === t.iso || (!p.d && isWalk(p)); });
+  var tomorrow = nowMin >= PREP_MIN || (t.done && !anyToday);
+  return { iso: tomorrow ? t.next : t.iso, today: t.iso, tomorrow: tomorrow, word: tomorrow ? "tomorrow" : "today" };
+}
 // Days that can still show an "All clear" panel: later days, and today until its last class has started. Earlier days never do
 // (a list from before midnight must not keep showing yesterday).
 function daysAhead(list){ var t = todayDone(); return list.filter(function(d){ return d > t.iso || (d === t.iso && !t.done); }); }
@@ -3081,7 +3093,7 @@ function daysAhead(list){ var t = todayDone(); return list.filter(function(d){ r
 function emptyPageDays(){ var a = daysAhead(liveDates); if (a.length) return a; var t = todayDone(); return [t.done ? t.next : t.iso]; }
 // The page redraws when the studio's day flips or today's last class starts, even if the list itself didn't change (an iPad left open).
 var drawnDay = "";
-function dayKey(){ var t = todayDone(); return t.iso + (t.done ? ":done" : ":open"); }
+function dayKey(){ var v = viewDay(); return v.today + ":" + v.iso; }
 function redrawIfDayChanged(){ if (!drawnDay || dayKey() === drawnDay || document.querySelector("#list .card.open") || leaderDirty()) return; boot(); }
 function render(){
   prevCards = cardCache; cardCache = {};
@@ -3094,29 +3106,27 @@ function render(){
         : noListMsg();
       list.appendChild(el("div","empty", msg)); return;
     }
-    // Whole-page empty state: one panel per live day (e.g. today and tomorrow after a quiet 6pm), or today.
-    // Today's panel drops out once its last class has started: the next live day's panel shows, else tomorrow's.
-    emptyPageDays().forEach(function(d){ allClear(d); }); return;
+    // Whole-page empty state: one panel, for the day the page is about (viewDay).
+    allClear(viewDay().iso); return;
   }
-  // After the 7pm post the live list holds today's and tomorrow's classes: then each group also shows its day.
-  var days = []; roster.forEach(function(p){ if (p.d && !isWalk(p) && days.indexOf(p.d) < 0) days.push(p.d); });
-  liveDates.forEach(function(d){ if (days.indexOf(d) < 0) days.push(d); });
+  // One day only (Dec 19 2026): the day the page is about. Other days' cards stay in the list (Leader tab) but are not shown here.
+  var vd = viewDay().iso, rows = roster.filter(function(p){ return !p.d || p.d === vd; }), days = [vd];
   // A live day with nobody on it (quiet night): an "All clear for <Weekday>" panel, in date order.
-  var emptyDays = daysAhead(days.filter(function(d){ return !roster.some(function(p){ return p.d === d && !isWalk(p); }); })).sort();
+  var emptyDays = rows.some(function(p){ return !isWalk(p); }) ? [] : [vd];
   function emptyDay(d){ allClear(d); }
   function grp(p){ return isWalk(p) ? "Walk-ins" : ((days.length > 1 ? WD[new Date(p.d + "T12:00:00").getDay()] + " " + pretty(p.d) + " · " : "") + p.t + " · Coach " + (p.c || "TBD")); }
-  var times = []; roster.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
+  var times = []; rows.forEach(function(p){ var k = grp(p); if (times.indexOf(k) < 0) times.push(k); });
   // Class groups in date, then start-time order (Heath, Dec 14 2026: a 5:00 PM group came before 5:00 AM). Walk-ins last;
   // cards inside a group keep their order; groups at the same time keep their first-seen order.
   var firstSeen = times.slice();
-  function gkey(group){ var f = roster.filter(function(p){ return grp(p) === group; })[0]; return f && !isWalk(f) ? [f.d || "", minOfAny(f.t)] : ["9999-12-31", 0]; }
+  function gkey(group){ var f = rows.filter(function(p){ return grp(p) === group; })[0]; return f && !isWalk(f) ? [f.d || "", minOfAny(f.t)] : ["9999-12-31", 0]; }
   times.sort(function(a, b){ var x = gkey(a), y = gkey(b); return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1] || firstSeen.indexOf(a) - firstSeen.indexOf(b); });
   times.forEach(function(group){
-    var first = roster.filter(function(p){ return grp(p) === group; })[0];
+    var first = rows.filter(function(p){ return grp(p) === group; })[0];
     var gd = first && !isWalk(first) ? first.d : "9999-12-31";
     while (emptyDays.length && emptyDays[0] < gd) emptyDay(emptyDays.shift());
     list.appendChild(el("h2", null, group));
-    roster.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(cardFor(p)); });
+    rows.filter(function(p){ return grp(p) === group; }).forEach(function(p){ list.appendChild(cardFor(p)); });
   });
   emptyDays.forEach(emptyDay);
 }
@@ -3635,24 +3645,24 @@ function wiPre(rows){
 // and earlier classes the same day count as visits before this one.
 function wiVerdict(kind, row, num){
   if (kind === "Birthday") {
-    if (!row) return { verified: false, text: "Not in today\u2019s bookings. Saved as coach-reported (nobody has checked it in Mindbody)." };
-    return row.bd ? { verified: true, text: "Mindbody\u2019s birthday flag is on today\u2019s booking." }
+    if (!row) return { verified: false, text: dw("Not in today\u2019s bookings. Saved as coach-reported (nobody has checked it in Mindbody).") };
+    return row.bd ? { verified: true, text: dw("Mindbody\u2019s birthday flag is on today\u2019s booking.") }
                   : { verified: false, text: "Today\u2019s booking has no Mindbody birthday flag. Saved as coach-reported." };
   }
   var n = parseInt(num, 10);
   if (!(n > 0)) return { verified: false, text: "" };
   var out = " Saved as coach-reported; it stays out of the milestone list and the reel.";
-  if (!row) return { verified: false, text: "Not in today\u2019s bookings. Coach-reported class #" + n + "." + out };
+  if (!row) return { verified: false, text: dw("Not in today\u2019s bookings. Coach-reported class #") + n + "." + out };
   if (row.v == null) return { verified: false, text: "Mindbody\u2019s visit count isn\u2019t on the booking. Coach-reported class #" + n + "." + out };
   var day = wiDay(row.ba), mb = row.v + 1 + (row.pre || 0);
-  if (!day || day < String(row.d || "")) return { verified: false, text: "Mindbody\u2019s count (" + row.v + " visits) is from when they booked" + (day ? " on " + day : "") + ", so it can\u2019t confirm today\u2019s class. Coach-reported class #" + n + "." + out };
-  if (row.unsure) return { verified: false, text: "Mindbody\u2019s count can\u2019t be matched to the other classes they\u2019re booked into today. Coach-reported class #" + n + "." + out };
-  if (mb === n && WI_TIERS.indexOf(n) >= 0) return { verified: true, text: "Mindbody shows " + row.v + " visits before today" + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + " booked today" : "") + ", so today is class #" + mb + "." };
-  return { verified: false, text: "Mindbody shows " + row.v + " visits before today" + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + " booked today" : "") + ", so class #" + mb + ", not #" + n + "." + out };
+  if (!day || day < String(row.d || "")) return { verified: false, text: "Mindbody\u2019s count (" + row.v + " visits) is from when they booked" + (day ? " on " + day : "") + dw(", so it can\u2019t confirm today\u2019s class. Coach-reported class #") + n + "." + out };
+  if (row.unsure) return { verified: false, text: dw("Mindbody\u2019s count can\u2019t be matched to the other classes they\u2019re booked into today. Coach-reported class #") + n + "." + out };
+  if (mb === n && WI_TIERS.indexOf(n) >= 0) return { verified: true, text: "Mindbody shows " + row.v + dw(" visits before today") + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + dw(" booked today") : "") + dw(", so today is class #") + mb + "." };
+  return { verified: false, text: "Mindbody shows " + row.v + dw(" visits before today") + (row.pre ? " and " + row.pre + " earlier class" + (row.pre > 1 ? "es" : "") + dw(" booked today") : "") + ", so class #" + mb + ", not #" + n + "." + out };
 }
 // Today's classes (the studio's schedule; the list's own wording and coach when today's list already has that class, so it joins that group).
 function wiClasses(nowMs){
-  var iso = new Date(studioShift(nowMs)).toISOString().slice(0, 10), mmdd = iso.slice(5), out = [];
+  var iso = viewDay().iso, mmdd = iso.slice(5), out = [];
   if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) return out;
   (SCHEDULE[new Date(iso + "T12:00:00Z").getUTCDay()] || []).slice(0, SHORT_DAYS.indexOf(mmdd) >= 0 ? 2 : undefined).forEach(function(x){
     var on = roster.filter(function(p){ return p.d === iso && p.t && minOfAny(p.t) === minOf(x[0]); })[0];
@@ -3681,12 +3691,13 @@ function wiEntry(kind, row, typedName, cls, num, id){
 }
 var wiBox = document.getElementById("wiBox"), wiCache = null;
 function wiRows(done){ // done(rows) or done(null, "nocode" | "refused" | "offline")
-  if (wiCache && Date.now() - wiCache.at < 20000) { done(wiCache.rows); return; }
+  if (wiCache && wiCache.day === viewDay().iso && Date.now() - wiCache.at < 20000) { done(wiCache.rows); return; }
   if (!ROSTER_KEY || !ROSTER_API) { done(null, "nocode"); return; }
-  var url = ROSTER_API + "?today=1&studio=" + encodeURIComponent(ROSTER_STUDIO) + "&k=" + encodeURIComponent(ROSTER_KEY);
+  var vd = viewDay(), url = ROSTER_API + "?today=1&studio=" + encodeURIComponent(ROSTER_STUDIO) + (vd.tomorrow ? "&date=" + vd.iso : "") + "&k=" + encodeURIComponent(ROSTER_KEY);
   var ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(function(){ ac.abort(); }, 15000) : 0;
   fetch(url, ac ? { signal: ac.signal } : undefined).then(function(r){ if (to) clearTimeout(to); return r.json(); }).then(function(j){
-    if (j && j.ok && Array.isArray(j.rows)) { var rows = wiPre(j.rows.map(function(r){ r.d = j.today; return r; })); wiCache = { at: Date.now(), rows: rows }; done(rows); }
+    if (j && j.ok && Array.isArray(j.rows) && j.today !== vd.iso) done(null, "notready"); // an older Coach Roster script ignores ?date and answers with TODAY: never show it as tomorrow
+    else if (j && j.ok && Array.isArray(j.rows)) { var rows = wiPre(j.rows.map(function(r){ r.d = j.today; return r; })); wiCache = { at: Date.now(), day: vd.iso, rows: rows }; done(rows); }
     else if (j && j.ok) done(null, "notready"); // the Coach Roster script has no ?today yet (not redeployed)
     else done(null, "refused");
   }).catch(function(){ if (to) clearTimeout(to); done(null, "offline"); });
@@ -3747,6 +3758,7 @@ function wtProblem(first, last, typeId){
 // The class the walk-in is joining: the class nearest now among those that started in the last 90 minutes or start within 60 (the coach
 // picker's window), else none (the coach picks).
 function wtDefaultClass(classes, nowMin){
+  if (viewDay().tomorrow) return -1; // nothing is "on now" for tomorrow: the coach picks the class
   var best = -1, bestGap = 1e9;
   classes.forEach(function(x, i){ var d = nowMin - minOfAny(x.t); if (d <= COACH_AFTER_MIN && d >= -COACH_BEFORE_MIN && Math.abs(d) < bestGap) { best = i; bestGap = Math.abs(d); } });
   return best;
@@ -3754,7 +3766,7 @@ function wtDefaultClass(classes, nowMin){
 // The roster-shaped card for a walk-in. i = local WALKIN- id; n = "First L." like the list; f / l = the typed names (sent in full).
 function wtEntry(typeId, first, last, cls, id){
   var t = walkinType(typeId), f = String(first || "").trim().replace(/\s+/g, " "), l = String(last || "").trim().replace(/\s+/g, " ");
-  var e = { i: id, n: (f + " " + (l ? l.charAt(0).toUpperCase() + "." : "")).trim(), f: f, l: l, d: cls ? cls.d : new Date(studioShift(Date.now())).toISOString().slice(0, 10), t: cls ? cls.t : "", c: cls ? cls.c : "", v: 1, wt: t.id };
+  var e = { i: id, n: (f + " " + (l ? l.charAt(0).toUpperCase() + "." : "")).trim(), f: f, l: l, d: cls ? cls.d : viewDay().iso, t: cls ? cls.t : "", c: cls ? cls.c : "", v: 1, wt: t.id };
   Object.keys(t.card).forEach(function(k){ e[k] = t.card[k]; });
   return e;
 }
@@ -3767,10 +3779,10 @@ function wtForm(){
   var fn = text("First name"), ln = text("Last name");
   field("1. First name", fn, "wt-first"); field("Last name", ln, "wt-last");
   var classes = wiClasses(Date.now()), nowD = new Date(studioShift(Date.now())), cls = el("select");
-  cls.appendChild(new Option(classes.length ? "Pick the class" : "No classes today", ""));
+  cls.appendChild(new Option(classes.length ? "Pick the class" : dw("No classes today"), ""));
   classes.forEach(function(x, i){ cls.appendChild(new Option(x.t + " · Coach " + x.c, String(i))); });
   var di = wtDefaultClass(classes, nowD.getUTCHours() * 60 + nowD.getUTCMinutes()); if (di >= 0) cls.value = String(di);
-  field("Class today", cls, "wt-class");
+  field(dw("Class today"), cls, "wt-class");
   var w2 = el("div","ofield"); w2.appendChild(el("label", null, "2. What kind of first visit?")); f.appendChild(w2);
   var grid = el("div","wtgrid"); w2.appendChild(grid); var picked = "";
   var stat = el("div","ostat"); stat.setAttribute("aria-live","polite");
@@ -3809,7 +3821,7 @@ function wiForm(kind){
   f.appendChild(el("b", null, kind === "Birthday" ? "🎂 Birthday" : "🏆 Milestone"));
   function field(label, input, id){ var w = el("div","ofield"); var l = el("label", null, label); l.htmlFor = id; input.id = id; w.appendChild(l); w.appendChild(input); f.appendChild(w); return w; }
   var q = el("input"); q.type = "text"; q.autocomplete = "off"; q.setAttribute("autocapitalize","words"); q.spellcheck = false; q.placeholder = "First or last name";
-  field("Find them in today’s bookings", q, "wi-q");
+  field(dw("Find them in today’s bookings"), q, "wi-q");
   var res = el("div","wires"); res.setAttribute("aria-live","polite"); f.appendChild(res);
   var detail = el("div"); f.appendChild(detail);
   var stat = el("div","ostat"); stat.setAttribute("aria-live","polite");
@@ -3830,9 +3842,9 @@ function wiForm(kind){
     } else {
       nameIn = el("input"); nameIn.type = "text"; nameIn.autocomplete = "off"; nameIn.setAttribute("autocapitalize","words"); nameIn.spellcheck = false; nameIn.value = q.value.trim();
       detail.appendChild(field2("Their first and last name", nameIn, "wi-name"));
-      clsSel = el("select"); clsSel.appendChild(new Option(classes.length ? "Pick the class" : "No classes today", ""));
+      clsSel = el("select"); clsSel.appendChild(new Option(classes.length ? "Pick the class" : dw("No classes today"), ""));
       classes.forEach(function(x, i){ clsSel.appendChild(new Option(x.t + " · Coach " + x.c, String(i))); });
-      detail.appendChild(field2("Class today", clsSel, "wi-class"));
+      detail.appendChild(field2(dw("Class today"), clsSel, "wi-class"));
     }
     if (kind === "Milestone") {
       numIn = el("input"); numIn.type = "number"; numIn.inputMode = "numeric"; numIn.min = "1"; numIn.max = "5000"; numIn.placeholder = "e.g. 100";
@@ -3845,17 +3857,17 @@ function wiForm(kind){
   function field2(label, input, id){ var w = el("div","ofield"); var l = el("label", null, label); l.htmlFor = id; input.id = id; w.appendChild(l); w.appendChild(input); return w; }
   function drawResults(rows, why){
     res.innerHTML = "";
-    if (why) res.appendChild(el("div","wimsg", why === "nocode" ? noCodeMsg() : why === "notready" ? "Searching today\u2019s bookings isn\u2019t ready for this studio yet. Type the name instead." : why === "refused" ? "Today’s bookings wouldn’t load (this device’s code was refused). You can type the name instead." : "Couldn’t load today’s bookings. Check your signal, or type the name instead."));
+    if (why) res.appendChild(el("div","wimsg", why === "nocode" ? noCodeMsg() : why === "notready" ? dw("Searching today\u2019s bookings isn\u2019t ready for this studio yet. Type the name instead.") : why === "refused" ? "Today’s bookings wouldn’t load (this device’s code was refused). You can type the name instead." : dw("Couldn’t load today’s bookings. Check your signal, or type the name instead.")));
     (rows || []).forEach(function(r){
       var b = el("button","wires-row"); b.type = "button"; b.appendChild(el("b", null, r.n));
-      var more = r.t + (r.co ? " · Coach " + r.co : "") + (kind === "Milestone" && r.v != null ? " · " + r.v + " visits before today" : "") + (kind === "Birthday" && r.bd ? " · Mindbody birthday flag" : "");
+      var more = r.t + (r.co ? " · Coach " + r.co : "") + (kind === "Milestone" && r.v != null ? " · " + r.v + dw(" visits before today") : "") + (kind === "Birthday" && r.bd ? " · Mindbody birthday flag" : "");
       b.appendChild(el("small", null, more));
       b.addEventListener("click", function(){ clearTimeout(timer); seq++; picked = r; typed = false; drawDetail(); res.innerHTML = ""; res.appendChild(el("div","wimsg","Picked: " + r.n + ". Search again to change.")); });
       res.appendChild(b);
     });
     if (rows && !rows.length && q.value.trim().length >= 2) {
       // No match (Heath, Dec 17 2026): say so plainly and open the name fields right away, so it doesn't look like nothing happened.
-      var none = el("div","winone"); none.appendChild(el("b", null, "Not in today’s bookings"));
+      var none = el("div","winone"); none.appendChild(el("b", null, dw("Not in today’s bookings")));
       none.appendChild(el("div", null, "We couldn’t find “" + q.value.trim() + "”. Type their name and pick the class below."));
       var again = el("button","wiagain","Booked seconds ago? Tap to search again"); again.type = "button";
       again.addEventListener("click", function(){ wiCache = null; run(); }); none.appendChild(again);
@@ -3864,14 +3876,14 @@ function wiForm(kind){
       return;
     }
     detail.classList.remove("wihot");
-    var t = el("button","wires-row","Not in today’s bookings: type their name"); t.type = "button";
+    var t = el("button","wires-row",dw("Not in today’s bookings: type their name")); t.type = "button";
     t.addEventListener("click", function(){ clearTimeout(timer); seq++; picked = null; typed = true; drawDetail(); res.innerHTML = ""; if (nameIn) nameIn.focus(); });
     res.appendChild(t);
   }
   function run(){
     var mine = ++seq, text = q.value.trim();
     if (text.length < 2) { res.innerHTML = ""; return; }
-    res.innerHTML = ""; res.appendChild(el("div","wimsg","Checking today’s bookings…"));
+    res.innerHTML = ""; res.appendChild(el("div","wimsg",dw("Checking today’s bookings…")));
     wiRows(function(rows, why){ if (mine !== seq) return; picked = null; typed = false; drawDetail(); drawResults(rows ? wiFindRows(rows, text, kind) : null, why); });
   }
   q.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(run, 300); });
@@ -3879,7 +3891,7 @@ function wiForm(kind){
   cancel.addEventListener("click", function(){ wiBox.innerHTML = ""; });
   add.addEventListener("click", function(){
     stat.className = "ostat";
-    if (!picked && !typed) { stat.textContent = "Search for them, or choose “Not in today’s bookings”."; q.focus(); return; }
+    if (!picked && !typed) { stat.textContent = dw("Search for them, or choose “Not in today’s bookings”."); q.focus(); return; }
     var cls = clsSel && clsSel.value !== "" ? classes[+clsSel.value] : null, why = wiProblem(kind, picked, nameIn ? nameIn.value : "", cls, numIn ? numIn.value : "");
     if (why) { stat.textContent = why; return; }
     // Already on this list (the booking was in the saved list, or this device already added it): open that card, no second one.
