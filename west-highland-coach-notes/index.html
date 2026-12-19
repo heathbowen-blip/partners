@@ -239,6 +239,8 @@
   .arow.fail{border-color:var(--red)}
   .arow .top{display:flex;gap:12px;align-items:center}
   .arow textarea{min-height:76px;margin-top:10px}
+  .arow .lofft{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:600}
+  .arow .lofft input{width:22px;height:22px}
   /* Row Save (Heath, Dec 7 2026): hidden while the box is empty, navy = something to save, grey = Saved ✓, Retry after a failed save. */
   .rsave{display:block;margin-top:8px;width:100%;padding:13px;border:0;background:var(--navy);color:#fff;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
   .rsave:disabled{background:#b9b4cc;color:#fff}
@@ -2687,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "aae83818228b";
+var PAGE_VERSION = "f1f6cccbe450";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3144,7 +3146,7 @@ function badgeFor(p){
 // so a collapsed card keeps its choice, photo, voice note and typed text (Heath, Dec 15 2026).
 var cardCache = {}, prevCards = {};
 // Only the person's own details decide whether a kept card is still right (a new coach, time, leader note or category rebuilds it).
-function personSig(p){ return JSON.stringify([p.n, p.d, p.t, p.c, p.k, p.v, p.x, p.a, p.p, p.ln, p.lb, p.h, p.r, p.z, p.f, p.l, p.e, p.wt]); }
+function personSig(p){ return JSON.stringify([p.n, p.d, p.t, p.c, p.k, p.v, p.x, p.a, p.p, p.ln, p.lb, p.h, p.r, p.z, p.f, p.l, p.e, p.wt, p.lo]); }
 function cardFor(p){ var old = prevCards[p.i], c = old && unsentIn(old) && old._sig === personSig(p) ? old : card(p); cardCache[p.i] = c; return c; }
 // Would loading this list throw away unsent work: a card whose person left it or changed?
 function unsentLost(fresh){
@@ -3158,6 +3160,7 @@ function card(p){
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
   g.appendChild(el("div","meta", p.wt ? ("Walk-in, not booked" + (p.wt === "app" ? " · app guest, not booked in their app" : "")) : p.k === "Milestone" ? ("Class #" + p.v + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Birthday" ? ("Birthday today" + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : p.k === "Other" ? ("Added by " + (p.lb || "the sales lead")) : ("First visit" + (p.p ? " · " + p.p : ""))));
+  if (p.lo) g.appendChild(el("div","lflag","Left off tonight’s post by " + p.lo));
   if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
@@ -3194,6 +3197,7 @@ function card(p){
   // until the required ticks are done.
   var paySign = walkinSigns(p) ? addPaySign(panel, p, function(){ upd(); }) : null;
   // Sales leader's note (Leader tab, read by the 6pm prep) and a short summary of past Coach Companion notes on return visits.
+  if (p.lo) { var lo = el("div","lnote"); lo.appendChild(el("b", null, "Left off tonight’s post")); lo.appendChild(document.createTextNode("Left off by " + p.lo + ". Still on this list.")); panel.appendChild(lo); }
   if (p.ln) { var ln = el("div","lnote"); ln.appendChild(el("b", null, "📌 From " + (p.lb || "the sales lead"))); ln.appendChild(document.createTextNode(p.ln)); panel.appendChild(ln); }
   if (p.h && p.h.length) panel.appendChild(histBox(p.h));
   var nameInput = null;
@@ -3988,15 +3992,17 @@ function histBox(h){
 // Resolves { demo: payload } in demo mode (no endpoint), nothing sent. Remembers the saved text (lsaved:) to spot changes.
 // Resolves { noCode: true } when this device has no Coach Companion code: nothing sent (checklist C4).
 // The code rides in the request body as "k", never in the URL.
-function sendLeaderNote(p, note, by){
+// leaveOff "yes" / "no" (Heath, Dec 19 2026) = the per-person "Leave off tonight's post" switch; saved with the leader notes, no note needed.
+function sendLeaderNote(p, note, by, leaveOff){
   // kind "other" = an OTHER SALES OPPORTUNITY the leader added by hand (p.i is its "OSO-..." ID); the same save path and code check.
   var payload = { bookingId: p.i, name: p.n, first: p.f || "", last: p.l || "", email: p.e || "", classDate: p.d || "", classTime: p.t || "",
                   coach: p.c || "", type: p.k === "Other" ? OTHER_LABEL : p.k, kind: p.k === "Other" ? "other" : "", note: note, by: by, ua: (navigator.userAgent || "").slice(0, 160) };
+  if (leaveOff) payload.leaveOff = leaveOff;
   if (!LEADER_ENDPOINT) return Promise.resolve({ demo: payload });
   if (!ROSTER_KEY) return Promise.resolve({ noCode: true });
   var body = new URLSearchParams(payload); body.append("k", ROSTER_KEY);
   return fetch(LEADER_ENDPOINT, { method: "POST", mode: "no-cors", body: body })
-    .then(function(){ store("lsent:" + p.i, "1"); store("lsaved:" + p.i, note); return {}; });
+    .then(function(){ store("lsent:" + p.i, "1"); if (!leaveOff) store("lsaved:" + p.i, note); return {}; });
 }
 leaderView = document.getElementById("leaderview"); var coachView = document.getElementById("coachview");
 // Leader tab = the All notes list only (Heath, Dec 7 2026: One at a time view and toggle removed).
@@ -4088,6 +4094,20 @@ function renderAllNotes(lby){
     ta.value = draft != null && draft !== "" ? draft : (p.ln || "");
     row.appendChild(ta);
     var btn = el("button","rsave","Save"); btn.type = "button"; row.appendChild(btn);
+    // "Leave off tonight's post" switch (Heath, Dec 19 2026): saves on its own tap (no note needed) and is read at post time.
+    // The person stays on the list and on their Coach Companion card ("left off by <leader>"). Switch it back on to restore them.
+    var lw = el("label","lofft"); var lcb = el("input"); lcb.type = "checkbox";
+    var lst = store("llo:" + p.i); lcb.checked = lst ? lst === "yes" : !!p.lo;
+    lw.appendChild(lcb); lw.appendChild(document.createTextNode(" Leave off tonight’s post")); row.appendChild(lw);
+    lcb.addEventListener("change", function(){
+      var by = lby.value.trim(), want = lcb.checked ? "yes" : "no";
+      if (!by) { lcb.checked = !lcb.checked; stat.textContent = "Add your name at the top first."; lby.focus(); return; }
+      lcb.disabled = true; stat.textContent = "Saving…";
+      sendLeaderNote(p, "", by, want).then(function(x){
+        if (x.noCode) { lcb.checked = !lcb.checked; stat.textContent = noCodeMsg(); }
+        else { store("llo:" + p.i, want); stat.textContent = x.demo ? "Demo mode · nothing sent" : want === "yes" ? "Left off tonight’s post ✓" : "Back on tonight’s post ✓"; }
+      }, function(){ lcb.checked = !lcb.checked; stat.textContent = "Failed · not saved. Try again"; }).then(function(){ lcb.disabled = false; });
+    });
     var r = { p: p, ta: ta, row: row, stat: stat, btn: btn, base: savedNote(p), result: "" };
     ta.addEventListener("input", function(){ store("ln:" + p.i, ta.value); r.result = ""; r.fromPaste = false; paint(r); updateBar(); });
     btn.addEventListener("click", function(){
