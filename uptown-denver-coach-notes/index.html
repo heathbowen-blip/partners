@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "6347062d8b04";
+var PAGE_VERSION = "cb4cf39dcaf1";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2866,16 +2866,16 @@ var OUTCOMES = {
 // Update each phase. 0 = Sunday. Coach = the usual coach for that slot.
 // Generated from studios.json (page.schedule, page.coaches) in plu-salesops: change them there, never here.
 var SCHEDULE = {   // Uptown Denver weekly times + coach from F45's public booking feed (booking.api.f45training.com, studio_id 1982, Mindbody 506102), Thu Dec 17 - Wed Dec 23 2026 (Thursday taken from Dec 17 because Dec 24 is a holiday day). First names only: the feed has no last names. Holiday weeks drop classes and some coaches rotate. Replace with the 2027 schedule from Jan 4.
-  0: [["9:00am","Shannon"]],
-  1: [["6:15am","Shannon"],["8:15am","Shannon"],["12:00pm","Shannon"],["4:30pm","Shannon"],["5:30pm","Shannon"]],
-  2: [["6:15am","Kristen"],["7:15am","Kristen"],["12:00pm","Shannon"],["4:30pm","Jordan"],["5:30pm","Jordan"]],
-  3: [["6:15am","Shannon"],["7:15am","Spenser"],["12:00pm","Shannon"],["4:30pm","Shannon"],["5:30pm","Shannon"]],
-  4: [["6:15am","Shannon"],["7:15am","Shannon"],["12:00pm","Shannon"],["4:30pm","Madison"]],
-  5: [["6:15am","Nicole"],["7:15am","Luis"],["8:15am","Luis"],["12:00pm","Shannon"],["4:30pm","Kristen"]],
-  6: [["8:30am","Kristen"]]
+  0: [["9:00am","Shannon Sanassarian"]],
+  1: [["6:15am","Shannon Sanassarian"],["8:15am","Shannon Sanassarian"],["12:00pm","Shannon Sanassarian"],["4:30pm","Shannon Sanassarian"],["5:30pm","Shannon Sanassarian"]],
+  2: [["6:15am","Kristen Ellis"],["7:15am","Kristen Ellis"],["12:00pm","Shannon Sanassarian"],["4:30pm","Jordan Crawford"],["5:30pm","Jordan Crawford"]],
+  3: [["6:15am","Shannon Sanassarian"],["7:15am","Spenser Dexter"],["12:00pm","Shannon Sanassarian"],["4:30pm","Shannon Sanassarian"],["5:30pm","Shannon Sanassarian"]],
+  4: [["6:15am","Shannon Sanassarian"],["7:15am","Shannon Sanassarian"],["12:00pm","Shannon Sanassarian"],["4:30pm","Madison Villanova"]],
+  5: [["6:15am","Nicole Giuliano"],["7:15am","Luis Salazar"],["8:15am","Luis Salazar"],["12:00pm","Shannon Sanassarian"],["4:30pm","Kristen Ellis"]],
+  6: [["8:30am","Kristen Ellis"]]
 };
 // The studio's coaches for the "Coach" picker (tonight's roster coaches are added to it).
-var COACHES = ["Shannon","Madison","Nicole","Luis","Kristen","Jordan","Spenser"];
+var COACHES = ["Shannon Sanassarian","Madison Villanova","Nicole Giuliano","Luis Salazar","Kristen Ellis","Jordan Crawford","Spenser Dexter"];
 var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
 var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
 var REBOOK_HOURS = 72;                       // Heath, Dec 3 2026: rebooks further out than 72 hours don't stick

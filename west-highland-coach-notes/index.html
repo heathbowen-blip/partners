@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "62626a450687";
+var PAGE_VERSION = "0304d3cae6ff";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2866,16 +2866,16 @@ var OUTCOMES = {
 // Update each phase. 0 = Sunday. Coach = the usual coach for that slot.
 // Generated from studios.json (page.schedule, page.coaches) in plu-salesops: change them there, never here.
 var SCHEDULE = {   // West Highland weekly times + coach from F45's public booking feed (booking.api.f45training.com, studio_id 3941, Mindbody 731775), Thu Dec 17 - Wed Dec 23 2026 (Thursday taken from Dec 17 because Dec 24 is a holiday day). First names only: the feed has no last names. Holiday weeks drop classes and some coaches rotate. Replace with the 2027 schedule from Jan 4. HYROX classes (HYROX Signature Skill 1/2, HYROX Strong) are listed like any other class, no special handling (Heath, Dec 17).
-  0: [["7:00am","Chevy"],["9:00am","Rachel"],["10:00am","Rachel"]],
-  1: [["5:15am","Rachel"],["6:15am","Rachel"],["7:15am","Kylie"],["8:15am","Kylie"],["12:00pm","Spenser"],["3:30pm","Chevy"],["4:30pm","Kylie"],["5:30pm","Kylie"]],
-  2: [["6:15am","Spenser"],["7:15am","Katie"],["8:15am","Katie"],["12:00pm","Kylie"],["3:30pm","Kylie"],["4:30pm","Kylie"],["5:45pm","Chevy"]],
-  3: [["6:15am","Kylie"],["7:15am","Chevy"],["8:15am","Chevy"],["12:00pm","Dani"],["3:30pm","Dani"],["4:30pm","Dani"]],
-  4: [["5:15am","Rachel"],["6:15am","Rachel"],["7:15am","Kylie"],["8:15am","Kylie"],["12:00pm","Kelsie"],["3:30pm","Spenser"],["4:30pm","Spenser"],["5:30pm","Katie"]],
-  5: [["5:15am","Rachel"],["6:15am","Rachel"],["7:15am","Chevy"],["8:15am","Chevy"],["12:00pm","Spenser"],["2:00pm","Chevy"],["4:30pm","Rachel"]],
-  6: [["8:30am","Gracie"],["9:45am","Gracie"]]
+  0: [["7:00am","Chevy John"],["9:00am","Rachel Bohan"],["10:00am","Rachel Bohan"]],
+  1: [["5:15am","Rachel Bohan"],["6:15am","Rachel Bohan"],["7:15am","Kylie Ryckaert"],["8:15am","Kylie Ryckaert"],["12:00pm","Spenser Dexter"],["3:30pm","Chevy John"],["4:30pm","Kylie Ryckaert"],["5:30pm","Kylie Ryckaert"]],
+  2: [["6:15am","Spenser Dexter"],["7:15am","Katie Cunningham"],["8:15am","Katie Cunningham"],["12:00pm","Kylie Ryckaert"],["3:30pm","Kylie Ryckaert"],["4:30pm","Kylie Ryckaert"],["5:45pm","Chevy John"]],
+  3: [["6:15am","Kylie Ryckaert"],["7:15am","Chevy John"],["8:15am","Chevy John"],["12:00pm","Dani Durante"],["3:30pm","Dani Durante"],["4:30pm","Dani Durante"]],
+  4: [["5:15am","Rachel Bohan"],["6:15am","Rachel Bohan"],["7:15am","Kylie Ryckaert"],["8:15am","Kylie Ryckaert"],["12:00pm","Kelsie Berry"],["3:30pm","Spenser Dexter"],["4:30pm","Spenser Dexter"],["5:30pm","Katie Cunningham"]],
+  5: [["5:15am","Rachel Bohan"],["6:15am","Rachel Bohan"],["7:15am","Chevy John"],["8:15am","Chevy John"],["12:00pm","Spenser Dexter"],["2:00pm","Chevy John"],["4:30pm","Rachel Bohan"]],
+  6: [["8:30am","Gracie Carpenter"],["9:45am","Gracie Carpenter"]]
 };
 // The studio's coaches for the "Coach" picker (tonight's roster coaches are added to it).
-var COACHES = ["Chevy","Rachel","Kylie","Kelsie","Spenser","Katie","Gracie","Dani"];
+var COACHES = ["Chevy John","Rachel Bohan","Kylie Ryckaert","Kelsie Berry","Spenser Dexter","Katie Cunningham","Gracie Carpenter","Dani Durante"];
 var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
 var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
 var REBOOK_HOURS = 72;                       // Heath, Dec 3 2026: rebooks further out than 72 hours don't stick
