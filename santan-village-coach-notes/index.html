@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "937f573e5619";
+var PAGE_VERSION = "f8f0710e00ff";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3000,15 +3000,16 @@ function canonCoach(n){
   return hits.length === 1 ? hits[0] : n;
 }
 function unifyRosterCoaches(rows){ // returns copies where a coach changed; never edits the objects it is given
-  var at = {};
-  rows.forEach(function(p){ if (p.c && p.t) { var m = minOfAny(p.t); (at[m] = at[m] || []).push(p.c); } });
+  var at = {}, slot = function(p){ return String(p.d || "") + "|" + minOfAny(p.t); }; // one class = one DAY + start time (the roster spans days)
+  rows.forEach(function(p){ if (p.c && p.t) { var m = slot(p); (at[m] = at[m] || []).push(p.c); } });
   return rows.map(function(p){
     if (!p.c || !p.t) return p;
     var mine = coachKey(p.c), longer = [];
-    (at[minOfAny(p.t)] || []).forEach(function(x){ if (x !== p.c && coachKey(x).indexOf(mine + " ") === 0 && longer.indexOf(x) < 0) longer.push(x); });
+    (at[slot(p)] || []).forEach(function(x){ if (x !== p.c && coachKey(x).indexOf(mine + " ") === 0 && longer.indexOf(x) < 0) longer.push(x); });
     return longer.length === 1 ? Object.assign({}, p, { c: longer[0] }) : p;
   });
 }
+function canonRows(rows){ return unifyRosterCoaches(rows.map(function(p){ var c = p.c ? canonCoach(p.c) : p.c; return c === p.c ? p : Object.assign({}, p, { c: c }); })); } // the one place a list gets full coach names (boot, the newer-list check)
 function findCoach(list, n){ var k = coachKey(n); if (!k) return ""; for (var i = 0; i < list.length; i++) if (coachKey(list[i]) === k) return list[i]; return ""; }
 function coachOnNow(){
   if (viewDay().tomorrow) return ""; // nobody is "on now" for tomorrow's list: the coach picks (Dec 19 2026)
@@ -3190,7 +3191,7 @@ function personSig(p){ return JSON.stringify([p.n, p.d, p.t, p.c, p.k, p.v, p.x,
 function cardFor(p){ var old = prevCards[p.i], c = old && unsentIn(old) && old._sig === personSig(p) ? old : card(p); cardCache[p.i] = c; return c; }
 // Would loading this list throw away unsent work: a card whose person left it or changed?
 function unsentLost(fresh){
-  var byId = {}; fresh.forEach(function(p){ byId[p.i] = p; });
+  var byId = {}; canonRows(fresh).forEach(function(p){ byId[p.i] = p; });
   return Object.keys(cardCache).some(function(id){ var c = cardCache[id]; return unsentIn(c) && (!byId[id] || c._sig !== personSig(byId[id])); });
 }
 function card(p){
@@ -3927,7 +3928,7 @@ function wiForm(kind){
     // Already on this list (the booking was in the saved list, or this device already added it): open that card, no second one.
     var dup = picked ? roster.filter(function(x){ return x.k === kind && (String(x.i) === picked.b || (x.w && x.bid === picked.b)); })[0] : null;
     var p = dup || wiEntry(kind, picked, nameIn ? nameIn.value : "", cls, numIn ? numIn.value : "", "WALKIN-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5));
-    if (!dup) { roster.push(p); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render(); }
+    if (!dup) { roster.push(p); roster = unifyRosterCoaches(roster); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render(); }
     wiBox.innerHTML = "";
     var c = cardCache[p.i]; if (c) { c.classList.add("open"); c.scrollIntoView({behavior:"smooth"}); }
     if (dup) { var m = el("div","ostat ok","They’re already on your list. Their card is open."); wiBox.appendChild(m); setTimeout(function(){ if (m.isConnected) m.remove(); }, 6000); }
@@ -3950,7 +3951,7 @@ function dropListed(list){
 function boot(){
   if (rosterFresh) { listRoster = roster.filter(function(p){ return !p._local; }); rosterFresh = false; }
   else listRoster = listRoster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }).concat(roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; }));
-  roster = unifyRosterCoaches(dropListed(withLocalOthers(listRoster)).map(function(p){ var c = p.c ? canonCoach(p.c) : p.c; return c === p.c ? p : Object.assign({}, p, { c: c }); })); shownDay = viewDayNow(); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+  roster = canonRows(dropListed(withLocalOthers(listRoster))); shownDay = viewDayNow(); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
 var leaderView = null;
 boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
