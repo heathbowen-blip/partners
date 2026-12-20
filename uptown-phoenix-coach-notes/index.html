@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "9fc0ee44cdd0";
+var PAGE_VERSION = "29a386a33127";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2991,6 +2991,24 @@ function fillCoaches(){   // re-run when the live roster arrives, so tonight's s
 // Coach names match case-insensitively, ignoring extra spaces (checklist E2): the schedule, the coach list and Mindbody's
 // roster spell the same coach differently ("Mckinzie" / "McKinzie"), which used to give two entries and miss the default.
 function coachKey(n){ return String(n == null ? "" : n).replace(/\s+/g, " ").trim().toLowerCase(); }
+// A coach as the studio's full name: a first name that matches exactly one listed coach takes that name; at the same start time a first name
+// that begins another spelling takes the longer one (reviewer, Dec 20 2026: one class must not show two headers).
+function canonCoach(n){
+  var k = coachKey(n); if (!k) return n;
+  var exact = findCoach(COACHES, n); if (exact) return exact;
+  var hits = COACHES.filter(function(c){ return coachKey(c).split(" ")[0] === k; });
+  return hits.length === 1 ? hits[0] : n;
+}
+function unifyRosterCoaches(rows){ // returns copies where a coach changed; never edits the objects it is given
+  var at = {};
+  rows.forEach(function(p){ if (p.c && p.t) { var m = minOfAny(p.t); (at[m] = at[m] || []).push(p.c); } });
+  return rows.map(function(p){
+    if (!p.c || !p.t) return p;
+    var mine = coachKey(p.c), longer = [];
+    (at[minOfAny(p.t)] || []).forEach(function(x){ if (x !== p.c && coachKey(x).indexOf(mine + " ") === 0 && longer.indexOf(x) < 0) longer.push(x); });
+    return longer.length === 1 ? Object.assign({}, p, { c: longer[0] }) : p;
+  });
+}
 function findCoach(list, n){ var k = coachKey(n); if (!k) return ""; for (var i = 0; i < list.length; i++) if (coachKey(list[i]) === k) return list[i]; return ""; }
 function coachOnNow(){
   if (viewDay().tomorrow) return ""; // nobody is "on now" for tomorrow's list: the coach picks (Dec 19 2026)
@@ -3697,7 +3715,7 @@ function wiEntry(kind, row, typedName, cls, num, id){
   var full = String(row ? row.n : typedName).trim().replace(/\s+/g, " "), parts = full.split(" "), first = parts[0] || "", last = parts.slice(1).join(" ");
   var v = wiVerdict(kind, row, num);
   var e = { i: id, n: (first + " " + (last ? last.charAt(0).toUpperCase() + "." : "")).trim(), f: first, l: last,
-    d: row ? row.d : cls.d, t: row ? row.t : cls.t, c: row ? row.co : cls.c, k: kind, v: kind === "Milestone" ? parseInt(num, 10) : 0, w: 1, vf: v.verified ? 1 : 0, vn: v.text };
+    d: row ? row.d : cls.d, t: row ? row.t : cls.t, c: row ? canonCoach(row.co) : cls.c, k: kind, v: kind === "Milestone" ? parseInt(num, 10) : 0, w: 1, vf: v.verified ? 1 : 0, vn: v.text };
   if (row) { e.bid = row.b; e.cid = row.c; if (row.v != null) e.mbv = row.v; }
   return e;
 }
@@ -3932,7 +3950,7 @@ function dropListed(list){
 function boot(){
   if (rosterFresh) { listRoster = roster.filter(function(p){ return !p._local; }); rosterFresh = false; }
   else listRoster = listRoster.filter(function(p){ return String(p.i).indexOf("WALKIN-") !== 0; }).concat(roster.filter(function(p){ return String(p.i).indexOf("WALKIN-") === 0; }));
-  roster = dropListed(withLocalOthers(listRoster)); shownDay = viewDayNow(); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
+  roster = unifyRosterCoaches(dropListed(withLocalOthers(listRoster)).map(function(p){ var c = p.c ? canonCoach(p.c) : p.c; return c === p.c ? p : Object.assign({}, p, { c: c }); })); shownDay = viewDayNow(); drawnDay = dayKey(); fillCoaches(); setDayline(); render(); if (leaderView && leaderView.style.display !== "none") renderLeader(); }
 var leaderView = null;
 boot();
 var liveReady = rosterState !== "loading"; // the first live load has finished (refresh waits for it)
