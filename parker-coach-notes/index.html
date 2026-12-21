@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "eabefb7ae416";
+var PAGE_VERSION = "508563e8bdb9";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2999,6 +2999,11 @@ function canonCoach(n){
   var hits = COACHES.filter(function(c){ return coachKey(c).split(" ")[0] === k; });
   return hits.length === 1 ? hits[0] : n;
 }
+// A class time in the post's format, "h:mm AM": the Leader tab's entries carry the schedule's "8:15am", Mindbody's say "8:15 AM"; the page groups by the text.
+function canonT(t){
+  var m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})\s*([ap])\.?m\.?$/i);
+  return m ? (+m[1]) + ":" + m[2] + " " + m[3].toUpperCase() + "M" : t;
+}
 function unifyRosterCoaches(rows){ // returns copies where a coach changed; never edits the objects it is given
   var at = {}, slot = function(p){ return String(p.d || "") + "|" + minOfAny(p.t); }; // one class = one DAY + start time (the roster spans days)
   rows.forEach(function(p){ if (p.c && p.t) { var m = slot(p); (at[m] = at[m] || []).push(p.c); } });
@@ -3009,7 +3014,7 @@ function unifyRosterCoaches(rows){ // returns copies where a coach changed; neve
     return longer.length === 1 ? Object.assign({}, p, { c: longer[0] }) : p;
   });
 }
-function canonRows(rows){ return unifyRosterCoaches(rows.map(function(p){ var c = p.c ? canonCoach(p.c) : p.c; return c === p.c ? p : Object.assign({}, p, { c: c }); })); } // the one place a list gets full coach names (boot, the newer-list check)
+function canonRows(rows){ return unifyRosterCoaches(rows.map(function(p){ var c = p.c ? canonCoach(p.c) : p.c, t = p.t ? canonT(p.t) : p.t; return c === p.c && t === p.t ? p : Object.assign({}, p, { c: c, t: t }); })); } // the one place a list gets full coach names (boot, the newer-list check)
 function findCoach(list, n){ var k = coachKey(n); if (!k) return ""; for (var i = 0; i < list.length; i++) if (coachKey(list[i]) === k) return list[i]; return ""; }
 function coachOnNow(){
   if (viewDay().tomorrow) return ""; // nobody is "on now" for tomorrow's list: the coach picks (Dec 19 2026)
