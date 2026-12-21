@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "bd6253a46670";
+var PAGE_VERSION = "ed5ad1e58eed";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -3025,14 +3025,14 @@ function coachOnNow(){
     .map(function(x){ return { t: x[0], c: x[1] }; });
   roster.forEach(function(p){   // tonight's roster: the real coach for that class
     if (p.d !== iso || !p.t || !p.c) return;
-    var s = slots.filter(function(x){ return x.t === p.t; })[0];
+    var s = slots.filter(function(x){ return minOfAny(x.t) === minOfAny(p.t); })[0];
     if (s) s.c = p.c; else slots.push({ t: p.t, c: p.c });
   });
-  var started = slots.filter(function(x){ var d = nowMin - minOf(x.t); return d >= 0 && d <= COACH_AFTER_MIN; })
-    .sort(function(a, b){ return minOf(b.t) - minOf(a.t); })[0];
+  var started = slots.filter(function(x){ var d = nowMin - minOfAny(x.t); return d >= 0 && d <= COACH_AFTER_MIN; })
+    .sort(function(a, b){ return minOfAny(b.t) - minOfAny(a.t); })[0];
   if (started) return started.c;
-  var next = slots.filter(function(x){ var d = minOf(x.t) - nowMin; return d > 0 && d <= COACH_BEFORE_MIN; })
-    .sort(function(a, b){ return minOf(a.t) - minOf(b.t); })[0];
+  var next = slots.filter(function(x){ var d = minOfAny(x.t) - nowMin; return d > 0 && d <= COACH_BEFORE_MIN; })
+    .sort(function(a, b){ return minOfAny(a.t) - minOfAny(b.t); })[0];
   return next ? next.c : "";
 }
 
@@ -3702,7 +3702,7 @@ function wiClasses(nowMs){
   if (NO_CLASS_DAYS.indexOf(mmdd) >= 0) return out;
   (SCHEDULE[new Date(iso + "T12:00:00Z").getUTCDay()] || []).slice(0, SHORT_DAYS.indexOf(mmdd) >= 0 ? 2 : undefined).forEach(function(x){
     var on = roster.filter(function(p){ return p.d === iso && p.t && minOfAny(p.t) === minOf(x[0]); })[0];
-    out.push({ d: iso, t: on ? on.t : x[0], c: on && on.c ? on.c : x[1] });
+    out.push({ d: iso, t: canonT(on ? on.t : x[0]), c: on && on.c ? on.c : x[1] }); // the post's time format, so a walk-in lands in its class's group
   });
   return out;
 }
