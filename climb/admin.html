@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Climb the Ranks · studio settings</title>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
+<link rel="stylesheet" href="climb.css">
+<style>
+body{background:#f3f2f7;color:var(--navy)}
+.wrap{max-width:980px;margin:0 auto;padding:28px max(16px,4vw) 60px}
+.stripe{height:12px}
+h1{margin:10px 0 0;font-size:44px;line-height:1;font-weight:900;text-transform:uppercase}
+h2{margin:34px 0 6px;font-size:22px;font-weight:900;text-transform:uppercase}
+p{font-size:17px;line-height:1.45;margin:6px 0}
+.hint{font-size:15px;color:#4b4470}
+label{display:block;font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px}
+input,select{font:inherit;font-size:17px;width:100%;min-height:48px;padding:0 12px;border:2px solid var(--navy);border-radius:0;background:#fff;color:var(--navy)}
+input:disabled{background:#e8e6ef;border-color:#b9b4cc;color:#4b4470}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.rank{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);background:#fff;margin-top:6px}
+.rank .tag{display:flex;flex-direction:column;justify-content:center;padding:10px 14px;font-weight:900;text-transform:uppercase;font-size:20px;line-height:1.05}
+.rank .tag small{font-size:12px;letter-spacing:.18em;font-weight:700;margin-top:4px}
+.rank .f{padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.rank .f input{min-height:44px}
+.lock{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#4b4470}
+.day{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:start;background:#fff;padding:10px 12px;margin-top:6px}
+.day b{font-size:18px;font-weight:900;text-transform:uppercase;padding-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:8px}
+.chips span{font-size:14px;font-weight:700;padding:4px 8px;background:#e8e6ef}
+.chips span.bad{background:#d6001c;color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+button{font:inherit;font-weight:900;text-transform:uppercase;font-size:16px;min-height:48px;padding:0 20px;border:0;border-radius:0;background:var(--navy);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+button:disabled{opacity:.5;cursor:default}
+.status{margin-top:14px;padding:12px 14px;background:#fff;font-size:16px;min-height:46px;border-left:6px solid var(--navy)}
+.status.ok{border-color:#1fb58f}.status.err{border-color:#d6001c}
+.links{background:#fff;padding:12px 14px;margin-top:8px;font-size:16px;line-height:1.6}
+.links a{color:var(--navy);font-weight:700;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="stripe" id="stripe"></div>
+<div class="wrap">
+  <div class="tr" style="font-size:14px">F45 · Climb the Ranks</div>
+  <h1>Studio settings</h1>
+  <p>Set your studio's prizes and studio goal. Changes show on your lobby board and members' phones within seconds.</p>
+
+  <div class="row2" style="margin-top:18px">
+    <div><label for="studio">Studio</label><select id="studio"></select></div>
+    <div><label for="pass">Studio passcode</label><input id="pass" type="password" autocomplete="current-password" placeholder="From Heath"></div>
+  </div>
+  <div class="links" id="links"></div>
+
+  <h2>Prizes</h2>
+  <p class="hint">The towel, sticker and buddy pass are the same at every studio. Name the other prizes for your studio (60 characters max). Leave Regular blank to keep it a rank with no prize ("Achieve rank").</p>
+  <div id="ranks"></div>
+
+  <h2>Studio goal</h2>
+  <p class="hint">Total classes the whole studio is aiming for in January. It fills the studio total bar on the lobby board.</p>
+  <div class="row2" style="margin-top:10px">
+    <div><label for="goal">Studio goal (total classes)</label><input id="goal" type="number" min="1" max="100000" step="50" inputmode="numeric"></div>
+  </div>
+
+  <h2>Class times</h2>
+  <p class="hint">From your studio's Mindbody schedule. Each class gets its own code on the lobby TV, live from 5 minutes before class to 10 minutes after it ends. <b>Class times are managed centrally and can't be changed here.</b></p>
+  <div id="days"></div>
+
+  <div class="btns"><button type="button" id="save">Save settings</button><button type="button" class="alt" id="reload">Undo changes</button></div>
+  <div class="status" id="status" aria-live="polite">Loading…</div>
+</div>
+<script type="module">
+import { db, RANKS, STUDIOS, EDITABLE, DEFAULT_PRIZES, esc, stripe, params, fmtTime } from './core.js';
+import { doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const $ = id => document.getElementById(id);
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ids = Object.keys(STUDIOS).filter(k => !STUDIOS[k].demo);
+$('stripe').style.background = stripe();
+$('studio').innerHTML = ids.map(k => '<option value="' + esc(k) + '">' + esc(STUDIOS[k].name) + '</option>').join('');
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const first = params().s;
+$('studio').value = ids.includes(first) ? first : (ids.includes(store.get('ctr:admin:studio')) ? store.get('ctr:admin:studio') : ids[0]);
+
+function say(t, kind) { $('status').textContent = t; $('status').className = 'status' + (kind ? ' ' + kind : ''); }
+
+
+function renderRanks(prizes) {
+  $('ranks').innerHTML = RANKS.map(r => {
+    const edit = EDITABLE.includes(r.id);
+    const val = edit ? (prizes[r.id] ?? '') : r.p;
+    return '<div class="rank"><div class="tag" style="background:' + r.c + ';color:' + r.k + '">' + esc(r.n) + '<small>' + (r.at ? r.at + ' classes' : 'Join') + '</small></div>' +
+      '<div class="f">' + (edit
+        ? '<label for="p-' + r.id + '" style="margin:0">Prize</label><input id="p-' + r.id + '" maxlength="60" value="' + esc(val) + '"' + (r.id === 'regular' ? ' placeholder="No prize (Achieve rank)"' : '') + '>'
+        : '<input id="p-' + r.id + '" value="' + esc(val) + '" disabled aria-label="' + esc(r.n) + ' prize"><span class="lock">Same at every studio</span>') + '</div></div>';
+  }).join('');
+}
+// read-only: class times come from Mindbody and are set centrally
+let current = { schedule: {}, classMins: 45 };
+function renderDays(schedule, classMins) {
+  current = { schedule, classMins };
+  $('days').innerHTML = DAYS.map((d, i) => '<div class="day"><b>' + d.slice(0, 3) + '</b><div class="chips" style="margin-top:8px">' +
+    ((schedule[i] || []).length ? schedule[i].map(e => '<span>' + esc(fmtTime(e.split('/')[0]) + ' · ' + (e.split('/')[1] || classMins) + ' min') + '</span>').join('') : '<span>No classes</span>') + '</div></div>').join('');
+}
+function renderLinks(S) {
+  const board = new URL('board.html', location.href).href.split('?')[0] + '?s=' + encodeURIComponent(S);
+  $('links').innerHTML = 'Lobby board (for OptiSigns or a laptop): <a href="' + esc(board) + '" target="_blank" rel="noopener">' + esc(board) + '</a>';
+}
+
+async function load() {
+  const S = $('studio').value, cfg = STUDIOS[S];
+  store.set('ctr:admin:studio', S);
+  $('pass').value = '';
+  renderLinks(S);
+  say('Loading ' + cfg.name + '…');
+  let v = null;
+  try { v = (await getDoc(doc(db, 'studios', S, 'config', 'public'))).data() || null; } catch (e) {}
+  renderRanks({ ...DEFAULT_PRIZES, ...(v && v.prizes || {}) });
+  const clean = sch => { const o = {}; for (let i = 0; i < 7; i++) o[i] = (sch && Array.isArray(sch[i]) ? sch[i] : []).filter(e => typeof e === 'string' && /^\d{2}:\d{2}(\/\d{2,3})?$/.test(e)); return o; };
+  renderDays(clean((v && v.schedule) || cfg.schedule), (v && v.classMins) || cfg.classMins);
+  $('goal').value = (v && v.goal) || cfg.goal;
+  say(v ? 'Showing ' + cfg.name + '\'s saved settings.' : 'No settings saved for ' + cfg.name + ' yet. ' + (cfg.schedule ? 'Class times below are the current defaults.' : 'Class times haven\'t been loaded yet.'));
+}
+
+async function save() {
+  const S = $('studio').value, cfg = STUDIOS[S], key = $('pass').value.trim();
+  if (!key) { $('pass').focus(); return say('Enter your studio passcode first.', 'err'); }
+  const prizes = {}; EDITABLE.forEach(id => { prizes[id] = $('p-' + id).value.trim().slice(0, 60); });
+  for (const id of ['beast', 'elite', 'changer']) if (!prizes[id]) { $('p-' + id).focus(); return say('Every rank from Beast up needs a prize name.', 'err'); }
+  const schedule = current.schedule, classMins = current.classMins, goal = Math.round(+$('goal').value); // class times pass through unchanged
+  if (!(goal >= 1 && goal <= 100000)) { $('goal').focus(); return say('Studio goal must be a number from 1 to 100,000.', 'err'); }
+  const nonce = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const data = { prizes, schedule, classMins, goal, nonce, updatedAt: serverTimestamp() };
+  const b = writeBatch(db);
+  b.set(doc(db, 'studios', S, 'config', 'admin'), { ...data, key });
+  b.set(doc(db, 'studios', S, 'config', 'public'), data);
+  $('save').disabled = true; say('Saving…');
+  try {
+    await b.commit();
+    say('Saved. ' + cfg.name + '\'s board and members\' phones now use these settings.', 'ok');
+  } catch (e) {
+    say(/permission/i.test(e.message) ? 'That passcode isn\'t right for ' + cfg.name + '. Nothing was saved.' : 'Couldn\'t save: ' + e.message, 'err');
+  } finally { $('save').disabled = false; }
+}
+$('studio').onchange = load;
+$('reload').onclick = load;
+$('save').onclick = save;
+load();
+</script>
+</body>
+</html>

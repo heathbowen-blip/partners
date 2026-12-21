@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Climb the Ladder · lobby board</title>
+<title>Climb the Ranks · lobby board</title>
 <link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
 <link rel="stylesheet" href="climb.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -25,7 +25,18 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #qr{margin-top:12px;width:220px;height:220px;padding:12px;border:2px solid #000}
 #qr img,#qr canvas{width:192px!important;height:192px!important;display:block}
 .closed{display:grid;place-items:center;text-align:center;height:220px;margin-top:12px;border:2px dashed #999;font-size:26px;font-weight:900;text-transform:uppercase;padding:16px}
-.take{position:absolute;inset:0;padding:96px;display:flex;flex-direction:column;justify-content:center;gap:16px;animation:pop .35s ease-out}
+.take{position:absolute;inset:0;padding:96px 600px 96px 96px;display:flex;flex-direction:column;justify-content:center;gap:16px;overflow:hidden;animation:pop .35s ease-out}
+.takeqr{position:absolute;display:flex;flex-direction:column;align-items:center;gap:10px}
+.takeqr .q{padding:12px;background:#fff}
+.takeqr .q img{width:192px;height:192px;display:block}
+.stage{flex:1;position:relative;min-width:0;min-height:0;display:flex}
+.stage>.ladder{transition:opacity .6s}
+#promo{position:absolute;inset:0;display:none;flex-direction:column;justify-content:space-between;gap:20px;transition:opacity .6s;--chip:24px;overflow:hidden}
+.prow{display:flex;gap:10px}
+.pr{flex:1;min-width:0;padding:14px 14px 16px;display:flex;flex-direction:column;gap:6px}
+.stat{flex:1;padding:22px 26px;background:#2b2161}
+.stat b{display:block;font-size:130px;line-height:.9;font-weight:900}
+.stat span{font-size:24px;font-weight:700;text-transform:uppercase;letter-spacing:.12em}
 .toast{position:absolute;left:80px;right:560px;top:30px;height:64px;padding:0 24px;background:#fff;color:var(--navy);display:flex;align-items:center;gap:16px;font-size:30px;font-weight:900;text-transform:uppercase;animation:pop .35s ease-out}
 @keyframes pop{from{transform:scale(1.04);opacity:0}}
 </style>
@@ -33,13 +44,16 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 <body>
 <div class="tv" id="tv">
   <div class="head">
-    <div><div class="tr" style="font-size:20px" id="sub">&nbsp;</div><div class="up" style="margin-top:8px;font-size:84px;line-height:.92;font-weight:900">Climb the Ladder</div></div>
+    <div><div class="tr" style="font-size:20px" id="sub">&nbsp;</div><div class="up" style="margin-top:8px;font-size:84px;line-height:.92;font-weight:900">Climb the Ranks</div></div>
     <div style="width:520px"><div class="up" style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;letter-spacing:.2em"><span>Studio total</span><span id="total">0</span></div>
       <div style="margin-top:8px;height:14px;background:rgba(255,255,255,.18)"><div id="bar" style="width:0;height:14px;background:#fff;transition:width .8s"></div></div></div>
     <img src="/ig-shared/f45-logo-white.png" alt="F45 Training" style="width:220px;height:auto">
   </div>
   <div class="body">
-    <div class="ladder" id="ladder"></div>
+    <div class="stage">
+      <div class="ladder" id="ladder"></div>
+      <div id="promo" aria-live="off"></div>
+    </div>
     <div class="side">
       <div class="qrcard">
         <div class="tr" style="font-size:16px" id="qrkick">Scan after class</div>
@@ -55,12 +69,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
   <div id="overlay"></div>
 </div>
 <script type="module">
-import { db, RANKS, NAVY, STUDIOS, rankIndex, nextInfo, esc, stripe, params, currentClass, nextClassLabel, monthLabel, randomCode, phase, dayLabel } from './core.js';
+import { db, RANKS, NAVY, STUDIOS, rankIndex, nextInfo, esc, stripe, params, currentClass, nextClassLabel, randomCode, phase, dayLabel, loadConfig } from './core.js';
 import { collection, doc, getDoc, setDoc, onSnapshot, query, orderBy, limit, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const S = params().s || 'west-highland';
 const cfg = STUDIOS[S];
 const $ = id => document.getElementById(id);
+if (!cfg) { document.body.innerHTML = '<p style="font:24px sans-serif;padding:40px">Unknown studio. Check the board link.</p>'; throw new Error('unknown studio'); }
 const base = 'studios/' + S;
 const loadedAt = Date.now();
 let members = [], hot = null, hotTimer;
@@ -70,10 +85,10 @@ addEventListener('resize', fit); fit();
 const startDay = cfg.season ? dayLabel(cfg, cfg.season.start) : '';
 function setPhaseText() {
   const ph = phase(cfg);
-  $('sub').textContent = cfg.name + ' · ' + (ph === 'signup' || ph === 'before' ? 'Starts ' + startDay : ph === 'over' ? 'Final standings' : monthLabel(cfg));
+  $('sub').textContent = cfg.name + (ph === 'over' ? ' · Final standings' : '');
   const signup = ph === 'signup';
-  $('qrkick').textContent = signup ? 'Sign up after class' : 'Scan after class';
-  $('qrhead').textContent = signup ? 'Join the ladder' : 'Scan in. Step up.';
+  $('qrkick').textContent = signup ? 'Scan with your phone camera' : 'Scan after class';
+  $('qrhead').textContent = signup ? 'Join the ranks' : 'Scan in. Step up.';
   $('qrfoot').textContent = signup ? 'Points start ' + startDay + ' · Get your F45 towel' : 'New code every class · New? Scan to join';
   return ph;
 }
@@ -86,7 +101,7 @@ function renderLadder() {
   $('ladder').innerHTML = RANKS.slice().reverse().map(r => {
     const i = RANKS.indexOf(r);
     const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count || ((a.createdAt && a.createdAt.toMillis()) || 9e15) - ((b.createdAt && b.createdAt.toMillis()) || 9e15));
-    return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + (r.p || 'Achieve rank') + '</div></div>' +
+    return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + esc(r.p || 'Achieve rank') + '</div></div>' +
       '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + '"><span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
   }).join('');
   // shrink names if a busy month overflows the ladder
@@ -101,6 +116,33 @@ function renderFeed(evts) {
     return '<div class="line"><span style="width:16px;height:16px;flex:none;background:' + r.c + '"></span><span style="flex:1">' + esc(e.name) + '</span><span style="color:' + r.c + ';font-weight:900">' + (e.type === 'join' ? 'Joined' : r.n) + '</span></div>'; }).join('') || '<div style="font-size:20px;opacity:.7">Nobody yet. Be first.</div>';
 }
 
+// Pre-season (sign-ups open, points start Jan 1): rotate the left side between a promo slide and the live board.
+// The QR card on the right stays put on both, so the class code is always scannable.
+const PROMO_SECS = 12, BOARD_SECS = 18;
+function renderPromo() {
+  const n = members.length;
+  const days = Math.max(0, Math.ceil((cfg.season.start - Date.now()) / 86400000));
+  const ms = m => (m.createdAt && typeof m.createdAt.toMillis === 'function') ? m.createdAt.toMillis() : 0;
+  const recent = members.slice().sort((a, b) => ms(b) - ms(a)).slice(0, 8);
+  $('promo').innerHTML =
+    '<div><div class="tr" style="font-size:24px">Sign up today \u00b7 $' + (cfg.fee || 10) + ' entry \u00b7 F45 towel when you join</div>' +
+    '<div class="up" style="margin-top:10px;font-size:170px;line-height:.88;font-weight:900">Join now.</div>' +
+    '<div class="up" style="margin-top:8px;font-size:64px;line-height:1;font-weight:900;color:#f2c230">The climb starts ' + esc(startDay) + '</div></div>' +
+    '<div class="prow">' + RANKS.map(r => '<div class="pr" style="background:' + r.c + ';color:' + r.k + '"><span class="tr" style="font-size:14px">' + (r.at ? r.at + ' classes' : 'Join') + '</span><span class="up" style="font-size:24px;line-height:1;font-weight:900">' + r.n + '</span><span style="font-size:17px;line-height:1.15">' + esc(r.p || 'Achieve rank') + '</span></div>').join('') + '</div>' +
+    '<div class="prow" style="gap:16px"><div class="stat"><b>' + n + '</b><span>' + (n === 1 ? 'Member already in' : 'Members already in') + '</span></div><div class="stat"><b>' + days + '</b><span>' + (days === 1 ? 'Day to go' : 'Days to go') + '</span></div></div>' +
+    (recent.length ? '<div><div class="tr" style="font-size:20px">Just joined</div><div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">' + recent.map(m => '<div class="chip"><span>' + esc(m.name) + '</span></div>').join('') + '</div></div>'
+      : '<div class="up" style="font-size:36px;font-weight:900">Be the first name on the board.</div>');
+}
+let promoOn = false;
+function rotate() {
+  if (cfg.demo || phase(cfg) !== 'signup') { $('promo').style.display = 'none'; $('ladder').style.opacity = 1; promoOn = false; return; }
+  promoOn = !promoOn;
+  setTimeout(rotate, (promoOn ? PROMO_SECS : BOARD_SECS) * 1000);
+  if (promoOn) { try { renderPromo(); } catch (e) {} $('promo').style.opacity = 0; $('promo').style.display = 'flex'; requestAnimationFrame(() => requestAnimationFrame(() => { $('promo').style.opacity = 1; })); $('ladder').style.opacity = 0; }
+  else { $('promo').style.opacity = 0; $('ladder').style.opacity = 1; setTimeout(() => { if (!promoOn) $('promo').style.display = 'none'; }, 650); }
+}
+setTimeout(rotate, 1500);
+
 // celebration queue: rank-up takeover 5 s, join toast 4 s
 const queue = []; let showing = false;
 function play() {
@@ -108,11 +150,19 @@ function play() {
   const e = queue.shift(); showing = true;
   const r = RANKS[e.rank] || RANKS[0];
   if (e.type === 'rankup') {
-    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:220px;line-height:.88;font-weight:900">' + esc(e.name) + '</div><div class="up" style="font-size:120px;line-height:.95;font-weight:900">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:44px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + e.count + ' classes</span><span>' + (r.p ? r.p + ' unlocked' : 'New rung on the ladder') + '</span></div></div>';
+    $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:' + Math.min(200, Math.floor(1180 / (0.6 * Math.max(6, String(e.name).length)))) + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + esc(e.name) + '</div><div class="up" style="font-size:96px;line-height:.95;font-weight:900;white-space:nowrap">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:40px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div>' + takeQR(r.k) + '</div>';
   } else {
-    $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ladder, ' + esc(e.name) + '</div>';
+    $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ranks, ' + esc(e.name) + '</div>';
   }
   setTimeout(() => { $('overlay').innerHTML = ''; showing = false; flash(e.member); play(); }, e.type === 'rankup' ? 5000 : 4000);
+}
+// The class QR, copied into the takeover at the same spot as on the board, so people can keep scanning.
+function takeQR(ink) {
+  const q = $('qr'); if (!q || q.className === 'closed') return '';
+  const c = q.querySelector('canvas'), im = q.querySelector('img');
+  const src = c ? c.toDataURL() : (im && im.src) || ''; if (!src) return '';
+  let x = 0, y = 0; for (let el = q; el && el !== $('tv'); el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+  return '<div class="takeqr" style="left:' + (x - 2) + 'px;top:' + (y - 36) + 'px;color:' + ink + '"><div class="tr" style="font-size:18px">Scan for class</div><div class="q"><img alt="" src="' + src + '"></div></div>';
 }
 function flash(id) { hot = id; renderLadder(); clearTimeout(hotTimer); hotTimer = setTimeout(() => { hot = null; }, 3500); }
 
@@ -122,6 +172,7 @@ onSnapshot(collection(db, base, 'members'), snap => {
   const changed = members.find(m => before.size && before.get(m.id) !== m.count);
   if (changed && !showing) hot = changed.id;
   renderLadder();
+  if (promoOn) renderPromo();
 });
 onSnapshot(query(collection(db, base, 'events'), orderBy('at', 'desc'), limit(10)), snap => {
   const evts = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.at);
@@ -140,16 +191,22 @@ function showQR(id, code, label) {
   $('qr').className = ''; $('qr').innerHTML = '';
   new QRCode($('qr'), { text: url, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M });
 }
-function showClosed(text, box) { shownId = null; $('classlabel').textContent = text; $('qr').className = 'closed'; $('qr').textContent = box || 'Code appears 5 minutes before class'; }
+function showClosed(text, box) { shownId = null; $('classlabel').textContent = text; $('qr').className = 'closed'; $('qr').textContent = box || (phase(cfg) === 'signup' ? 'Sign-up code appears 5 min before each class' : 'Code appears 5 minutes before class'); }
 if (cfg.demo) {
   onSnapshot(doc(db, base, 'state', 'current'), d => { const v = d.data(); if (v && v.cls) showQR(v.cls, v.code, v.label || 'Demo class'); else showClosed('Start a demo class'); });
-} else {
-  async function tick() {
+}
+async function tick() {
+    if (cfg.demo) return;
     const ph = setPhaseText();
     if (ph === 'before') return showClosed('Sign-ups open ' + dayLabel(cfg, cfg.season.signup), 'Starts ' + startDay);
     if (ph === 'over') return showClosed('Challenge complete', 'Thanks for climbing');
-    const c = currentClass(cfg);
-    if (!c) return showClosed(cfg.schedule ? nextClassLabel(cfg) : 'Schedule not loaded');
+    // Before Jan 1: one sign-up code, live around the clock. It renews every 2 hours (the database caps a code at
+    // 3 hours) and never stays open past the season start, so it can't be used for a January point.
+    const BLOCK = 2 * 3600000, b0 = Math.floor(Date.now() / BLOCK) * BLOCK;
+    const c = ph === 'signup'
+      ? { id: 'signup-' + b0, label: 'Sign up anytime', opens: b0, closes: Math.min(b0 + BLOCK + 50 * 60000, cfg.season.start) }
+      : currentClass(cfg);
+    if (!c) return showClosed(cfg.schedule ? nextClassLabel(cfg) : 'Class times not set yet');
     const ref = doc(db, base, 'classes', c.id);
     let snap = await getDoc(ref);
     if (!snap.exists()) {
@@ -157,9 +214,10 @@ if (cfg.demo) {
       snap = await getDoc(ref);
     }
     showQR(c.id, snap.data().code, c.label);
-  }
-  tick(); setInterval(tick, 15000);
 }
+// studio settings (prizes, class times, goal) from admin.html; the board updates when they change
+loadConfig(S, cfg, () => { renderLadder(); tick(); });
+if (!cfg.demo) setInterval(tick, 15000);
 </script>
 </body>
 </html>

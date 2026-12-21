@@ -1,6 +1,6 @@
-// Climb the Ladder: shared config and helpers (board, scan and demo pages)
+// Climb the Ranks: shared config and helpers (board, scan and demo pages)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Firebase web config. The API key is public by design; access is controlled by firestore.rules.
 export const db = getFirestore(initializeApp({
@@ -13,26 +13,40 @@ export const db = getFirestore(initializeApp({
 }));
 
 export const NAVY = '#211551';
-// Ranks, thresholds and prizes (West Highland, Plan A prizes)
+// Ranks, thresholds and default prizes. Rookie, Grinder and Crusher prizes are the same at every studio;
+// the others (id in EDITABLE) can be renamed per studio on admin.html and load from studios/{s}/config/public.
 export const RANKS = [
-  { n: 'Rookie', at: 0, p: 'F45 towel', c: '#9aa3b5', k: NAVY },
-  { n: 'Regular', at: 5, p: '', c: '#2e9bd6', k: NAVY },
-  { n: 'Grinder', at: 10, p: 'F45 sticker', c: '#1fb58f', k: NAVY },
-  { n: 'Crusher', at: 15, p: 'Buddy pass', c: '#f2c230', k: NAVY },
-  { n: 'Beast', at: 20, p: 'Reset drop-in', c: '#f28a1c', k: NAVY },
-  { n: 'Elite', at: 25, p: 'FS8 3-class pack', c: '#a776ee', k: NAVY },
-  { n: 'Life Changer', at: 30, p: 'One month of custom coaching', c: '#d6001c', k: '#fff' }
+  { id: 'rookie', n: 'Rookie', at: 0, p: 'F45 towel', c: '#9aa3b5', k: NAVY },
+  { id: 'regular', n: 'Regular', at: 5, p: '', c: '#2e9bd6', k: NAVY },
+  { id: 'grinder', n: 'Grinder', at: 10, p: 'F45 sticker', c: '#1fb58f', k: NAVY },
+  { id: 'crusher', n: 'Crusher', at: 15, p: 'Buddy pass', c: '#f2c230', k: NAVY },
+  { id: 'beast', n: 'Beast', at: 20, p: 'Reset drop-in', c: '#f28a1c', k: NAVY },
+  { id: 'elite', n: 'Elite', at: 25, p: 'FS8 3-class pack', c: '#a776ee', k: NAVY },
+  { id: 'changer', n: 'Life Changer', at: 30, p: 'Personal nutrition guidance from custom coaches', c: '#d6001c', k: '#fff' }
 ];
+export const EDITABLE = ['regular', 'beast', 'elite', 'changer'];
+export const DEFAULT_PRIZES = Object.fromEntries(RANKS.filter(r => EDITABLE.includes(r.id)).map(r => [r.id, r.p]));
 
 // Studio settings. schedule: weekday (0 = Sunday) -> class start times in studio local time.
 // 'HH:MM' uses classMins; 'HH:MM/60' sets that class's length in minutes.
-// West Highland: regular weekly pattern from Mindbody (week of Dec 14, 2026), HYROX included.
-// January 2027 classes were not in Mindbody yet on Dec 16: refresh once they are loaded.
+// Class times, class length, goal and prizes are set per studio on admin.html (studios/{s}/config/public);
+// the values here are only the fallback until a studio saves its own.
+// West Highland fallback: regular weekly pattern from Mindbody (week of Dec 14, 2026), HYROX included.
 const WH_MWF = ['05:15', '06:15', '07:15', '08:15', '12:00', '15:30', '16:30'];
+// Season: sign-ups open now (coaches can test), points count Jan 1-31 2027 (Phoenix and Denver are both UTC-7 in January). Mirrored in firestore.rules.
+const SEASON = { signup: 0, start: 1798786800000, end: 1801465200000 };
+const studio = (name, tz, extra) => ({ name, tz, goal: 1000, classMins: 45, season: SEASON, fee: 10, ...extra });
 export const STUDIOS = {
-  // season: sign-ups open now (coaches can test), points count Jan 1-31 (studio time). Mirrored in firestore.rules.
-  'west-highland': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45,
-    season: { signup: 0, start: 1798786800000, end: 1801465200000 }, fee: 10, schedule: {
+  'uptown-phoenix': studio('Uptown Phoenix', 'America/Phoenix'),
+  'santan-village': studio('Santan Village', 'America/Phoenix'),
+  'chandler-north': studio('Chandler North', 'America/Phoenix'),
+  'pecans': studio('Pecans of Queen Creek', 'America/Phoenix'),
+  'belmar': studio('Belmar', 'America/Denver'),
+  'golden-triangle': studio('Golden Triangle', 'America/Denver'),
+  'north-thornton': studio('North Thornton', 'America/Denver'),
+  'parker': studio('Parker', 'America/Denver'),
+  'uptown-denver': studio('Uptown Denver', 'America/Denver'),
+  'west-highland': studio('West Highland', 'America/Denver', { schedule: {
     0: ['07:00/60', '09:00', '10:00'],
     1: [...WH_MWF, '17:30', '18:30'],
     2: [...WH_MWF, '17:45/60'],
@@ -40,9 +54,29 @@ export const STUDIOS = {
     4: [...WH_MWF, '17:30'],
     5: ['05:15', '06:15', '07:15', '08:15', '12:00', '14:00/60', '16:30'],
     6: ['08:30/60', '09:45/60']
-  } },
-  'demo': { name: 'West Highland', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true }
+  } }),
+  'demo': { name: 'Demo Studio', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true }
 };
+
+// Load the studio's saved settings (prizes, class times, class length, goal) and keep them live.
+// Calls onChange after each update. The demo studio keeps the defaults.
+export function loadConfig(S, cfg, onChange) {
+  if (!cfg || cfg.demo) { onChange && onChange(); return; }
+  onSnapshot(doc(db, 'studios', S, 'config', 'public'), d => {
+    const v = d.data();
+    if (v) {
+      RANKS.forEach(r => { if (EDITABLE.includes(r.id) && v.prizes && typeof v.prizes[r.id] === 'string') r.p = v.prizes[r.id]; });
+      if (v.schedule && typeof v.schedule === 'object') {
+        const sch = {};
+        for (let i = 0; i < 7; i++) sch[i] = (Array.isArray(v.schedule[i]) ? v.schedule[i] : []).filter(e => typeof e === 'string' && /^\d{2}:\d{2}(\/\d{2,3})?$/.test(e));
+        cfg.schedule = sch;
+      }
+      if (v.classMins) cfg.classMins = v.classMins;
+      if (v.goal) cfg.goal = v.goal;
+    }
+    onChange && onChange();
+  }, () => { onChange && onChange(); });
+}
 export const OPEN_BEFORE = 5;   // code goes live this many minutes before class
 export const OPEN_AFTER = 10;   // and stays live this many minutes after class ends
 
