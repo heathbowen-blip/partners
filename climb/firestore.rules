@@ -61,8 +61,11 @@ service cloud.firestore {
           && request.resource.data.goal == getAfter(adminDoc()).data.goal
           && request.resource.data.updatedAt == request.time;
       }
-      function preSeason() { return seasoned() && request.time < timestamp.value(1798786800000); }
-      function inSeason() { return !seasoned() || (request.time >= timestamp.value(1798786800000) && request.time < timestamp.value(1801465200000)); }
+      // Parker runs Jan 15 - Feb 14 2027 (moved Dec 28, 2026); every other studio Jan 1 - Jan 31.
+      function seasonStart() { return s == 'parker' ? timestamp.value(1799996400000) : timestamp.value(1798786800000); }
+      function seasonEnd() { return s == 'parker' ? timestamp.value(1802674800000) : timestamp.value(1801465200000); }
+      function preSeason() { return seasoned() && request.time < seasonStart(); }
+      function inSeason() { return !seasoned() || (request.time >= seasonStart() && request.time < seasonEnd()); }
 
       match /classes/{c} {
         allow read: if true;

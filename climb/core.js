@@ -35,6 +35,8 @@ export const DEFAULT_PRIZES = Object.fromEntries(RANKS.filter(r => EDITABLE.incl
 const WH_MWF = ['05:15', '06:15', '07:15', '08:15', '12:00', '15:30', '16:30'];
 // Season: sign-ups open now (coaches can test), points count Jan 1-31 2027 (Phoenix and Denver are both UTC-7 in January). Mirrored in firestore.rules.
 const SEASON = { signup: 0, start: 1798786800000, end: 1801465200000 };
+// Parker's season was moved to Jan 15 - Feb 14 2027 (Dec 28, 2026). Mirrored in firestore.rules.
+const PARKER_SEASON = { signup: 0, start: 1799996400000, end: 1802674800000 };
 const studio = (name, tz, extra) => ({ name, tz, goal: 1000, classMins: 45, season: SEASON, fee: 10, ...extra });
 export const STUDIOS = {
   'uptown-phoenix': studio('Uptown Phoenix', 'America/Phoenix'),
@@ -44,7 +46,7 @@ export const STUDIOS = {
   'belmar': studio('Belmar', 'America/Denver'),
   'golden-triangle': studio('Golden Triangle', 'America/Denver'),
   'north-thornton': studio('North Thornton', 'America/Denver'),
-  'parker': studio('Parker', 'America/Denver'),
+  'parker': studio('Parker', 'America/Denver', { season: PARKER_SEASON }),
   'uptown-denver': studio('Uptown Denver', 'America/Denver'),
   'west-highland': studio('West Highland', 'America/Denver', { schedule: {
     0: ['07:00/60', '09:00', '10:00'],
