@@ -35,6 +35,17 @@
     } catch (e) { return ""; }
   }
 
+  // Short one-way label so the email itself is never kept on the device.
+  function hash(text) {
+    var h1 = 5381, h2 = 52711;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      h1 = ((h1 << 5) + h1) ^ c;
+      h2 = ((h2 << 5) + h2) ^ c;
+    }
+    return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+  }
+
   function newId() {
     try {
       if (w.crypto && typeof w.crypto.randomUUID === "function") return w.crypto.randomUUID();
@@ -55,11 +66,14 @@
         if (value) { fresh[URL_FIELDS[i]] = value.slice(0, 500); found = true; }
       }
       if (found) {
+        var kept = state.url || {};
+        // A new ad click replaces the old click details; a visit that only
+        // carries campaign labels keeps the earlier click ID.
+        if (!fresh.fbclid && kept.fbclid) fresh.fbclid = kept.fbclid;
+        if (fresh.fbclid !== kept.fbclid || !state.url_at) state.url_at = Date.now();
         state.url = fresh;
-        state.url_at = Date.now();
+        save(state);
       }
-      if (params.get("pu_test") === "1") state.test = "1";
-      if (found || state.test) save(state);
     } catch (e) { /* never block the page */ }
   }
 
@@ -78,7 +92,7 @@
       var fields = {};
       try {
         var state = load();
-        var key = String(email || "").toLowerCase();
+        var key = hash(w.location.pathname + "|" + String(email || "").toLowerCase());
         if (!state.leads) state.leads = {};
         if (!state.leads[key]) state.leads[key] = newId();
         save(state);
@@ -91,7 +105,7 @@
         for (var i = 0; i < URL_FIELDS.length; i++) {
           if (url[URL_FIELDS[i]]) fields[URL_FIELDS[i]] = url[URL_FIELDS[i]];
         }
-        if (state.test) fields.test = "1";
+        try { if (new URLSearchParams(w.location.search).get("pu_test") === "1") fields.test = "1"; } catch (e2) { /* no flag */ }
       } catch (e) { /* return what we have */ }
       return fields;
     },
@@ -101,19 +115,12 @@
       try {
         if (!url) return;
         var body = new URLSearchParams(fields);
-        if (w.navigator.sendBeacon) {
-          w.navigator.sendBeacon(url, body);
+        if (w.navigator.sendBeacon && w.navigator.sendBeacon(url, body)) {
+          return;
         } else {
           w.fetch(url, { method: "POST", mode: "no-cors", body: body, keepalive: true }).catch(function () {});
         }
       } catch (e) { /* tracking must never block signup */ }
-    },
-
-    /* Adds the signup ID to the Stripe link so the payment can be matched. */
-    stripeUrl: function (base, email, leadId) {
-      var out = base + (base.indexOf("?") < 0 ? "?" : "&") + "prefilled_email=" + encodeURIComponent(email || "");
-      if (leadId && /^[A-Za-z0-9_-]{1,200}$/.test(leadId)) out += "&client_reference_id=" + encodeURIComponent(leadId);
-      return out;
     }
   };
 
