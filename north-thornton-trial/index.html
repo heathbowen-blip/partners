@@ -264,7 +264,7 @@ src="https://www.facebook.com/tr?id=1462668409147452&ev=PageView&noscript=1"
   </section>
 
   <section class="form-sec" id="signup">
-    <form class="card" id="signup-form" novalidate>
+    <form class="card" id="signup-form" method="post" action="javascript:void(0)" novalidate>
       <div class="price"><span class="display">$30</span><small>3 classes · 7 days</small></div>
       <p class="tax-note" style="margin:-4px 0 10px;font-size:13px;color:var(--muted)">Plus sales tax, shown at checkout</p>
       <h2>Claim your 3 classes</h2>
@@ -333,7 +333,9 @@ src="https://www.facebook.com/tr?id=1462668409147452&ev=PageView&noscript=1"
 
 <div class="sticky" id="sticky"><a class="btn" href="#signup">Claim 3 classes · $30</a></div>
 
+<script async src="/ig-shared/trial-tracking.js"></script>
 <script>
+  var TRACK_URL = "https://hooks.zapier.com/hooks/catch/27560478/CkwwIPUsP4JN8rQOn/";
   var WEBHOOK_URL = "https://hooks.zapier.com/hooks/catch/27560478/45m8dkp/";
   var STRIPE_URL = "https://buy.stripe.com/8x28wP2bqbW47Nn8S3dfG00";
   var form = document.getElementById("signup-form");
@@ -356,9 +358,13 @@ src="https://www.facebook.com/tr?id=1462668409147452&ev=PageView&noscript=1"
       consent_timestamp: new Date().toISOString(),
       consent_page: window.location.href
     };
+    // One ID per signup: the browser and server events share it so Meta counts the lead once.
+    var track = {};
+    try { if (window.PUTrack) { track = PUTrack.lead(data.email) || {}; } } catch (err) { track = {}; }
+    if (track.lead_id) { data.lead_id = track.lead_id; }
     try {
       if (typeof fbq === "function") {
-        fbq("track", "Lead", { content_name: "3 Classes for $30 Trial", studio: "F45 Training North Thornton" });
+        fbq("track", "Lead", { content_name: "3 Classes for $30 Trial", studio: "F45 Training North Thornton" }, track.lead_id ? { eventID: track.lead_id } : {});
       }
     } catch (err) { /* tracking must never block signup */ }
     try {
@@ -370,7 +376,21 @@ src="https://www.facebook.com/tr?id=1462668409147452&ev=PageView&noscript=1"
         fetch(WEBHOOK_URL, { method: "POST", mode: "no-cors", body: payload, keepalive: true }).catch(function () {});
       }
     } catch (err) { /* lead capture failure must never block payment */ }
-    window.location.href = STRIPE_URL + (STRIPE_URL.indexOf("?") < 0 ? "?" : "&") + "prefilled_email=" + encodeURIComponent(data.email);
+    try {
+      // Ledger and server-side Lead event. Separate from the Mindbody handoff above.
+      if (window.PUTrack && TRACK_URL) {
+        var tracked = {};
+        var k;
+        for (k in data) { if (Object.prototype.hasOwnProperty.call(data, k)) { tracked[k] = data[k]; } }
+        for (k in track) { if (Object.prototype.hasOwnProperty.call(track, k)) { tracked[k] = track[k]; } }
+        delete tracked.sms_consent_text;
+        tracked.value = "30";
+        PUTrack.send(TRACK_URL, tracked);
+      }
+    } catch (err) { /* tracking must never block payment */ }
+    var payUrl = STRIPE_URL + (STRIPE_URL.indexOf("?") < 0 ? "?" : "&") + "prefilled_email=" + encodeURIComponent(data.email);
+    if (track.lead_id && /^[A-Za-z0-9_-]{1,200}$/.test(track.lead_id)) { payUrl += "&client_reference_id=" + encodeURIComponent(track.lead_id); }
+    window.location.href = payUrl;
   });
 
   // Sticky CTA: show after the hero, hide while the form is on screen
