@@ -21,10 +21,20 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '1462668409147452');
 fbq('track', 'PageView');
-fbq('track', 'Purchase', {value: 30.00, currency: 'USD', studio: 'F45 Training North Thornton'});
+// Purchase fires once per Stripe checkout, only when Stripe sent the buyer here.
+// The event ID is the Stripe session ID, matching the server event, so Meta counts it once.
+(function () {
+  try {
+    var sid = new URLSearchParams(window.location.search).get('session_id') || '';
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) return;
+    var key = 'pu_purchase_' + sid;
+    try { if (window.localStorage.getItem(key)) return; window.localStorage.setItem(key, '1'); } catch (e) {}
+    fbq('track', 'Purchase', {value: 30.00, currency: 'USD', content_name: '3 Classes for $30 Trial', studio: 'F45 Training North Thornton'}, {eventID: sid});
+  } catch (e) {}
+})();
 </script>
 <noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=1462668409147452&ev=Purchase&noscript=1"
+src="https://www.facebook.com/tr?id=1462668409147452&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 
