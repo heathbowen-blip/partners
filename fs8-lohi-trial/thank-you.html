@@ -21,10 +21,20 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '1864435961442738');
 fbq('track', 'PageView');
-fbq('track', 'Purchase', {value: 69.00, currency: 'USD', content_name: '5 classes for $69 Trial', studio: 'FS8 LoHi'});
+// Purchase is sent once per Stripe payment. Stripe adds the payment's ID to this
+// page's address; the same ID goes on the server-side Purchase so Meta counts one.
+(function () {
+  try {
+    var sid = new URLSearchParams(window.location.search).get('session_id') || '';
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) return;
+    var key = 'pu_purchase_' + sid;
+    try { if (window.localStorage.getItem(key)) return; window.localStorage.setItem(key, '1'); } catch (e) {}
+    fbq('track', 'Purchase', {value: 69.00, currency: 'USD', content_name: '5 classes for $69 Trial', studio: 'FS8 LoHi'}, {eventID: sid});
+  } catch (e) {}
+})();
 </script>
 <noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=1864435961442738&ev=Purchase&noscript=1"
+src="https://www.facebook.com/tr?id=1864435961442738&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 
