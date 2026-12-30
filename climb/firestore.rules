@@ -77,13 +77,23 @@ service cloud.firestore {
           && request.resource.data.opens < request.time + duration.value(2, 'h')
           && request.resource.data.closes < request.resource.data.opens + duration.value(3, 'h');
       }
+      // A member taking class at another studio: the scan is saved at the home studio with cls = '<visited studio>~<class id>'
+      // and checked against the visited studio's class. The home studio's season still decides if it counts (members rule).
+      // Sign-up codes ('signup-...') are not classes, so they never count for a visitor.
+      function isAway(c) { return c.matches('.*~.*'); }
+      function awayOk(c) {
+        return c.matches('^[a-z-]+~[0-9]{8}-[0-9]{4}$') && c.split('~')[0] != s && c.split('~')[0] in
+          ['uptown-phoenix', 'santan-village', 'chandler-north', 'pecans', 'belmar', 'golden-triangle', 'north-thornton', 'parker', 'uptown-denver', 'west-highland'];
+      }
+      function awayCls(c) { return get(/databases/$(db)/documents/studios/$(c.split('~')[0])/classes/$(c.split('~')[1])).data; }
+      function codeOpen(k, code) { return code == k.code && request.time >= k.opens && request.time <= k.closes; }
       match /scans/{id} {
         allow read: if true;
         allow create: if request.resource.data.keys().hasOnly(['member', 'cls', 'code', 'at'])
           && id == request.resource.data.cls + '_' + request.resource.data.member
-          && request.resource.data.code == cls(request.resource.data.cls).code
-          && request.time >= cls(request.resource.data.cls).opens
-          && request.time <= cls(request.resource.data.cls).closes
+          && (isAway(request.resource.data.cls)
+            ? awayOk(request.resource.data.cls) && exists(memberDoc(request.resource.data.member)) && codeOpen(awayCls(request.resource.data.cls), request.resource.data.code)
+            : codeOpen(cls(request.resource.data.cls), request.resource.data.code))
           && request.resource.data.at == request.time;
       }
       match /members/{m} {
