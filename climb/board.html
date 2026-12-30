@@ -22,8 +22,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .ico img{width:100%;height:100%;object-fit:cover;display:block}
 .ico b{font-size:.62em}
 .chip.ph{padding-left:4px;align-items:center}
-.tight .ico:not(:has(img)){display:none}
-.tight .chip.ph:not(:has(img)){padding-left:12px}
+.tight .chip.ini .ico{display:none}
+.tight .chip.ini{padding-left:12px}
 .shot{position:absolute;left:0;top:24px;bottom:0;width:560px;background-size:cover;background-position:center 20%}
 .side{width:440px;flex:none;display:flex;flex-direction:column;gap:16px}
 .panel{padding:16px 20px;background:#2b2161;display:flex;flex-direction:column;gap:10px}
@@ -129,7 +129,7 @@ const fullPhoto = id => !cfg.photos || !photos[id] ? Promise.resolve(null)
 function takeWithPhoto(e, r, img) {
   const n = String(e.name), one = r.n.length > 8 ? 110 : 150;
   return '<div class="take" style="padding:0;background:' + r.c + ';color:' + r.k + '"><div class="shot" style="background-image:url(\'' + esc(img) + '\')"></div><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div>' +
-    '<div class="up" style="position:absolute;left:630px;top:84px;font-size:' + Math.min(230, Math.floor(1210 / (0.6 * Math.max(5, n.length)))) + 'px;line-height:.9;font-weight:900;white-space:nowrap">' + esc(n) + '</div>' +
+    '<div class="up" id="takename" style="position:absolute;left:630px;top:84px;font-size:' + Math.min(230, Math.floor(1210 / (0.6 * Math.max(5, n.length)))) + 'px;line-height:.9;font-weight:900;white-space:nowrap">' + esc(n) + '</div>' +
     '<div style="position:absolute;left:630px;top:400px;width:740px"><div class="tr" style="font-size:36px;letter-spacing:.26em">Just hit</div><div class="up" style="margin-top:14px;font-size:' + one + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + r.n + '</div>' +
     '<div class="up" style="display:inline-block;margin-top:34px;padding:12px 26px;font-size:46px;font-weight:900;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</div><div style="margin-top:28px;font-size:44px;line-height:1.1;font-weight:700">' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</div></div>' + takeQR(r.k) + '</div>';
 }
@@ -142,7 +142,7 @@ function renderLadder() {
     const i = RANKS.indexOf(r);
     const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count || ((a.createdAt && a.createdAt.toMillis()) || 9e15) - ((b.createdAt && b.createdAt.toMillis()) || 9e15));
     return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + esc(r.p || 'Achieve rank') + '</div></div>' +
-      '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + (cfg.photos ? ' ph' : '') + '">' + icon(m, r) + '<span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
+      '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + (cfg.photos ? ' ph' + (photos[m.id] ? '' : ' ini') : '') + '">' + icon(m, r) + '<span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
   }).join('');
   // shrink names if a busy month overflows the ladder
   const L = $('ladder');
@@ -194,7 +194,8 @@ async function play() {
   const e = queue.shift(); showing = true;
   const r = RANKS[e.rank] || RANKS[0];
   const img = cfg.photos && e.type === 'rankup' ? await fullPhoto(e.member) : null;
-  if (img && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img)) $('overlay').innerHTML = takeWithPhoto(e, r, img);
+  if (img && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img)) { $('overlay').innerHTML = takeWithPhoto(e, r, img);
+    const nm = $('takename'); if (nm.offsetWidth > 1210) nm.style.fontSize = Math.floor(parseFloat(nm.style.fontSize) * 1210 / nm.offsetWidth) + 'px'; }
   else if (e.type === 'rankup') {
     $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:' + Math.min(200, Math.floor(1180 / (0.6 * Math.max(6, String(e.name).length)))) + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + esc(e.name) + '</div><div class="up" style="font-size:96px;line-height:.95;font-weight:900;white-space:nowrap">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:40px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div>' + takeQR(r.k) + '</div>';
   } else {

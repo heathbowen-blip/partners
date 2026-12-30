@@ -100,15 +100,16 @@ const extras = (id, up) => photosOn() ? (up ? '<button class="btn" type="button"
 // back = redraws the screen the member came from
 async function wireExtras(id, m, back) {
   if (!photosOn()) return;
-  const ink = app.style.color, bg = document.body.style.background;
   const home = () => back();
   const sh = document.getElementById('share');
-  if (sh) sh.onclick = async () => { sh.disabled = true; show('', NAVY); await PS.shareScreen(app, { name: m.name, count: m.count, studio: HC.name, handle: HC.ig, photo: await PS.getPhoto(HB, id) }, home); };
+  if (sh) sh.onclick = async () => { sh.disabled = true; show('<p>Making your card…</p>', NAVY);
+    try { await PS.shareScreen(app, { name: m.name, count: m.count, studio: HC.name, handle: HC.ig, photo: await PS.getPhoto(HB, id) }, home); }
+    catch (x) { home(); setTimeout(() => { const q = document.getElementById('pherr'); if (q) q.textContent = 'The card did not load. Try again.'; }, 1200); } };
   const box = document.getElementById('phbox'); if (!box) return;
   const cur = await PS.getPhoto(HB, id);
   if (!box.isConnected) return;
   box.innerHTML = '<label class="btn alt" for="pf" style="flex-direction:row;letter-spacing:0;border-color:currentColor;color:inherit"><span>' + (cur ? 'Change my photo' : 'Add my photo') + '</span><span aria-hidden="true">+</span></label><input id="pf" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0">' +
-    (cur ? '<div class="small" style="margin-top:10px"><a href="#" id="prm">Remove my photo</a></div>' : '<p style="font-size:15px;margin-top:8px">Optional. It shows on the TV when you rank up.</p>') + '<div class="err" id="pherr" role="alert"></div>';
+    (cur ? '<div class="small" style="margin-top:10px"><a href="#" id="prm">Remove my photo</a></div>' : '<p style="font-size:15px;margin-top:8px">Optional. It shows on the TV when you rank up.</p>') + '<div class="err" id="pherr" role="alert" style="color:inherit;font-weight:700"></div>';
   document.getElementById('pf').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     show('<p>Loading photo…</p>', NAVY);
@@ -258,7 +259,7 @@ async function checkIn(id, m) {
   const sref = doc(db, HB, 'scans', SC + '_' + id);
   const before = m.count || 0, after = before + 1;
   try {
-    if ((await getDoc(sref)).exists()) return already(m);
+    if ((await getDoc(sref)).exists()) return already(m, id);
     const b = writeBatch(db);
     b.set(sref, { member: id, cls: SC, code: K, at: serverTimestamp() });
     b.update(doc(db, HB, 'members', id), { count: increment(1), lastClass: SC });
@@ -299,13 +300,13 @@ function result(m, special, joined, id, again) {
   }
   wireSwitch(); wireExtras(id, m, () => result(m, special, joined, id, true));
 }
-function already(m) {
+function already(m, id) {
   const r = RANKS[rankIndex(m.count)];
   show(top() + '<div><div class="tr" style="font-size:18px">Already counted</div><div class="big" style="font-size:52px;margin-top:6px">You\'re in for this class</div></div>' +
     '<p>One point per class. Scan again after your next class.</p>' +
     '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:30px;font-weight:900">' + r.n + '</span><span class="up" style="font-weight:700">' + m.count + ' classes</span></div>' +
-    progress(m.count, null, 'rgba(255,255,255,.18)') + ladderLink() + notYou());
-  wireSwitch();
+    progress(m.count, null, 'rgba(255,255,255,.18)') + extras(id, rankIndex(m.count) > 0) + ladderLink() + notYou());
+  wireSwitch(); wireExtras(id, m, () => already(m, id));
 }
 // the studio's own prize names first (admin.html), then the check-in flow
 useConfig(S, cfg)

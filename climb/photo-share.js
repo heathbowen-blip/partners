@@ -25,6 +25,8 @@ export async function removePhoto(base, id) {
   b.delete(doc(db, base, 'photos', id)); b.delete(doc(db, base, 'photosFull', id));
   await b.commit();
 }
+// Firestore writes wait forever offline, so give up after ms and let the member retry.
+const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 export const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 
 // Positioning screen: drag to move, slider to zoom. Calls done(canvas) or cancel().
@@ -33,17 +35,16 @@ export async function cropper(el, file, done, cancel) {
   let im; try { im = await loadImg(url); } catch (e) { URL.revokeObjectURL(url); throw e; }
   URL.revokeObjectURL(url);
   el.innerHTML = '<div class="big" style="font-size:44px">Line it up</div><p>Drag to move. Keep your face near the top middle.</p>' +
-    '<canvas id="cv" width="' + W + '" height="' + H + '" style="width:min(100%,300px);align-self:center;touch-action:none;cursor:grab;background:#000" aria-label="Your photo"></canvas>' +
+    '<canvas id="cv" width="' + W + '" height="' + H + '" style="width:min(100%,240px);align-self:center;touch-action:none;cursor:grab;background:#000" aria-label="Your photo"></canvas>' +
     '<label for="zm">Zoom<input id="zm" type="range" min="1" max="4" step="0.01" value="1" style="padding:0;height:36px;background:none;accent-color:#f2c230"></label><div class="err" id="perr" role="alert"></div>' +
-    '<button class="btn" type="button" id="use"><span>Use this photo</span><span aria-hidden="true">→</span></button><button class="btn alt" type="button" id="cx"><span>Cancel</span></button>' +
-    '<p style="font-size:14px;opacity:.8">' + esc(PHOTO_TEXT) + '</p>';
+    '<p style="font-size:15px">' + esc(PHOTO_TEXT) + '</p><button class="btn" type="button" id="use"><span>Use this photo</span><span aria-hidden="true">→</span></button><button class="btn alt" type="button" id="cx"><span>Cancel</span></button>';
   window.scrollTo(0, 0);
   const cv = el.querySelector('#cv'), g = cv.getContext('2d'), fit = Math.max(W / im.naturalWidth, H / im.naturalHeight);
   let z = 1, x = (W - im.naturalWidth * fit) / 2, y = 0;
   const draw = () => {
     const w = im.naturalWidth * fit * z, h = im.naturalHeight * fit * z;
     x = Math.min(0, Math.max(W - w, x)); y = Math.min(0, Math.max(H - h, y));
-    g.drawImage(im, x, y, w, h);
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(im, x, y, w, h);
   };
   draw();
   let p = null;
@@ -54,7 +55,7 @@ export async function cropper(el, file, done, cancel) {
   el.querySelector('#cx').onclick = cancel;
   el.querySelector('#use').onclick = async e => {
     const b = e.currentTarget; b.disabled = true;
-    try { await done(cv); } catch (x) { el.querySelector('#perr').textContent = 'That photo did not save. Try again.'; b.disabled = false; }
+    try { await limit(done(cv), 15000); } catch (x) { el.querySelector('#perr').textContent = 'That photo did not save. Try again.'; b.disabled = false; }
   };
 }
 
@@ -79,10 +80,11 @@ export async function drawCard({ name, count, studio, handle, photo }) {
     g.font = '700 56px ' + F; g.fillStyle = '#fff'; g.textAlign = 'center'; spaced(count === 1 ? 'CLASS' : 'CLASSES', 540, 980); g.textAlign = 'left';
   }
   RANKS.forEach((q, k) => { g.fillStyle = q.c; g.fillRect(k * 1080 / 7, 0, 1080 / 7 + 1, 24); });
+  if (logo && im) { g.fillStyle = NAVY; g.fillRect(X - 24, 240, 248, 44 + 200 * logo.height / logo.width); }
   if (logo) g.drawImage(logo, X, 262, 200, 200 * logo.height / logo.width);
   g.fillStyle = r.k; g.font = '700 40px ' + F;
   const N = String(name).toUpperCase();
-  let y = top + 78; g.font = '700 ' + fitText(N + ' JUST HIT', M - 150, 48, 700) + 'px ' + F; spaced(N + ' JUST HIT', X, y);
+  let y = top + 78; g.font = '700 ' + fitText(N + ' JUST HIT', M - 8 * (N.length + 9), 48, 700) + 'px ' + F; spaced(N + ' JUST HIT', X, y);
   const big = fitText(r.n.toUpperCase(), M, 230); y += 34 + big * .74; g.fillText(r.n.toUpperCase(), X - 4, y);
   y += 72; g.font = '700 46px ' + F; g.fillText((count + (count === 1 ? ' class' : ' classes') + ' · Rank ' + (i + 1) + ' of 7').toUpperCase(), X, y);
   y += 34; for (let k = 0; k < 7; k++) { g.globalAlpha = k <= i ? 1 : .25; g.fillRect(X + k * 132, y, 120, 16); } g.globalAlpha = 1;
