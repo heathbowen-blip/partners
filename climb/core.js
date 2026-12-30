@@ -61,10 +61,10 @@ export const STUDIOS = {
 };
 
 // Load the studio's saved settings (prizes, class times, class length, goal) and keep them live.
-// Calls onChange after each update. The demo studio keeps the defaults.
+// Calls onChange after each update. The demo studio keeps the defaults. Returns a function that stops listening.
 export function loadConfig(S, cfg, onChange) {
-  if (!cfg || cfg.demo) { onChange && onChange(); return; }
-  onSnapshot(doc(db, 'studios', S, 'config', 'public'), d => {
+  if (!cfg || cfg.demo) { onChange && onChange(); return () => {}; }
+  return onSnapshot(doc(db, 'studios', S, 'config', 'public'), d => {
     const v = d.data();
     if (v) {
       RANKS.forEach(r => { if (EDITABLE.includes(r.id) && v.prizes && typeof v.prizes[r.id] === 'string') r.p = v.prizes[r.id]; });
