@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
     <li><b>Member signs up:</b> tap <b>Start next class</b>, then scan the code on the board with your phone and join.</li>
     <li><b>Earns a point:</b> tap <b>Start next class</b> again (a new code appears, like a new class), scan again. Your phone shows +1 and the board updates.</li>
     <li><b>Ranks up:</b> tap <b>1 away</b> next to your name below, <b>Start next class</b>, scan. Your phone shows the new rank and prize and the TV runs the takeover.</li>
+    <li><b>Photo and share card (draft):</b> tap <b>Add my photo</b> on your phone before you rank up, so it runs in the takeover. After you rank up, tap <b>Share my rank</b>.</li>
   </ol>
   <div class="btns">
     <button type="button" id="next">Start next class</button>
@@ -69,12 +70,18 @@ $('seed').onclick = async () => {
 };
 $('reset').onclick = async () => {
   say('Clearing…');
-  for (const c of ['members', 'scans', 'events', 'private', 'classes', 'state']) {
+  for (const c of ['members', 'scans', 'events', 'private', 'classes', 'state', 'photos', 'photosFull']) {
     const snap = await getDocs(collection(db, base, c));
     for (let i = 0; i < snap.docs.length; i += 400) { const b = writeBatch(db); snap.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
   }
   say('Demo cleared. On your phone, tap "Not you? Switch member" if it still remembers you.');
 };
+let withPhoto = new Set(), draw = () => {};
+onSnapshot(collection(db, base, 'photos'), s => { withPhoto = new Set(s.docs.map(d => d.id)); draw(); });
+async function dropPhoto(m) {
+  const b = writeBatch(db); b.delete(doc(db, base, 'photos', m.id)); b.delete(doc(db, base, 'photosFull', m.id));
+  await b.commit(); say(m.name + '\'s photo is off the board.');
+}
 async function plusOne(m) {
   await updateDoc(doc(db, base, 'members', m.id), { count: increment(1) });
   const after = m.count + 1;
@@ -87,9 +94,10 @@ async function oneAway(m) {
 }
 onSnapshot(collection(db, base, 'members'), snap => {
   const ms = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.id.startsWith('sample') - b.id.startsWith('sample')) || b.count - a.count);
-  $('list').innerHTML = ms.length ? ms.map(m => { const r = RANKS[rankIndex(m.count)];
-    return '<div class="m"><span class="sw" style="background:' + r.c + '"></span><span class="nm">' + esc(m.name) + ' · ' + m.count + ' · ' + r.n + (m.id.startsWith('sample') ? '' : ' (real phone)') + '</span><button type="button" data-a="one" data-id="' + esc(m.id) + '">+1 scan</button><button type="button" class="alt" data-a="away" data-id="' + esc(m.id) + '">1 away</button></div>'; }).join('') : '<p>No members yet.</p>';
-  $('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; const m = ms.find(x => x.id === b.dataset.id); if (!m) return; (b.dataset.a === 'one' ? plusOne : oneAway)(m).catch(err => say('Error: ' + err.message)); };
+  draw = () => { $('list').innerHTML = ms.length ? ms.map(m => { const r = RANKS[rankIndex(m.count)];
+    return '<div class="m"><span class="sw" style="background:' + r.c + '"></span><span class="nm">' + esc(m.name) + ' · ' + m.count + ' · ' + r.n + (m.id.startsWith('sample') ? '' : ' (real phone)') + '</span><button type="button" data-a="one" data-id="' + esc(m.id) + '">+1 scan</button><button type="button" class="alt" data-a="away" data-id="' + esc(m.id) + '">1 away</button>' + (withPhoto.has(m.id) ? '<button type="button" class="alt" data-a="photo" data-id="' + esc(m.id) + '">Remove photo</button>' : '') + '</div>'; }).join('') : '<p>No members yet.</p>'; };
+  draw();
+  $('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; const m = ms.find(x => x.id === b.dataset.id); if (!m) return; ({ one: plusOne, away: oneAway, photo: dropPhoto })[b.dataset.a](m).catch(err => say('Error: ' + err.message)); };
 });
 </script>
 </body>

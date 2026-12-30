@@ -92,6 +92,33 @@ const notYou = () => '<div class="small">Not you? <a href="#" id="switch">Switch
 function wireSwitch() { const a = document.getElementById('switch'); if (a) a.onclick = async e => { e.preventDefault(); store.del(); await setHome(S); askPhone(); }; }
 function fail(title, text) { show(top() + '<div class="big" style="font-size:52px">' + esc(title) + '</div><p>' + esc(text) + '</p>'); }
 
+// Member photo and share card: only loaded for studios with photos: true (core.js).
+let PS = null;
+const photosOn = () => !!(PS && HC && HC.photos);
+const extras = (id, up) => photosOn() ? (up ? '<button class="btn" type="button" id="share" style="margin-top:0;background:#fff;color:' + NAVY + '"><span>Share my rank</span><span aria-hidden="true">→</span></button>' : '') +
+  '<div id="phbox"></div>' : '';
+// back = redraws the screen the member came from
+async function wireExtras(id, m, back) {
+  if (!photosOn()) return;
+  const ink = app.style.color, bg = document.body.style.background;
+  const home = () => back();
+  const sh = document.getElementById('share');
+  if (sh) sh.onclick = async () => { sh.disabled = true; show('', NAVY); await PS.shareScreen(app, { name: m.name, count: m.count, studio: HC.name, handle: HC.ig, photo: await PS.getPhoto(HB, id) }, home); };
+  const box = document.getElementById('phbox'); if (!box) return;
+  const cur = await PS.getPhoto(HB, id);
+  if (!box.isConnected) return;
+  box.innerHTML = '<label class="btn alt" for="pf" style="flex-direction:row;letter-spacing:0;border-color:currentColor;color:inherit"><span>' + (cur ? 'Change my photo' : 'Add my photo') + '</span><span aria-hidden="true">+</span></label><input id="pf" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0">' +
+    (cur ? '<div class="small" style="margin-top:10px"><a href="#" id="prm">Remove my photo</a></div>' : '<p style="font-size:15px;margin-top:8px">Optional. It shows on the TV when you rank up.</p>') + '<div class="err" id="pherr" role="alert"></div>';
+  document.getElementById('pf').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    show('<p>Loading photo…</p>', NAVY);
+    try { await PS.cropper(app, f, async cv => { await PS.savePhoto(HB, id, cv); home(); }, home); }
+    catch (x) { home(); setTimeout(() => { const q = document.getElementById('pherr'); if (q) q.textContent = 'That picture would not open. Try another one.'; }, 1200); }
+  };
+  const rm = document.getElementById('prm');
+  if (rm) rm.onclick = async e => { e.preventDefault(); try { await PS.removePhoto(HB, id); home(); } catch (x) { document.getElementById('pherr').textContent = 'Could not remove it. Try again.'; } };
+}
+
 async function start() {
   if (!cfg || !C || !K) return fail('Scan the TV', 'Point your camera at the code on the lobby TV after class.');
   const cls = await getDoc(doc(db, base, 'classes', C));
@@ -136,9 +163,9 @@ function ready(id, m) {
     '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:30px;font-weight:900">' + r.n + '</span><span class="up" style="font-weight:700">' + (m.count || 0) + ' classes</span></div>' +
     progress(m.count || 0, null, 'rgba(255,255,255,.18)') +
     (away() ? '<p>This class counts toward your rank at F45 ' + esc(HC.name) + '.</p>' : '') +
-    '<button class="btn" type="button" id="go" style="min-height:72px;font-size:24px"><span>Count my class</span><span aria-hidden="true">→</span></button>' + notYou());
+    '<button class="btn" type="button" id="go" style="min-height:72px;font-size:24px"><span>Count my class</span><span aria-hidden="true">→</span></button>' + extras(id) + notYou());
   document.getElementById('go').onclick = () => { unlock(); checkIn(id, m); };
-  wireSwitch();
+  wireSwitch(); wireExtras(id, m, () => ready(id, m));
 }
 
 function signedUp(m) {
@@ -221,7 +248,7 @@ function askName(id, phone) {
       await b.commit();
       store.set(id);
       addDoc(collection(db, base, 'events'), { type: 'join', member: id, name, count: pts, rank: 0, at: serverTimestamp() }).catch(() => {});
-      result({ name, count: pts }, true, true);
+      result({ name, count: pts }, true, true, id);
     } catch (err) { document.getElementById('err').textContent = 'That did not go through. Check the code is still open and try again.'; f.querySelector('button').disabled = false; }
   };
 }
@@ -239,7 +266,7 @@ async function checkIn(id, m) {
   } catch (err) { return fail('Not counted', 'That scan did not go through. Check the code is still open and scan again.'); }
   const up = rankIndex(after) > rankIndex(before);
   if (up) addDoc(collection(db, HB, 'events'), { type: 'rankup', member: id, name: m.name, count: after, rank: rankIndex(after), at: serverTimestamp() }).catch(() => {});
-  result({ name: m.name, count: after }, up);
+  result({ name: m.name, count: after }, up, false, id);
 }
 
 const first = n => /^\S+ \S\.$/.test(String(n)) ? String(n).split(' ')[0] : String(n);   // 'Mia R.' -> Mia; nicknames stay whole
@@ -256,21 +283,21 @@ function progress(c, ink, track) {
     '<div class="bar" style="background:' + track + '"><div style="width:' + Math.max(4, x.pct) + '%;height:16px;background:' + (ink || x.n.c) + '"></div></div>' +
     '<p>' + (x.n.p ? 'Unlocks: ' + esc(x.n.p) + '.' : 'Next rank up.') + '</p></div>';
 }
-function result(m, special, joined) {
-  ding(special && !joined);   // joining gets the laser; a new rank gets laser + fanfare
+function result(m, special, joined, id, again) {
+  if (!again) ding(special && !joined);   // joining gets the laser; a new rank gets laser + fanfare
   const i = rankIndex(m.count), r = RANKS[i];
   if (special) { // join or rank-up
     show('<div style="position:absolute;left:0;right:0;top:0;height:12px;background:' + stripe() + '"></div>' + top() +
       '<div><div class="tr" style="font-size:20px">' + (joined ? 'Welcome, ' : 'Level up, ') + esc(first(m.name)) + '</div><div class="up" style="font-size:' + (r.n.length <= 7 ? 80 : r.n.length <= 9 ? 64 : 52) + 'px;line-height:.88;font-weight:900;margin-top:6px">' + r.n + '</div><div class="up" style="font-size:24px;font-weight:700;margin-top:6px">' + (m.count === 0 ? 'Signed up · Starts ' + esc(startOf(cfg)) : m.count + (m.count === 1 ? ' class' : ' classes') + ' · Rank ' + (i + 1) + ' of 7') + '</div></div>' +
       '<div style="padding:22px;background:#fff;color:' + NAVY + '"><div class="tr" style="font-size:14px">' + (r.p ? 'Prize unlocked' : 'New rank') + '</div><div class="up" style="font-size:40px;line-height:.95;font-weight:900;margin-top:8px">' + esc(r.p || 'You\'re on the board') + '</div><p style="margin-top:8px">' + (r.p ? (away() ? 'Pick it up at F45 ' + esc(HC.name) + '.' : 'Grab it from a coach after class.') : (away() ? 'Your name just moved on the board at F45 ' + esc(HC.name) + '.' : 'Look up: your name just moved on the lobby TV.')) + '</p></div>' +
-      progress(m.count, r.k, 'rgba(0,0,0,.15)') + ladderLink(r.k === NAVY ? NAVY : '#000') + notYou(), r.c, r.k);
+      progress(m.count, r.k, 'rgba(0,0,0,.15)') + extras(id, !joined) + ladderLink(r.k === NAVY ? NAVY : '#000') + notYou(), r.c, r.k);
   } else {
     show(top() + '<div><div class="tr" style="font-size:18px">Checked in, ' + esc(first(m.name)) + '</div><div style="display:flex;align-items:baseline;gap:14px;white-space:nowrap"><span style="font-size:104px;line-height:.9;font-weight:900">+1</span><span class="up" style="font-size:32px;font-weight:900">' + m.count + ' classes</span></div></div>' +
       '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:34px;line-height:1;font-weight:900">' + r.n + '</span><span class="tr" style="font-size:13px">Rank ' + (i + 1) + ' of 7</span></div>' +
       (away() ? '<p>Counted at F45 ' + esc(HC.name) + ', your home studio.</p>' : '') +
-      progress(m.count, null, 'rgba(255,255,255,.18)') + rungs(m.count) + ladderLink() + notYou());
+      progress(m.count, null, 'rgba(255,255,255,.18)') + rungs(m.count) + extras(id) + ladderLink() + notYou());
   }
-  wireSwitch();
+  wireSwitch(); wireExtras(id, m, () => result(m, special, joined, id, true));
 }
 function already(m) {
   const r = RANKS[rankIndex(m.count)];
@@ -282,6 +309,7 @@ function already(m) {
 }
 // the studio's own prize names first (admin.html), then the check-in flow
 useConfig(S, cfg)
+  .then(async () => { if (cfg && cfg.photos) { try { PS = await import('./photo-share.js'); } catch (e) {} } })
   .then(start).catch(() => fail('Something went wrong', 'Check your connection and scan the code again.'));
 </script>
 </body>

@@ -18,6 +18,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .badge{width:300px;flex:none;padding:10px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px}
 .names{flex:1;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-content:center}
 .chip{display:flex;gap:10px;align-items:baseline;padding:4px 12px;background:rgba(255,255,255,.08);font-size:var(--chip);line-height:1.3;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.ico{width:1.55em;height:1.55em;flex:none;align-self:center;display:grid;place-items:center;font-size:1em;line-height:1;overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:cover;display:block}
+.ico b{font-size:.62em}
+.chip.ph{padding-left:4px;align-items:center}
+.tight .ico:not(:has(img)){display:none}
+.tight .chip.ph:not(:has(img)){padding-left:12px}
+.shot{position:absolute;left:0;top:24px;bottom:0;width:560px;background-size:cover;background-position:center 20%}
 .side{width:440px;flex:none;display:flex;flex-direction:column;gap:16px}
 .panel{padding:16px 20px;background:#2b2161;display:flex;flex-direction:column;gap:10px}
 .line{display:flex;align-items:center;gap:12px;font-size:24px;line-height:30px;font-weight:700;text-transform:uppercase}
@@ -78,6 +85,7 @@ const $ = id => document.getElementById(id);
 if (!cfg) { document.body.innerHTML = '<p style="font:24px sans-serif;padding:40px">Unknown studio. Check the board link.</p>'; throw new Error('unknown studio'); }
 const base = 'studios/' + S;
 const loadedAt = Date.now();
+let photos = {};   // member id -> small photo, only for studios with photos: true
 let members = [], hot = null, hotTimer;
 
 // Fit the 1920x1080 board inside what the screen really shows. Some TV-stick browsers (e.g. Fire TV) report
@@ -113,6 +121,19 @@ function setPhaseText() {
 }
 setPhaseText();
 
+const initials = n => String(n).split(/\s+/).map(w => w.charAt(0)).join('').slice(0, 2);
+const icon = (m, r) => !cfg.photos ? '' : '<span class="ico" style="background:' + r.c + ';color:' + r.k + '">' + (photos[m.id] ? '<img alt="" src="' + esc(photos[m.id]) + '">' : '<b>' + esc(initials(m.name)) + '</b>') + '</span>';
+// Full picture for the takeover; 1.5 s at most, then it runs without one.
+const fullPhoto = id => !cfg.photos || !photos[id] ? Promise.resolve(null)
+  : Promise.race([getDoc(doc(db, base, 'photosFull', id)).then(d => d.exists() ? d.data().img : null).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 1500))]);
+function takeWithPhoto(e, r, img) {
+  const n = String(e.name), one = r.n.length > 8 ? 110 : 150;
+  return '<div class="take" style="padding:0;background:' + r.c + ';color:' + r.k + '"><div class="shot" style="background-image:url(\'' + esc(img) + '\')"></div><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div>' +
+    '<div class="up" style="position:absolute;left:630px;top:84px;font-size:' + Math.min(230, Math.floor(1210 / (0.6 * Math.max(5, n.length)))) + 'px;line-height:.9;font-weight:900;white-space:nowrap">' + esc(n) + '</div>' +
+    '<div style="position:absolute;left:630px;top:400px;width:740px"><div class="tr" style="font-size:36px;letter-spacing:.26em">Just hit</div><div class="up" style="margin-top:14px;font-size:' + one + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + r.n + '</div>' +
+    '<div class="up" style="display:inline-block;margin-top:34px;padding:12px 26px;font-size:46px;font-weight:900;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</div><div style="margin-top:28px;font-size:44px;line-height:1.1;font-weight:700">' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</div></div>' + takeQR(r.k) + '</div>';
+}
+
 function renderLadder() {
   const total = members.reduce((a, m) => a + (m.count || 0), 0);
   $('total').textContent = total.toLocaleString() + ' / ' + cfg.goal.toLocaleString() + ' classes';
@@ -121,11 +142,15 @@ function renderLadder() {
     const i = RANKS.indexOf(r);
     const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count || ((a.createdAt && a.createdAt.toMillis()) || 9e15) - ((b.createdAt && b.createdAt.toMillis()) || 9e15));
     return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + esc(r.p || 'Achieve rank') + '</div></div>' +
-      '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + '"><span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
+      '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + (cfg.photos ? ' ph' : '') + '">' + icon(m, r) + '<span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
   }).join('');
   // shrink names if a busy month overflows the ladder
   const L = $('ladder');
-  for (const px of [22, 20, 18, 16, 14]) { L.style.setProperty('--chip', px + 'px'); if (L.scrollHeight <= L.clientHeight + 1) break; }
+  const fits = sizes => sizes.some(px => { L.style.setProperty('--chip', px + 'px'); return L.scrollHeight <= L.clientHeight + 1; });
+  // with photos on, a full board drops the initials squares (keeps real photos) before names get small
+  L.classList.remove('tight');
+  if (!cfg.photos) fits([22, 20, 18, 16, 14]);
+  else if (!fits([22, 20, 18])) { L.classList.add('tight'); fits([20, 18, 16, 14]); }
   $('almost').innerHTML = members.map(m => ({ m, x: nextInfo(m.count) })).filter(o => o.x && o.x.left <= 2)
     .sort((a, b) => a.x.left - b.x.left || b.m.count - a.m.count).slice(0, 3)
     .map(o => '<div class="line"><span style="flex:1">' + esc(o.m.name) + '</span><span style="font-weight:400;text-transform:none">' + o.x.left + ' to</span><span style="color:' + o.x.n.c + ';font-weight:900">' + o.x.n.n + '</span></div>').join('') || '<div style="font-size:20px;opacity:.7">' + (phase(cfg) === 'signup' ? 'Points start ' + startDay + '. Sign up now.' : 'Scan after class to start climbing.') + '</div>';
@@ -164,11 +189,13 @@ setTimeout(rotate, 1500);
 
 // celebration queue: rank-up takeover 5 s, join toast 4 s
 const queue = []; let showing = false;
-function play() {
+async function play() {
   if (showing || !queue.length) return;
   const e = queue.shift(); showing = true;
   const r = RANKS[e.rank] || RANKS[0];
-  if (e.type === 'rankup') {
+  const img = cfg.photos && e.type === 'rankup' ? await fullPhoto(e.member) : null;
+  if (img && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img)) $('overlay').innerHTML = takeWithPhoto(e, r, img);
+  else if (e.type === 'rankup') {
     $('overlay').innerHTML = '<div class="take" style="background:' + r.c + ';color:' + r.k + '"><div style="position:absolute;left:0;right:0;top:0;height:24px;background:' + stripe() + '"></div><div class="tr" style="font-size:32px;letter-spacing:.3em">Level up · ' + esc(cfg.name) + '</div><div class="up" style="font-size:' + Math.min(200, Math.floor(1180 / (0.6 * Math.max(6, String(e.name).length)))) + 'px;line-height:.88;font-weight:900;white-space:nowrap">' + esc(e.name) + '</div><div class="up" style="font-size:96px;line-height:.95;font-weight:900;white-space:nowrap">Just hit ' + r.n + '</div><div style="margin-top:16px;display:flex;gap:24px;align-items:center;font-size:40px;font-weight:700"><span class="up" style="padding:10px 24px;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</span><span>' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</span></div>' + takeQR(r.k) + '</div>';
   } else {
     $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ranks, ' + esc(e.name) + '</div>';
@@ -193,6 +220,7 @@ onSnapshot(collection(db, base, 'members'), snap => {
   renderLadder();
   if (promoOn) renderPromo();
 });
+if (cfg.photos) onSnapshot(collection(db, base, 'photos'), snap => { photos = Object.fromEntries(snap.docs.map(d => [d.id, d.data().th])); renderLadder(); });
 onSnapshot(query(collection(db, base, 'events'), orderBy('at', 'desc'), limit(10)), snap => {
   const evts = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.at);
   renderFeed(evts);

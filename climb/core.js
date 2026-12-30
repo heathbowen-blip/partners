@@ -57,7 +57,8 @@ export const STUDIOS = {
     5: ['05:15', '06:15', '07:15', '08:15', '12:00', '14:00/60', '16:30'],
     6: ['08:30/60', '09:45/60']
   } }),
-  'demo': { name: 'Demo Studio', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true }
+  // photos: true turns on member photos and the share card (photo-share.js). Demo only until Heath approves; real studios also need firestore.rules for photos.
+  'demo': { name: 'Demo Studio', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true, photos: true }
 };
 
 // Load the studio's saved settings (prizes, class times, class length, goal) and keep them live.
