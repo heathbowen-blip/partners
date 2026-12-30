@@ -85,7 +85,8 @@ service cloud.firestore {
         return c.matches('^[a-z-]+~[0-9]{8}-[0-9]{4}$') && c.split('~')[0] != s && c.split('~')[0] in
           ['uptown-phoenix', 'santan-village', 'chandler-north', 'pecans', 'belmar', 'golden-triangle', 'north-thornton', 'parker', 'uptown-denver', 'west-highland'];
       }
-      function awayCls(c) { return get(/databases/$(db)/documents/studios/$(c.split('~')[0])/classes/$(c.split('~')[1])).data; }
+      function clsAt(v, k) { return get(/databases/$(db)/documents/studios/$(v)/classes/$(k)).data; }
+      function awayCls(c) { return clsAt(c.split('~')[0], c.split('~')[1]); }
       function codeOpen(k, code) { return code == k.code && request.time >= k.opens && request.time <= k.closes; }
       match /scans/{id} {
         allow read: if true;

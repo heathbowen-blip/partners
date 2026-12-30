@@ -49,6 +49,9 @@ const store = { get(h = H) { try { return localStorage.getItem('ctl:' + h); } ca
 let label = '';
 const FEE_TEXT = "I'm joining Climb the Ranks and agree to a one-time $10 participation fee charged to my studio account.";
 const startOf = c => c && c.season ? dayLabel(c, c.season.start) : '';
+// the dates a visitor's classes at this studio count: both studios' challenges must be running
+const visitFrom = () => cfg.season.start > HC.season.start ? startOf(cfg) : startOf(HC);
+const visitTo = () => cfg.season.end < HC.season.end ? endOf(cfg) : endOf(HC);
 const endOf = c => c && c.season ? dayLabel(c, c.season.end - 1) : '';
 let stopConfig = () => {};
 // Load a studio's own prize names, then go on (4 s at most, so a slow connection never blocks a check-in).
@@ -105,7 +108,7 @@ async function start() {
   // Not in this studio's challenge: if this phone is linked at exactly one other studio, credit that one.
   if (!cfg.demo) {
     const linked = [];
-    for (const h of others()) { const x = store.get(h); if (x) { const m = await getDoc(doc(db, 'studios/' + h, 'members', x)); if (m.exists()) linked.push([h, x, m.data()]); } }
+    for (const h of others()) { if (phase(STUDIOS[h]) === 'over') continue; const x = store.get(h); if (x) { const m = await getDoc(doc(db, 'studios/' + h, 'members', x)); if (m.exists()) linked.push([h, x, m.data()]); } }
     if (linked.length === 1) { await setHome(linked[0][0]); return visiting(linked[0][1], linked[0][2]); }
   }
   askPhone();
@@ -114,11 +117,14 @@ async function start() {
 // A member of another F45 taking class here. The home studio's dates decide whether the class counts.
 function visiting(id, m, go) {
   const hp = phase(HC);
-  if (hp === 'over') return fail('Challenge complete', 'Climb the Ranks at F45 ' + HC.name + ' ended ' + endOf(HC) + '. Thanks for climbing.');
+  if (hp === 'over') {
+    show(top() + '<div class="big" style="font-size:52px">Challenge complete</div><p>Climb the Ranks at F45 ' + esc(HC.name) + ' ended ' + esc(endOf(HC)) + '. Thanks for climbing.</p>' + ladderLink() + notYou());
+    return wireSwitch();
+  }
   if (hp !== 'live') return signedUp(m);
   if (phase(cfg) !== 'live') { // the TV here still shows the all-day sign-up code, which is not a class
     show(top() + '<div><div class="tr" style="font-size:18px">Hi, ' + esc(first(m.name)) + '</div><div class="big" style="font-size:52px;margin-top:6px">No class codes here yet</div></div>' +
-      '<p>F45 ' + esc(cfg.name) + ' starts ' + esc(startOf(cfg)) + '. From then on, classes you take here count toward your rank at F45 ' + esc(HC.name) + '.</p>' + ladderLink() + notYou());
+      '<p>F45 ' + esc(cfg.name) + ' starts ' + esc(startOf(cfg)) + '. Classes you take here count toward your rank at F45 ' + esc(HC.name) + ' from ' + esc(visitFrom()) + ' through ' + esc(visitTo()) + '.</p>' + ladderLink() + notYou());
     return wireSwitch();
   }
   return go ? checkIn(id, m) : ready(id, m);
@@ -137,7 +143,8 @@ function ready(id, m) {
 
 function signedUp(m) {
   show(top() + '<div><div class="tr" style="font-size:18px">You\'re signed up, ' + esc(first(m.name)) + '</div><div class="big" style="margin-top:6px">See you ' + esc(startOf(HC)) + '</div></div>' +
-    '<p>Every class from ' + esc(startOf(HC)) + ' through ' + esc(endOf(HC)) + ' counts' + (away() ? ' toward your rank at F45 ' + esc(HC.name) : '') + '. Scan the lobby TV after each class to climb.</p>' +
+    (away() ? '<p>Classes you take at F45 ' + esc(cfg.name) + ' from ' + esc(visitFrom()) + ' through ' + esc(visitTo()) + ' count toward your rank at F45 ' + esc(HC.name) + '.</p>'
+      : '<p>Every class from ' + esc(startOf(HC)) + ' through ' + esc(endOf(HC)) + ' counts. Scan the lobby TV after each class to climb.</p>') +
     '<div style="padding:14px 18px;background:' + RANKS[0].c + ';color:' + RANKS[0].k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:30px;font-weight:900">Rookie</span><span class="up" style="font-weight:700">In the ranks</span></div>' +
     ladderLink() + notYou());
   wireSwitch();
@@ -222,9 +229,9 @@ function askName(id, phone) {
 async function checkIn(id, m) {
   show(top() + '<p>Checking you in…</p>');
   const sref = doc(db, HB, 'scans', SC + '_' + id);
-  if ((await getDoc(sref)).exists()) return already(m);
   const before = m.count || 0, after = before + 1;
   try {
+    if ((await getDoc(sref)).exists()) return already(m);
     const b = writeBatch(db);
     b.set(sref, { member: id, cls: SC, code: K, at: serverTimestamp() });
     b.update(doc(db, HB, 'members', id), { count: increment(1), lastClass: SC });
