@@ -24,6 +24,8 @@ select{width:100%;appearance:none;-webkit-appearance:none;padding-right:44px;bac
 .err{color:#ffb3bd;font-size:16px;min-height:20px}
 .bar{height:16px;background:rgba(255,255,255,.18)}
 .rung{height:28px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:15px;font-weight:700;text-transform:uppercase}
+.igl{display:flex;align-items:center;gap:12px}
+.ig{width:26px;height:26px;flex:none;background:currentColor;-webkit-mask:url(ig.svg) center/contain no-repeat;mask:url(ig.svg) center/contain no-repeat}
 .small{font-size:14px;opacity:.75;text-align:center}
 .small a{color:inherit}
 </style>
@@ -109,7 +111,7 @@ function fail(title, text, retry) {
 // Member photo and share card: only loaded for studios with photos: true (core.js).
 let PS = null;
 const photosOn = () => !!(PS && HC && HC.photos);
-const extras = (id, up) => photosOn() ? (up ? '<button class="btn" type="button" id="share" style="margin-top:0;background:#fff;color:' + NAVY + '"><span>Share my rank</span><span aria-hidden="true">→</span></button>' : '') +
+const extras = (id, up) => photosOn() ? (up ? '<button class="btn" type="button" id="share" style="margin-top:0;background:#fff;color:' + NAVY + '"><span class="igl"><i class="ig" aria-hidden="true"></i>Share my rank</span><span aria-hidden="true">→</span></button>' : '') +
   '<div id="phbox"></div>' : '';
 // back = redraws the screen the member came from
 async function wireExtras(id, m, back) {
@@ -203,7 +205,7 @@ function askPhone() {
     e.preventDefault(); unlock();
     const phone = document.getElementById('ph').value;
     if (phone.replace(/\D/g, '').length < 10) { document.getElementById('err').textContent = 'Enter a 10-digit mobile number.'; return; }
-    f.querySelector('button').disabled = true;
+    f.querySelector('button').disabled = true; document.getElementById('err').textContent = '';
     const id = await memberId(S, phone);
     let m; try { m = await getDoc(doc(db, base, 'members', id)); }
     catch (x) { document.getElementById('err').textContent = 'That did not go through. Check your signal and try again.'; f.querySelector('button').disabled = false; return; }

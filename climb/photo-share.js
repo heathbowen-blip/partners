@@ -101,7 +101,7 @@ export async function shareScreen(el, info, back) {
   const file = new File([blob], 'climb-the-ranks.jpg', { type: 'image/jpeg' }), url = URL.createObjectURL(blob);
   let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
   el.innerHTML = '<div class="big" style="font-size:44px">Show it off</div><img src="' + url + '" alt="Your rank card" style="width:min(74%,46dvh * 9 / 16);min-width:200px;align-self:center;display:block">' +
-    (can ? '<button class="btn" type="button" id="sh"><span>Share my rank</span><span aria-hidden="true">→</span></button>' : '') +
+    (can ? '<button class="btn" type="button" id="sh"><span class="igl"><i class="ig" aria-hidden="true"></i>Share my rank</span><span aria-hidden="true">→</span></button>' : '') +
     '<a class="btn' + (can ? ' alt' : '') + '" download="climb-the-ranks.jpg" href="' + url + '"><span>Save the image</span><span aria-hidden="true">↓</span></a>' +
     '<p style="font-size:16px">' + (info.handle ? 'Tag <b>@' + esc(info.handle) + '</b> so we can reshare it.' : 'Tag your studio so we can reshare it.') + '</p><div class="err" id="serr" role="alert"></div><div class="small"><a href="#" id="bk">Back</a></div>';
   window.scrollTo(0, 0);
