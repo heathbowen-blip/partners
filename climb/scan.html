@@ -62,6 +62,9 @@ const store = { get(h = H) { try { return localStorage.getItem('ctl:' + h); } ca
   // mobile number, kept on this phone only: it proves a photo change comes from the member
   phone(v) { try { if (v) localStorage.setItem('ctlp:' + H, String(v).replace(/\D/g, '').slice(-10)); return localStorage.getItem('ctlp:' + H); } catch (e) { return null; } } };
 let label = '';
+// 'signup-...' codes only sign people up (0 classes). Before the season the TV shows them; during it they come from master.html.
+const signupCode = /^signup-/.test(C || '');
+const joining = () => signupCode || phase(cfg) === 'signup';
 const FEE_TEXT = "I'm joining Climb the Ranks and agree to a one-time $10 participation fee charged to my studio account.";
 const startOf = c => c && c.season ? dayLabel(c, c.season.start) : '';
 // the dates a visitor's classes at this studio count: both studios' challenges must be running
@@ -164,7 +167,7 @@ async function start() {
   if (ph === 'before') return fail('Not open yet', 'Sign-ups open ' + dayLabel(cfg, cfg.season.signup) + '.');
   if (ph === 'over') return fail('Challenge complete', 'Climb the Ranks has ended. Thanks for climbing.');
   const id = store.get();
-  if (id) { const m = await getDoc(doc(db, base, 'members', id)); if (m.exists()) return phase(cfg) === 'signup' ? signedUp(m.data()) : ready(id, m.data()); store.del(); }
+  if (id) { const m = await getDoc(doc(db, base, 'members', id)); if (m.exists()) return joining() ? signedUp(m.data()) : ready(id, m.data()); store.del(); }
   // Not in this studio's challenge: if this phone is linked at exactly one other studio, credit that one.
   if (!cfg.demo) {
     const linked = [];
@@ -181,7 +184,7 @@ function visiting(id, m, go) {
     show(top() + '<div class="big" style="font-size:52px">Challenge complete</div><p>Climb the Ranks at F45 ' + esc(HC.name) + ' ended ' + esc(endOf(HC)) + '. Thanks for climbing.</p>' + ladderLink() + notYou());
     return wireSwitch();
   }
-  if (hp !== 'live') return signedUp(m);
+  if (hp !== 'live' || signupCode && phase(cfg) === 'live') return signedUp(m);
   if (phase(cfg) !== 'live') { // the TV here still shows the all-day sign-up code, which is not a class
     show(top() + '<div><div class="tr" style="font-size:18px">Hi, ' + esc(first(m.name)) + '</div><div class="big" style="font-size:52px;margin-top:6px">No class codes here yet</div></div>' +
       '<p>F45 ' + esc(cfg.name) + ' starts ' + esc(startOf(cfg)) + '. Classes you take here count toward your rank at F45 ' + esc(HC.name) + ' from ' + esc(visitFrom()) + ' through ' + esc(visitTo()) + '.</p>' + ladderLink() + notYou());
@@ -202,6 +205,14 @@ function ready(id, m) {
 }
 
 function signedUp(m) {
+  if (phase(HC) === 'live') {   // already in, and this code doesn't count a class
+    const r = RANKS[rankIndex(m.count || 0)];
+    show(top() + '<div><div class="tr" style="font-size:18px">Hi, ' + esc(first(m.name)) + '</div><div class="big" style="font-size:52px;margin-top:6px">You\'re already in</div></div>' +
+      '<p>This code is only for signing up. To count a class, scan the lobby TV after class.</p>' +
+      '<div style="padding:14px 18px;background:' + r.c + ';color:' + r.k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:30px;font-weight:900">' + r.n + '</span><span class="up" style="font-weight:700">' + (m.count || 0) + (m.count === 1 ? ' class' : ' classes') + '</span></div>' +
+      extras(store.get()) + ladderLink() + notYou());
+    wireSwitch(); return wireExtras(store.get(), m, () => signedUp(m));
+  }
   show(top() + '<div><div class="tr" style="font-size:18px">You\'re signed up, ' + esc(first(m.name)) + '</div><div class="big" style="margin-top:6px">See you ' + esc(startOf(HC)) + '</div></div>' +
     (away() ? '<p>Classes you take at F45 ' + esc(cfg.name) + ' from ' + esc(visitFrom()) + ' through ' + esc(visitTo()) + ' count toward your rank at F45 ' + esc(HC.name) + '.</p>'
       : '<p>Every class from ' + esc(startOf(HC)) + ' through ' + esc(endOf(HC)) + ' counts. Scan the lobby TV after each class to climb.</p>') +
@@ -225,7 +236,7 @@ function askPhone() {
     const id = await memberId(S, phone);
     let m; try { m = await getDoc(doc(db, base, 'members', id)); }
     catch (x) { document.getElementById('err').textContent = 'That did not go through. Check your signal and try again.'; f.querySelector('button').disabled = false; return; }
-    if (m.exists()) { store.set(id); store.phone(phone); if (phase(cfg) === 'signup') signedUp(m.data()); else checkIn(id, m.data()); } else askName(id, phone);
+    if (m.exists()) { store.set(id); store.phone(phone); if (joining()) signedUp(m.data()); else checkIn(id, m.data()); } else askName(id, phone);
   };
 }
 
@@ -255,7 +266,7 @@ function askHome() {
 
 function askName(id, phone) {
   show(top() + '<div><div class="tr" style="font-size:16px">New here?</div><div class="big" style="margin-top:6px">Join the ranks</div></div>' +
-    '<p>' + (phase(cfg) === 'signup' ? 'Points start ' + esc(startOf(cfg)) + '. Sign up now, start as a Rookie and get your F45 towel.' : 'Today\'s class counts as your first. You start as a Rookie and get an F45 towel.') + '</p>' +
+    '<p>' + (phase(cfg) === 'signup' ? 'Points start ' + esc(startOf(cfg)) + '. Sign up now, start as a Rookie and get your F45 towel.' : signupCode ? 'Sign up now, start as a Rookie and get your F45 towel. Then scan the lobby TV after each class to climb.' : 'Today\'s class counts as your first. You start as a Rookie and get an F45 towel.') + '</p>' +
     '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="fn">First name<input id="fn" autocomplete="given-name" required maxlength="20"></label><label for="ln">Last name<input id="ln" autocomplete="family-name" required maxlength="30"></label>' +
     '<label for="nn">Board name (optional)<input id="nn" maxlength="16" autocomplete="off" placeholder="Your nickname"></label>' +
     '<p style="font-size:16px">On the board: <b class="up" id="preview">—</b></p>' +
@@ -273,7 +284,7 @@ function askName(id, phone) {
     if (!document.getElementById('ack').checked) { document.getElementById('err').textContent = 'Check the box to agree to the $10 participation fee.'; return; }
     f.querySelector('button').disabled = true;
     const name = boardName();   // nickname if they chose one, else first name + last initial
-    const pts = phase(cfg) === 'live' ? 1 : 0;   // sign-ups before the start join with 0 points
+    const pts = joining() ? 0 : 1;   // sign-up codes join with 0 classes; a class code counts that class
     try {
       const b = writeBatch(db);
       b.set(doc(db, base, 'scans', C + '_' + id), { member: id, cls: C, code: K, at: serverTimestamp() });
@@ -322,7 +333,7 @@ function result(m, special, joined, id, again) {
   const i = rankIndex(m.count), r = RANKS[i];
   if (special) { // join or rank-up
     show('<div style="position:absolute;left:0;right:0;top:0;height:12px;background:' + stripe() + '"></div>' + top() +
-      '<div><div class="tr" style="font-size:20px">' + (joined ? 'Welcome, ' : 'Level up, ') + esc(first(m.name)) + '</div><div class="up" style="font-size:' + (r.n.length <= 7 ? 80 : r.n.length <= 9 ? 64 : 52) + 'px;line-height:.88;font-weight:900;margin-top:6px">' + r.n + '</div><div class="up" style="font-size:24px;font-weight:700;margin-top:6px">' + (m.count === 0 ? 'Signed up · Starts ' + esc(startOf(cfg)) : m.count + (m.count === 1 ? ' class' : ' classes') + ' · Rank ' + (i + 1) + ' of 7') + '</div></div>' +
+      '<div><div class="tr" style="font-size:20px">' + (joined ? 'Welcome, ' : 'Level up, ') + esc(first(m.name)) + '</div><div class="up" style="font-size:' + (r.n.length <= 7 ? 80 : r.n.length <= 9 ? 64 : 52) + 'px;line-height:.88;font-weight:900;margin-top:6px">' + r.n + '</div><div class="up" style="font-size:24px;font-weight:700;margin-top:6px">' + (m.count === 0 ? 'Signed up' + (phase(cfg) === 'signup' ? ' · Starts ' + esc(startOf(cfg)) : '') : m.count + (m.count === 1 ? ' class' : ' classes') + ' · Rank ' + (i + 1) + ' of 7') + '</div></div>' +
       '<div style="padding:22px;background:#fff;color:' + NAVY + '"><div class="tr" style="font-size:14px">' + (r.p ? 'Prize unlocked' : 'New rank') + '</div><div class="up" style="font-size:40px;line-height:.95;font-weight:900;margin-top:8px">' + esc(r.p || 'You\'re on the board') + '</div><p style="margin-top:8px">' + (r.p ? (away() ? 'Pick it up at F45 ' + esc(HC.name) + '.' : 'Grab it from a coach after class.') : (away() ? 'Your name just moved on the board at F45 ' + esc(HC.name) + '.' : 'Look up: your name just moved on the lobby TV.')) + '</p></div>' +
       progress(m.count, r.k, 'rgba(0,0,0,.15)') + extras(id, !joined) + ladderLink(r.k === NAVY ? NAVY : '#000') + notYou(), r.c, r.k);
   } else {

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Climb the Ranks · master</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
 <link rel="stylesheet" href="climb.css">
 <style>
@@ -43,6 +44,10 @@ button:disabled{opacity:.5;cursor:default}
 .status{position:sticky;bottom:0;margin-top:16px;padding:12px 14px;background:#fff;font-size:16px;border-left:6px solid var(--navy);box-shadow:0 -2px 10px rgba(33,21,81,.12)}
 .status:empty{display:none}
 .status.ok{border-color:#1fb58f}.status.err{border-color:#d6001c}
+.qr{background:#fff;padding:16px;margin-top:14px;display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center}
+.qr>div:last-child{flex:1 1 240px}
+#qr{width:212px;height:212px;padding:6px;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700}
+#qr canvas,#qr img{width:200px;height:200px}
 .box{background:#fff;padding:18px;margin-top:18px;max-width:460px}
 @media(max-width:700px){h1{font-size:36px}.st{grid-template-columns:repeat(3,minmax(0,1fr))}.st b{grid-column:1/-1}.m{grid-template-columns:minmax(0,1fr)}.act{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 </style>
@@ -57,9 +62,9 @@ button:disabled{opacity:.5;cursor:default}
 </div>
 <script type="module">
 // Heath's view of every studio. Who may open it is decided by master() in firestore.rules, not by this page.
-import { db, RANKS, STUDIOS, DEFAULT_PRIZES, EDITABLE, esc, stripe, rankIndex } from './core.js';
+import { db, RANKS, STUDIOS, DEFAULT_PRIZES, EDITABLE, esc, stripe, rankIndex, phase, randomCode, dayLabel } from './core.js';
 // Always read from the server: a cached or empty offline answer must never look like the real list.
-import { collection, doc, getDocFromServer as getDoc, getDocsFromServer as getDocs, query, where, writeBatch, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { collection, doc, getDocFromServer as getDoc, getDocsFromServer as getDocs, query, where, writeBatch, setDoc, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const $ = id => document.getElementById(id), app = $('app'), auth = getAuth();
@@ -134,13 +139,40 @@ function draw() {
   const left = RANKS.filter(r => d.prizes[r.id]).map(r => [r, d.members.filter(m => rankIndex(m.count) >= RANKS.indexOf(r) && !m.prizes[r.id])]).filter(x => x[1].length);
   app.innerHTML = '<div class="bar"><h2>' + esc(STUDIOS[s].name) + '</h2><button type="button" class="alt" id="bk">All studios</button><button type="button" class="alt" id="re">Refresh</button><button type="button" class="alt" id="dl"' + (d.members.length ? '' : ' disabled') + '>Download list</button></div>' +
     '<p>' + num(d.members.length) + ' signed up · ' + num(sum(d.members, m => m.count)) + ' of ' + num(d.goal) + ' classes</p>' +
+    '<div class="qr"><div id="qr">Loading…</div><div><h2 style="font-size:19px">Sign-up code</h2><p id="qrt">The member scans this with their phone camera.</p></div></div>' +
     (left.length ? '<h2 style="font-size:19px;margin-top:20px">Prizes to hand out</h2><div class="list" style="margin-top:8px">' + left.map(([r, l]) => '<div class="todo"><i class="rk" style="font-style:normal;background:' + r.c + ';color:' + r.k + '">' + esc(r.n) + '</i><span>' + esc(d.prizes[r.id]) + ': ' + l.length + '</span><button type="button" class="alt" data-all="' + r.id + '">Mark all given</button></div>').join('') + '</div>' : '') +
     '<div class="bar" style="margin-top:24px"><h2 style="font-size:19px">Members</h2><input type="search" id="q" placeholder="Search name or phone" aria-label="Search name or phone"></div><div class="list" id="ml"></div>';
   $('q').value = find; $('q').oninput = () => { find = $('q').value; members(); };
   $('bk').onclick = home; $('re').onclick = () => studio(s); $('dl').onclick = csv;
   app.querySelectorAll('[data-all]').forEach(b => { b.onclick = () => markAll(b, b.dataset.all); });
-  members();
+  members(); qr(s);
 }
+// Sign-up code for one studio: joins at 0 classes and never counts a class (scan.html, firestore.rules). A code lasts at most
+// 3 hours, so it renews every 2 while the page is open. Before the season this is the same code the lobby TV shows.
+let shown = {};
+async function qr(s) {
+  const box = $('qr'), cfg = STUDIOS[s], ph = phase(cfg); if (!box) return;
+  const text = t => { $('qrt').textContent = t; };
+  if (ph === 'over') { box.textContent = 'Closed'; return text('The challenge has ended, so sign-ups are closed.'); }
+  const B = 2 * 3600000, b0 = Math.floor(Date.now() / B) * B, id = (ph === 'signup' ? 'signup-' : 'signup-live-') + b0;
+  try {
+    if (shown.s !== s || shown.id !== id) {
+      const r = ref(s, 'classes', id); let d = await getDoc(r);
+      if (!d.exists()) {
+        const closes = Math.min(b0 + B + 50 * 60000, cfg.season ? (ph === 'signup' ? cfg.season.start : cfg.season.end) : Infinity);
+        try { await done(setDoc(r, { code: randomCode(), opens: Timestamp.fromMillis(b0), closes: Timestamp.fromMillis(closes), label: ph === 'signup' ? 'Sign up anytime' : 'Sign up' })); } catch (e) { /* the TV or another tab made it first */ }
+        d = await getDoc(r);
+      }
+      shown = { s, id, code: d.data().code };
+    }
+    if (open !== s || !box.isConnected) return;
+    const url = new URL('scan.html', location.href).href + '?s=' + encodeURIComponent(s) + '&c=' + encodeURIComponent(shown.id) + '&k=' + encodeURIComponent(shown.code);
+    if (box.dataset.id !== s + shown.id) { box.textContent = ''; box.dataset.id = s + shown.id; box.dataset.url = url; new QRCode(box, { text: url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); }
+    text('The member scans this with their phone camera. They join as a Rookie with 0 classes' + (ph === 'signup' ? ', and points start ' + dayLabel(cfg, cfg.season.start) : '') + '. Then tap Refresh to see them below. The code changes every 2 hours, so don\'t print or save it.');
+  } catch (e) { if (box.isConnected && !box.dataset.id) { box.textContent = 'No code'; text('The code didn\'t load. Check your connection and tap Refresh.'); } }
+}
+setInterval(() => { if (open && !document.hidden) qr(open); }, 30000);
+document.addEventListener('visibilitychange', () => { if (open && !document.hidden) qr(open); });
 function members() {
   const s = open, d = all[s], q = find.trim().toLowerCase(), qd = q.replace(/\D/g, '');
   const l = d.members.filter(m => !q || (nameOf(m) + ' ' + m.board).toLowerCase().includes(q) || (qd.length > 2 && m.phone.includes(qd)));

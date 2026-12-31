@@ -104,16 +104,19 @@ service cloud.firestore {
             : codeOpen(cls(request.resource.data.cls), request.resource.data.code))
           && request.resource.data.at == request.time;
       }
+      // 'signup-...' codes only add a member at 0 classes, before or during the season. They never count a class.
+      function signupCls(c) { return c.matches('^signup-.*'); }
       match /members/{m} {
         allow read: if true;
         allow delete: if master();
         allow create: if request.resource.data.keys().hasOnly(['name', 'count', 'lastClass', 'createdAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 24
-          && ((request.resource.data.count == 1 && inSeason()) || (request.resource.data.count == 0 && preSeason()))
+          && ((request.resource.data.count == 1 && inSeason() && !signupCls(request.resource.data.lastClass))
+            || (request.resource.data.count == 0 && (preSeason() || (inSeason() && signupCls(request.resource.data.lastClass)))))
           && scanNew(m, request.resource.data.lastClass);
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'lastClass'])
           && request.resource.data.count == resource.data.count + 1
-          && inSeason()
+          && inSeason() && !signupCls(request.resource.data.lastClass)
           && scanNew(m, request.resource.data.lastClass);
       }
       // Fee charged and prizes handed out, ticked on the master page.
