@@ -58,15 +58,18 @@ button:disabled{opacity:.5;cursor:default}
 <script type="module">
 // Heath's view of every studio. Who may open it is decided by master() in firestore.rules, not by this page.
 import { db, RANKS, STUDIOS, DEFAULT_PRIZES, EDITABLE, esc, stripe, rankIndex } from './core.js';
-import { collection, doc, getDoc, getDocs, query, where, writeBatch, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+// Always read from the server: a cached or empty offline answer must never look like the real list.
+import { collection, doc, getDocFromServer as getDoc, getDocsFromServer as getDocs, query, where, writeBatch, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const $ = id => document.getElementById(id), app = $('app'), auth = getAuth();
 const ids = Object.keys(STUDIOS).filter(k => !STUDIOS[k].demo);
 $('stripe').style.background = stripe();
 const say = (t, kind) => { $('status').textContent = t || ''; $('status').className = 'status' + (kind ? ' ' + kind : ''); };
+// Writes wait forever without a connection, so stop waiting after 15 s and say so.
+const done = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
 const denied = e => /permission/i.test((e && (e.code || '') + e.message) || '');
-const why = e => denied(e) ? 'This Google account doesn\'t have access.' : 'That didn\'t go through. Check your connection and try again.';
+const why = e => (e && e.message) === 'timeout' ? 'No answer after 15 seconds. Check your connection, then tap Refresh to see what was saved.' : denied(e) ? 'This Google account doesn\'t have access.' : 'That didn\'t go through. Check your connection and try again.';
 const col = (s, c) => collection(db, 'studios', s, c), ref = (s, c, id) => doc(db, 'studios', s, c, id);
 const byId = snap => new Map(snap.docs.map(d => [d.id, d.data()]));
 
@@ -77,7 +80,7 @@ async function loadStudio(s) {
   const prizes = Object.fromEntries(RANKS.map(r => [r.id, EDITABLE.includes(r.id) ? (cfg.prizes || {})[r.id] ?? DEFAULT_PRIZES[r.id] : r.p]));
   const members = m.docs.map(d => {
     const v = d.data(), x = priv.get(d.id) || {}, k = given.get(d.id) || {};
-    return { id: d.id, board: v.name, count: v.count, joined: v.createdAt ? v.createdAt.toMillis() : 0, first: x.first || '', last: x.last || '', phone: x.phone || '',
+    return { id: d.id, board: String(v.name || ''), count: Number(v.count) || 0, joined: (v.createdAt && v.createdAt.toMillis && v.createdAt.toMillis()) || 0, first: String(x.first || ''), last: String(x.last || ''), phone: String(x.phone || ''),
       fee: !!k.fee, prizes: k.prizes || {}, th: (photos.get(d.id) || {}).th || '', blocked: 'key' in (pa.get(d.id) || {}) };
   }).sort((x, y) => y.count - x.count || x.joined - y.joined);
   return all[s] = { members, prizes, goal: cfg.goal || STUDIOS[s].goal };
@@ -148,21 +151,23 @@ function members() {
       '<div class="act">' + (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.th) ? '<img alt="" width="56" height="56" src="' + m.th + '"><button type="button" class="alt" data-act="photo">Remove photo</button>' : m.blocked ? '<button type="button" class="alt" data-act="allow">Allow photos again</button>' : '') + '<button type="button" class="alt" data-act="ask">Remove member</button></div></div>'; }).join('')
     : '<p>' + (d.members.length ? 'No match.' : 'Nobody has signed up yet.') + '</p>';
 }
-const save = (s, m) => setDoc(ref(s, 'given', m.id), { fee: m.fee, prizes: m.prizes });
+// Only the box that changed is written, so another open tab can't undo it.
+const save = (s, m, change) => done(setDoc(ref(s, 'given', m.id), change, { merge: true }));
 app.addEventListener('change', async e => {
   const b = e.target, row = b.closest('.m'); if (!row || b.type !== 'checkbox') return;
   const s = open, m = all[s].members.find(x => x.id === row.dataset.id), was = { fee: m.fee, prizes: { ...m.prizes } };
   if ('fee' in b.dataset) m.fee = b.checked; else m.prizes = { ...m.prizes, [b.dataset.p]: b.checked };
-  b.disabled = true;
-  try { await save(s, m); say('Saved.', 'ok'); if (open === s) { const y = scrollY; draw(); scrollTo(0, y); } }
+  b.disabled = true; say('Saving…');
+  try { await save(s, m, 'fee' in b.dataset ? { fee: b.checked } : { prizes: { [b.dataset.p]: b.checked } }); say('Saved.', 'ok'); if (open === s) { const y = scrollY; draw(); scrollTo(0, y); } }
   catch (x) { Object.assign(m, was); b.checked = !b.checked; b.disabled = false; say(why(x), 'err'); }
 });
 async function markAll(b, rid) {
   const s = open, d = all[s], i = RANKS.findIndex(r => r.id === rid), l = d.members.filter(m => rankIndex(m.count) >= i && !m.prizes[rid]);
-  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Yes, all ' + l.length + ' given'; return; }
+  if (!b.dataset.sure) { b.dataset.sure = Date.now(); b.textContent = 'Yes, all ' + l.length + ' given'; return; }
+  if (Date.now() - b.dataset.sure < 900) return;   // a double-tap is not a yes
   b.disabled = true; say('Saving…');
   try {
-    for (let k = 0; k < l.length; k += 400) { const w = writeBatch(db); l.slice(k, k + 400).forEach(m => w.set(ref(s, 'given', m.id), { fee: m.fee, prizes: { ...m.prizes, [rid]: true } })); await w.commit(); l.slice(k, k + 400).forEach(m => { m.prizes = { ...m.prizes, [rid]: true }; }); }
+    for (let k = 0; k < l.length; k += 400) { const w = writeBatch(db); l.slice(k, k + 400).forEach(m => w.set(ref(s, 'given', m.id), { prizes: { [rid]: true } }, { merge: true })); await done(w.commit()); l.slice(k, k + 400).forEach(m => { m.prizes = { ...m.prizes, [rid]: true }; }); }
     say('Saved.', 'ok');
   } catch (e) { say(why(e), 'err'); }
   if (open === s) draw();
@@ -181,7 +186,7 @@ app.addEventListener('click', async e => {
   try {
     if (act === 'remove') { await removeMember(s, m.id); d.members = d.members.filter(x => x !== m); say(nameOf(m) + ' is out of the challenge.', 'ok'); }
     if (act === 'photo') { await (await import('./photo-share.js')).removePhoto('studios/' + s, m.id, { key: 'master' }); m.th = ''; m.blocked = true; say('Photo removed. ' + nameOf(m) + ' can\'t add another one unless you allow it.', 'ok'); }
-    if (act === 'allow') { const w = writeBatch(db); w.delete(ref(s, 'photoAuth', m.id)); await w.commit(); m.blocked = false; say(nameOf(m) + ' can add a photo again.', 'ok'); }
+    if (act === 'allow') { const w = writeBatch(db); w.delete(ref(s, 'photoAuth', m.id)); await done(w.commit()); m.blocked = false; say(nameOf(m) + ' can add a photo again.', 'ok'); }
     if (open === s) { const y = scrollY; draw(); scrollTo(0, y); }
   } catch (x) { b.disabled = false; say(why(x), 'err'); }
 });
@@ -189,7 +194,7 @@ app.addEventListener('click', async e => {
 async function removeMember(s, id) {
   const [sc, ev] = await Promise.all([getDocs(query(col(s, 'scans'), where('member', '==', id))), getDocs(query(col(s, 'events'), where('member', '==', id)))]);
   const refs = [...sc.docs, ...ev.docs].map(x => x.ref).concat(['given', 'photos', 'photosFull', 'photoAuth', 'private', 'members'].map(c => ref(s, c, id)));
-  for (let k = 0; k < refs.length; k += 400) { const w = writeBatch(db); refs.slice(k, k + 400).forEach(r => w.delete(r)); await w.commit(); }
+  for (let k = 0; k < refs.length; k += 400) { const w = writeBatch(db); refs.slice(k, k + 400).forEach(r => w.delete(r)); await done(w.commit()); }
 }
 const cell = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
 function csv() {
