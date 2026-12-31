@@ -110,6 +110,29 @@
   .noshow.on{color:var(--navy);font-weight:700}
   .send{width:100%;padding:17px;font-weight:900;font-size:17px;letter-spacing:.08em;text-transform:uppercase;border:0;background:var(--navy);color:#fff}
   .send:disabled{background:#b9b4cc}
+  /* Feedback pass (Heath, Dec 30 2026): done = green, still needed = amber, blocking after a tap = red. */
+  .send.ready{background:#12784a}
+  .bycard{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:10px 12px;border:1px solid #e8c97a;background:#FFF6E0}
+  .bycard.ok{border-color:#12784a;background:#E1F5EE}
+  .bycard label{font-size:12px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;color:var(--navy);flex:none}
+  .bycard select{flex:1;font-size:16px;padding:10px;border:1px solid #dcd9e6;background:#fff}
+  .prog{margin:12px 0 8px;padding:10px 12px;font-size:14px;font-weight:700;border:1px solid #e8c97a;background:#FFF6E0;color:#7a5600}
+  .prog.ready{border-color:#12784a;background:#E1F5EE;color:#0F6E56}
+  .prog b{margin-right:6px}
+  .need{outline:3px solid #c0392b !important;outline-offset:3px;animation:needp 1s ease 2}
+  @keyframes needp{50%{outline-color:#f5b7b1}}
+  .missing{margin:8px 0;padding:12px;border:1px solid #c0392b;background:#FDECEA;color:#8a1c12;font-size:15px;font-weight:700}
+  .missing button{display:inline-block;margin:6px 6px 0 0;padding:8px 10px;border:1px solid #c0392b;background:#fff;color:#8a1c12;font-weight:700;font-size:14px}
+  .stepok{display:block;margin-top:8px;font-size:14px;font-weight:700;color:#0F6E56}
+  .stepok.wait{color:#7a5600}.stepok.bad{color:#8a1c12}
+  .outcomes button.on{background:#12784a !important;border-color:#12784a !important;color:#fff !important}
+  .outcomes button.on::before,.noshow.on::before{content:"\2713  "}
+  .check.prog2{font-size:10px;letter-spacing:.12em;font-weight:700;color:#7a5600;background:#FFF6E0;padding:4px 6px}
+  .check.sent{color:#0F6E56;background:#E1F5EE;padding:4px 6px}
+  .card.done{border-left:6px solid #12784a}
+  .card.inprog{border-left:6px solid #e0a800}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#12784a;color:#fff;padding:12px 18px;font-weight:800;font-size:15px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+  #toast.on{opacity:1}
   .privacy{font-size:13px;color:var(--grey);margin-top:10px;line-height:1.35}
   .sent{color:var(--navy);font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:12px 1px 2px}
   .err{color:var(--black);font-weight:700;font-size:14px;padding:12px 1px 2px}
@@ -2689,7 +2712,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "d3e14a10721c";
+var PAGE_VERSION = "c6417714dd25";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2994,6 +3017,7 @@ function fillCoaches(){   // re-run when the live roster arrives, so tonight's s
   if (pick && findCoach(coaches, pick)) pick = findCoach(coaches, pick);   // "Michael Mckinzie" (schedule) = "Michael McKinzie" (roster)
   else if (pick) bySel.appendChild(new Option(pick, pick));
   bySel.value = pick;
+  if (typeof Event === "function") bySel.dispatchEvent(new Event("refill")); // the cards' own "Your name" boxes copy the new list (not a coach's pick, so no "change")
 }
 // Coach names match case-insensitively, ignoring extra spaces (checklist E2): the schedule, the coach list and Mindbody's
 // roster spell the same coach differently ("Mckinzie" / "McKinzie"), which used to give two entries and miss the default.
@@ -3216,7 +3240,9 @@ function card(p){
   if (p.lo) g.appendChild(el("div","lflag","Left off tonight’s post by " + p.lo));
   if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
-  var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "SENT" : "›"); head.appendChild(chk);
+  var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "\u2713 SENT" : "›"); head.appendChild(chk);
+  // In progress = something on this card is saved or ticked but it is not sent yet (amber); sent = green.
+  function markProgress(){ if (store("sent:"+p.i)) return; var any = !!panel.querySelector(".photo-prev img, .photo-prev video, .pstick.on, .outcomes button.on, .noshow.on") || !!store("pp:" + p.i); c.classList.toggle("inprog", any); chk.className = "check" + (any ? " prog2" : ""); chk.textContent = any ? "IN PROGRESS" : "›"; }
   if (store("sent:"+p.i)) c.classList.add("done");
   head.addEventListener("click", function(){ c.classList.toggle("open"); });
   c.appendChild(head);
@@ -3232,7 +3258,7 @@ function card(p){
     });
     panel.appendChild(rmWi);
   }
-  if (p.k === "First class") addProfilePhoto(panel, p);
+  if (p.k === "First class") addProfilePhoto(panel, p, function(){ markProgress(); });
   var phoneInput = null;
   if (needsPhone(p)) {
     var pb = el("div","phonebox");
@@ -3265,7 +3291,7 @@ function card(p){
     panel.appendChild(nameInput);
   }
   var isMile = p.k === "Milestone" || p.k === "Birthday", isFirst = p.k === "First class", isPassport = p.k === "Passport";
-  var verdict = null, mic = null, ta = null, photo = null, photoName = "", photoLink = "", voice = null, voiceName = "", voiceBox = null;
+  var verdict = null, mic = null, ta = null, photo = null, photoName = "", photoLink = "", voice = null, voiceName = "", voiceBox = null, uploading = false;
   function addPhotoPicker(btnClass, label, hintText, nameTag){
     // Two ways in (Heath, Dec 3 2026): the main button opens the camera directly; the small one opens the camera roll.
     // Android ignores capture when one input accepts both photos and videos and opens the gallery instead (Heath, Dec 17 2026),
@@ -3289,13 +3315,13 @@ function card(p){
     var base = (p.n || "member").replace(/[^A-Za-z0-9]+/g, "-") + "-" + nameTag;
     var handle = function(fin){
       var f = fin.files && fin.files[0]; if (!f) return;
-      prev.innerHTML = ""; photo = null; photoLink = "";
+      prev.innerHTML = ""; photo = null; photoLink = ""; uploading = false;
       if (/^video\//.test(guessMime(f))) {
         // Clips up to 500 MB go straight to Drive; anything bigger goes to the studio content upload form.
         if (f.size <= VIDEO_MAX) {
           photo = f; photoName = base + "." + ((f.name.split(".").pop() || "mp4").toLowerCase());
           var v = document.createElement("video"); v.src = URL.createObjectURL(f); v.controls = true; v.playsInline = true; v.muted = true; prev.appendChild(v);
-          setLabels("video");
+          setLabels("video"); saveNow();
         } else {
           var big = el("div","bigvid");
           big.appendChild(el("div", null, "That video is " + Math.round(f.size / 1e6) + " MB, too big to send here (limit " + Math.round(VIDEO_MAX / 1e6) + " MB). Upload it to the studio content folder instead:"));
@@ -3310,7 +3336,19 @@ function card(p){
         photo = blob; photoName = base + ".jpg";
         var im = document.createElement("img"); im.src = URL.createObjectURL(blob); prev.appendChild(im);
         setLabels("photo");
+        saveNow();
       });
+    };
+    // Saved the moment it is taken (Heath, Dec 30 2026), like the profile photo: nothing waits for Send, so the coach can move on.
+    var stat = el("span","stepok"); prev.parentNode.insertBefore(stat, prev.nextSibling);
+    var saveNow = function(){
+      var kind = UPLOAD_KIND[p.k]; if (!photo || !kind) return;
+      if (!ENDPOINT) { stat.className = "stepok"; stat.textContent = "\u2713 Saved (demo: not uploaded)"; photoLink = "demo"; markProgress(); upd(); toast("Photo saved"); return; }
+      if (!ROSTER_KEY) { stat.className = "stepok bad"; stat.textContent = noCodeMsg(); return; }
+      var mine = photo; uploading = true; stat.className = "stepok wait"; stat.textContent = "Saving… 0%"; upd();
+      uploadToDrive(mine, photoName, kind, function(pct){ if (photo === mine) stat.textContent = "Saving… " + pct + "%"; })
+        .then(function(link){ if (photo !== mine) return; uploading = false; photoLink = link || "uploaded"; stat.className = "stepok"; stat.textContent = "\u2713 Saved to the studio's Drive. You can move on."; markProgress(); upd(); toast("Photo saved"); })
+        .catch(function(e){ if (photo !== mine) return; uploading = false; stat.className = "stepok bad"; stat.textContent = "Didn't save (" + (e && e.message || "error") + "). Check your signal and take it again."; upd(); });
     };
     fin.addEventListener("change", function(){ handle(fin); });
     vfin.addEventListener("change", function(){ handle(vfin); });
@@ -3343,14 +3381,51 @@ function card(p){
     outs.appendChild(ob);
   });
   panel.appendChild(outs);
-  var send = el("button","send","Send"); send.disabled = true; panel.appendChild(send);
+  // Who is sending, right above Send (Heath, Dec 30 2026: an empty Coach box off-screen at the top used to block Send unseen).
+  // It is the same choice as the Coach box at the top: changing either changes both.
+  var byWrap = el("div","bycard"), byLab = el("label", null, "Your name"), byCard = el("select"); byCard.id = "byc-" + p.i; byLab.htmlFor = byCard.id;
+  byWrap.appendChild(byLab); byWrap.appendChild(byCard); panel.appendChild(byWrap);
+  function syncBy(){ byCard.innerHTML = ""; [].forEach.call(bySel.options, function(o){ byCard.appendChild(new Option(o.text, o.value)); }); byCard.value = bySel.value; byWrap.classList.toggle("ok", !!bySel.value); }
+  byCard.addEventListener("change", function(){ bySel.value = byCard.value; bySel.dataset.touched = "1"; bySel.dispatchEvent(new Event("change")); });
+  bySel.addEventListener("change", syncBy); bySel.addEventListener("refill", syncBy); syncBy();
+  var prog = el("div","prog"); prog.setAttribute("aria-live","polite"); panel.appendChild(prog);
+  var send = el("button","send","Send"); panel.appendChild(send);
   var result = el("div"); panel.appendChild(result);
-  function upd(){ if (verdict) chosen = verdict.outcome(); send.disabled = !canSend(chosen, nameInput ? nameInput.value : "-", paySign ? { needPay: paySign.needPay, paid: paySign.paid(), signed: paySign.signed() } : null); panel.setAttribute("data-complete", send.disabled ? "" : "1"); }
+  // What still blocks Send, in screen order (Heath, Dec 30 2026: Send never fails silently; each item jumps to the field).
+  function missing(){
+    var m = [], ps = paySign;
+    if (nameInput && !nameInput.value.trim()) m.push({ t: "their name", n: nameInput });
+    if (ps && ps.needPay && !ps.paid()) m.push({ t: "tick: paid the drop-in", n: panel.querySelector('.psstep[data-step="paid"]') });
+    if (ps && !ps.signed()) m.push({ t: "tick: signed the waiver", n: panel.querySelector('.psstep[data-step="signed"]') });
+    if (!chosen) m.push({ t: verdict ? "finish \u201cDid you close them?\u201d" : "pick an outcome", n: verdict ? (panel.querySelector(".vq + .outcomes") || panel.querySelector(".vq")) : outs });
+    if (uploading) m.push({ t: "wait: photo still saving", n: panel.querySelector(".photo-prev") });
+    if (!bySel.value) m.push({ t: "your name", n: byWrap });
+    return m;
+  }
+  function upd(){
+    if (verdict) chosen = verdict.outcome();
+    var ok = canSend(chosen, nameInput ? nameInput.value : "-", paySign ? { needPay: paySign.needPay, paid: paySign.paid(), signed: paySign.signed() } : null);
+    panel.setAttribute("data-complete", ok ? "1" : "");
+    if (send.textContent === "Sent" || store("sent:"+p.i)) { prog.className = "prog ready"; prog.innerHTML = "<b>\u2713 Sent</b>"; send.classList.add("ready"); return; }
+    var m = missing();
+    if (!m.length && result.querySelector(".missing")) result.innerHTML = ""; // everything is done now: drop the old "still needed" box
+    prog.className = "prog" + (m.length ? "" : " ready");
+    prog.innerHTML = ""; prog.appendChild(el("b", null, m.length ? m.length + " to go:" : "\u2713 Ready to send")); if (m.length) prog.appendChild(document.createTextNode(m.map(function(x){ return x.t; }).join(" \u00B7 ")));
+    send.classList.toggle("ready", !m.length);
+    markProgress();
+  }
+  function showMissing(m){
+    result.innerHTML = ""; var box = el("div","missing", "Not sent yet. Still needed:"); var br = el("div"); box.appendChild(br);
+    m.forEach(function(x){ var b = el("button", null, x.t); b.type = "button"; b.addEventListener("click", function(){ flagNeed(x.n); }); br.appendChild(b); });
+    result.appendChild(box); flagNeed(m[0].n);
+  }
+  bySel.addEventListener("change", upd);
+  setTimeout(function(){ syncBy(); upd(); }, 0); // draw the strip once the card is built (and after the live roster refills the coach list)
   if (nameInput) nameInput.addEventListener("input", upd);
   if (mic) mic.addEventListener("click", function(){ startDictation(mic, ta); });
 
   send.addEventListener("click", function(){
-    if (!bySel.value) { alertBox(result, "Choose the coach at the top first."); bySel.focus(); return; }
+    var miss = missing(); if (miss.length) { showMissing(miss); return; }
     var phoneVal = phoneInput ? phoneInput.value.trim() : "";
     if (phoneVal && phoneVal.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     // Walk-ins and OTHER SALES OPPORTUNITY people have no booking: no booking ID; the other's full name and its own type go instead.
@@ -3393,7 +3468,7 @@ function card(p){
     if (body instanceof URLSearchParams) body.append("ua", payload.ua); else body.append("ua", payload.ua);
     body.append("k", ROSTER_KEY); // the device's code: request body only, never the URL (checklist C4)
     fetch(ENDPOINT + "?" + qs.toString(), { method: "POST", mode: "no-cors", body: body })
-      .then(function(){ store("sent:"+p.i, "1"); if (rmWi) rmWi.style.display = "none"; c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","Saved. Thanks.")); send.textContent = "Sent"; })
+      .then(function(){ store("sent:"+p.i, "1"); if (rmWi) rmWi.style.display = "none"; c.classList.add("done"); chk.textContent = "SENT"; chk.classList.add("sent"); result.innerHTML = ""; result.appendChild(el("div","sent","\u2713 Saved. Thanks.")); send.textContent = "Sent"; send.disabled = true; send.classList.add("ready"); c.classList.remove("inprog"); chk.textContent = "\u2713 SENT"; prog.className = "prog ready"; prog.innerHTML = "<b>\u2713 Sent</b>"; toast("Sent \u2713"); })
       .catch(function(){ alertBox(result, "Couldn't send. Check your signal and tap Send again."); send.textContent = "Send"; send.disabled = false; });
   });
   c.appendChild(panel);
@@ -3531,7 +3606,7 @@ function buildVerdict(panel, p, onChange){
       if (st.agreement === "none") { box.appendChild(el("div","hint","No agreement form for this one. Ring it up in Mindbody with a card on file.")); return; }
       var coach = bySel.value;
       var jb = el("div","joinbox"); jb.appendChild(el("b", null, "Agreement: have them scan and sign"));
-      if (!coach) { jb.appendChild(el("div","hint","Choose your name in Coach at the top first. It fills in Referred By.")); box.appendChild(jb); return; }
+      if (!coach) { jb.appendChild(el("div","hint","Choose your name (Your name, above Send). It fills in Referred By.")); box.appendChild(jb); return; }
       var url = agreementUrl(p, st.agreement, st.product, coach, needsPhone(p) ? cardPhone(p) : "");
       var qr = el("div","qr on"); qr.innerHTML = qrSvg(url); jb.appendChild(qr);
       jb.appendChild(el("div","hint","Name, email, studio, plan and you as Referred By are filled in. They add date of birth, card and signature on their own phone."));
@@ -3580,7 +3655,7 @@ function squarePhoto(file, done){
   img.onerror = function(){ done(file); };
   img.src = url;
 }
-function addProfilePhoto(panel, p){
+function addProfilePhoto(panel, p, onSaved){
   var box = el("div","pp");
   var pic = el("div","pp-pic"); pic.innerHTML = SILHOUETTE; box.appendChild(pic);
   var right = el("div","pp-right"); box.appendChild(right);
@@ -3602,7 +3677,7 @@ function addProfilePhoto(panel, p){
       if (!ROSTER_KEY) { status.textContent = noCodeMsg(); return; } // no code on this device: nothing is sent
       var name = (p.n || "guest").replace(/[^A-Za-z0-9]+/g, "-") + "-profile-" + (p.i || "walkin") + ".jpg";
       uploadToDrive(blob, name, "first-class", function(pct){ status.textContent = "Saving… " + pct + "%"; })
-        .then(function(){ store("pp:" + p.i, "1"); box.classList.add("done"); status.textContent = "Profile photo saved ✓"; take.firstChild.nodeValue = "📷 Retake profile photo"; })
+        .then(function(){ store("pp:" + p.i, "1"); box.classList.add("done"); status.textContent = "✓ Profile photo saved. You can move on."; toast("Profile photo saved"); if (onSaved) onSaved(); take.firstChild.nodeValue = "📷 Retake profile photo"; })
         .catch(function(e){ status.textContent = "Didn't save (" + (e && e.message || "error") + "). Check your signal and try again."; });
     });
   }
@@ -3610,6 +3685,14 @@ function addProfilePhoto(panel, p){
   fin2.addEventListener("change", function(){ handle(fin2); });
 }
 function alertBox(where, msg){ where.innerHTML = ""; var d = el("div","err", msg); where.appendChild(d); }
+// A short green "Saved" toast and a buzz (Android) after anything is saved (Heath, Dec 30 2026: say clearly when a step is saved).
+function toast(msg){
+  var t = document.getElementById("toast"); if (!t) { t = el("div"); t.id = "toast"; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("on"); }, 1800);
+  try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+}
+// Point at a blocking field: scroll to it and outline it red for a moment.
+function flagNeed(node){ if (!node) return; node.scrollIntoView({ behavior: "smooth", block: "center" }); node.classList.remove("need"); void node.offsetWidth; node.classList.add("need"); setTimeout(function(){ node.classList.remove("need"); }, 2600); }
 // Phone photos are 3-8 MB; shrink to 1600px JPEG before sending so uploads are quick on studio wifi.
 function shrinkPhoto(file, done){
   var img = new Image(), url = URL.createObjectURL(file);
