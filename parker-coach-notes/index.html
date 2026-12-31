@@ -180,19 +180,20 @@
   .wiok b,.wiwarn b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px}
   /* Walk-in (not booked) typed flow, pay + sign, FCF extend (Heath, Dec 14 2026; built Dec 17 2026) */
   .b-pass{background:#f2d64b;color:#000;white-space:pre-line;line-height:1.3}
+  .qpbtn{display:block;width:100%;margin-top:10px;padding:18px 14px;text-align:left;font-weight:900;font-size:19px;border:2px solid var(--navy);background:var(--navy);color:#fff}
+  .qpbtn small{display:block;font-weight:400;font-size:13px;color:#e9e7f3;margin-top:3px}
+  .qpsay{margin-top:12px;padding:11px 12px;background:#f3f1fa;font-size:14px;line-height:1.4;color:var(--navy)}
+  .qpalt{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+  .qplink{display:block;width:100%;margin-top:8px;padding:12px;border:0;background:transparent;color:var(--navy);font-size:14px;font-weight:700;text-decoration:underline;text-align:center}
+  .qpay .qr svg{width:260px;height:260px}
+  .qpay .hint{text-align:center;font-size:15px}
+  .qpay .qbtn{margin-top:10px}
+  .qpay .qbtn.pri{background:var(--navy);color:#fff}
   .wtgrid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
   .wtgrid button{padding:13px 12px;text-align:left;font-weight:700;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--navy)}
   .wtgrid button small{display:block;font-weight:400;font-size:12px;color:var(--grey);margin-top:2px}
   .wtgrid button.on{background:var(--navy);border-color:var(--navy);color:#fff}
   .wtgrid button.on small{color:#e9e7f3}
-  .paysign{border:2px solid var(--red);background:#fff;padding:14px;margin:0 0 14px}
-  .paysign > b{display:block;font-weight:900;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
-  .paysign.ok{border-color:#12784a}.paysign.ok > b{color:#12784a}
-  .psstep{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
-  .psstep h4{margin:0;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}
-  .pstick{display:flex;gap:10px;align-items:center;margin-top:10px;padding:12px;border:1px solid var(--navy);font-size:15px;font-weight:700;color:var(--navy);cursor:pointer}
-  .pstick input{width:24px;height:24px;flex:none;margin:0}
-  .pstick.on{background:#E1F5EE;border-color:#12784a;color:#0F6E56}
   .qrpay .qr svg{width:220px;height:220px}
   .qbox{border:1px solid var(--line);padding:14px;margin-top:14px;background:#fff}
   .qbox b{display:block;font-weight:700;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-bottom:10px}
@@ -2637,6 +2638,8 @@ var NO_AGREEMENT = ["3 Day Trial ($30)","Something else (ring it up in Mindbody)
 // drop-in / add-on by hand. The guest pays on their own phone; nothing about the guest goes into the payment link.
 var DROPIN_PAY_URL = "https://buy.stripe.com/aFa28r98E6X7gwC8oV7ok01";
 var TRIAL_ADDON_PAY_URL = "https://buy.stripe.com/8x2aEXckQ95f8067kR7ok02"; // Coach Companion sheet, tab Payment links, cols B (Drop In- walk-in $30) and C (Trial Add-on (2 Session) $30), read Dec 17 2026. Paid links email the studio via F45 Drop-In and Trial Add-on Purchase Alerts; nobody is added to Mindbody automatically.
+// The studio's own "3 classes for $30" trial page (its form creates the Mindbody client, then Stripe), or "" = no trial button yet.
+var TRIAL_PAGE_URL = "https://partners.pluultra.com/parker-trial/";
 // ONE shared liability-waiver Jotform for every studio: Studio + first/last name prefilled from the card, signed on the guest's phone.
 var WAIVER_URL = "https://form.jotform.com/263506666075059"; // DRAFT shared liability waiver Jotform (DISABLED, Dec 17 2026): text copied from the first studio waiver Jotform (263365298296068); needs Heath + attorney review before go-live.
 var WAIVER_STUDIO = "F45 Parker"; // this studio's exact option in the waiver's Studio dropdown
@@ -2715,7 +2718,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "b04aab127dee";
+var PAGE_VERSION = "55d2f0b4e17e";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2734,7 +2737,7 @@ function loadedOk(){ lastLoadOk = Date.now(); showUpdated("ok"); }
 // a stray half-made tap doesn't count), a photo or clip attached, or a voice note recorded. A card already sent never counts.
 function unsentIn(c){
   if (!c || c.classList.contains("done")) return false;
-  if (c.querySelector('.panel[data-complete="1"], .photo-prev img, .photo-prev video, .voice audio, .voice .rec-btn.on, .pstick.on')) return true; // (the last is a recording still running)
+  if (c.querySelector('.panel[data-complete="1"], .photo-prev img, .photo-prev video, .voice audio, .voice .rec-btn.on')) return true; // (the last is a recording still running)
   var f = c.querySelectorAll("textarea, input");
   for (var i = 0; i < f.length; i++) {
     if (/^ph-/.test(f[i].id || "")) continue; // the phone box is saved on every keystroke (store "ph:"), nothing is lost by a redraw
@@ -2782,7 +2785,7 @@ function checkVersion(){
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
     var m = t.match(VERSION_RE);
     if (!m || m[1] === PAGE_VERSION) return;
-    if (textDirty() || document.querySelector("#list .card.open")) { showNewVersion(); return; }
+    if (textDirty() || document.querySelector("#list .card.open") || (wiBox && wiBox.firstChild)) { showNewVersion(); return; } // (an open pay / waiver step too)
     // Loop guard: one automatic reload per 30 minutes (a cache serving an older page can't bounce it); the bar covers the rest.
     var last = 0; try { last = Number(sessionStorage.getItem("cc-autoreload") || 0); } catch (e) {}
     if (Date.now() - last < 30 * 60 * 1000) { showNewVersion(); return; }
@@ -2851,10 +2854,8 @@ function uploadToDrive(file, name, kind, onPct){
 }
 // ClassPass (Heath, Dec 9 2026): ClassPass guests sign the waiver before booking, so there is no waiver step here.
 // Their first visit card asks for a profile pic (above) and their phone number (ClassPass doesn't share it).
-// A walk-in who isn't booked (Dec 17 2026) gets the phone box too: they are not in Mindbody yet, so a typed phone becomes the
-// "Add phone to Mindbody" to-do and rides on the rebook to-do (optional; the Stripe receipt also asks for it).
-// Passport walk-ins don't (welcome only).
-function needsPhone(p){ return (p.k === "First class" && p.a === "ClassPass") || (!!p.wt && p.k !== "Passport"); }
+// Walk-ins have no phone box (Heath, Dec 30 2026: coaches type as little as possible): the Stripe checkout / trial form asks for it.
+function needsPhone(p){ return p.k === "First class" && p.a === "ClassPass"; }
 // The typed phone. A booked ClassPass guest's is kept on the device (ph:<bookingId>) so a reload keeps it; a walk-in's lives only in
 // this page's memory (a walk-in card is gone after a reload, so a stored number would be left behind on a shared studio device).
 var WALKIN_PHONES = {};
@@ -3242,13 +3243,13 @@ function card(p){
   var b = badgeFor(p);
   head.appendChild(el("span","badge "+b[0], b[1]));
   var g = el("div","grow"); g.appendChild(el("div","name", p.n));
-  g.appendChild(el("div","meta", p.wt ? ("Walk-in, not booked" + (p.wt === "app" ? " · app guest, not booked in their app" : "")) : p.k === "Milestone" ? ("Class #" + p.v + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Birthday" ? ("Birthday today" + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : p.k === "Other" ? ("Added by " + (p.lb || "the sales lead")) : ("First visit" + (p.p ? " · " + p.p : ""))));
+  g.appendChild(el("div","meta", p.wt ? ("Walk-in · " + walkinLabel(p.wt)) : p.k === "Milestone" ? ("Class #" + p.v + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Birthday" ? ("Birthday today" + (p.w ? " \u00B7 added by a coach" : "")) : p.k === "Trial" ? ("Trial class #" + p.v) : p.k === "Non-member" ? ("Class #" + p.v + " · not a member") : p.k === "Walk-in" ? "Not booked" : p.k === "Other" ? ("Added by " + (p.lb || "the sales lead")) : ("First visit" + (p.p ? " · " + p.p : ""))));
   if (p.lo) g.appendChild(el("div","lflag","Left off tonight’s post by " + p.lo));
   if (p.ln) g.appendChild(el("div","lflag","📌 Note from " + (p.lb || "sales lead")));
   head.appendChild(g);
   var chk = el("span","check" + (store("sent:"+p.i) ? " sent" : ""), store("sent:"+p.i) ? "\u2713 SENT" : "›"); head.appendChild(chk);
   // In progress = something on this card is saved or ticked but it is not sent yet (amber); sent = green.
-  function markProgress(){ if (store("sent:"+p.i)) return; var any = !!panel.querySelector(".photo-prev img, .photo-prev video, .pstick.on, .outcomes button.on, .noshow.on") || !!store("pp:" + p.i); c.classList.toggle("inprog", any); chk.className = "check" + (any ? " prog2" : ""); chk.textContent = any ? "IN PROGRESS" : "›"; }
+  function markProgress(){ if (store("sent:"+p.i)) return; var any = !!panel.querySelector(".photo-prev img, .photo-prev video, .outcomes button.on, .noshow.on") || !!store("pp:" + p.i); c.classList.toggle("inprog", any); chk.className = "check" + (any ? " prog2" : ""); chk.textContent = any ? "IN PROGRESS" : "›"; }
   if (store("sent:"+p.i)) c.classList.add("done");
   head.addEventListener("click", function(){ c.classList.toggle("open"); });
   c.appendChild(head);
@@ -3273,14 +3274,11 @@ function card(p){
     phoneInput.inputMode = "tel"; phoneInput.placeholder = PHONE_EXAMPLE; phoneInput.value = cardPhone(p) || "";
     phoneInput.addEventListener("input", function(){ cardPhone(p, phoneInput.value); if (verdict && verdict.repaint) verdict.repaint(); }); // QR picks up the phone
     pb.appendChild(phoneInput);
-    pb.appendChild(el("div","hint", p.wt ? "Optional. They aren't in Mindbody yet: sales adds them by hand, and gets a to-do with this number." : "ClassPass doesn't share it. Ask for it, then type it here."));
+    pb.appendChild(el("div","hint", "ClassPass doesn't share it. Ask for it, then type it here."));
     panel.appendChild(pb);
   }
   var todo = doThis(p);
   if (todo) { var dt = el("div","dothis"); dt.appendChild(el("b", null, "Do this")); dt.appendChild(document.createTextNode(todo)); panel.appendChild(dt); }
-  // Not booked = sign the waiver before class; a Drop-in / app guest also pays the drop-in (Heath, Dec 17 2026). Send stays locked
-  // until the required ticks are done.
-  var paySign = walkinSigns(p) ? addPaySign(panel, p, function(){ upd(); }) : null;
   // Sales leader's note (Leader tab, read by the 6pm prep) and a short summary of past Coach Companion notes on return visits.
   if (p.lo) { var lo = el("div","lnote"); lo.appendChild(el("b", null, "Left off tonight’s post")); lo.appendChild(document.createTextNode("Left off by " + p.lo + ". Still on this list.")); panel.appendChild(lo); }
   if (p.ln) { var ln = el("div","lnote"); ln.appendChild(el("b", null, "📌 From " + (p.lb || "the sales lead"))); ln.appendChild(document.createTextNode(p.ln)); panel.appendChild(ln); }
@@ -3402,10 +3400,8 @@ function card(p){
   var result = el("div"); panel.appendChild(result);
   // What still blocks Send, in screen order (Heath, Dec 30 2026: Send never fails silently; each item jumps to the field).
   function missing(){
-    var m = [], ps = paySign;
+    var m = [];
     if (nameInput && !nameInput.value.trim()) m.push({ t: "their name", n: nameInput });
-    if (ps && ps.needPay && !ps.paid()) m.push({ t: "tick: paid the drop-in", n: panel.querySelector('.psstep[data-step="paid"]') });
-    if (ps && !ps.signed()) m.push({ t: "tick: signed the waiver", n: panel.querySelector('.psstep[data-step="signed"]') });
     if (!chosen) m.push({ t: verdict ? "finish \u201cDid you close them?\u201d" : "pick an outcome", n: verdict ? (panel.querySelector(".vq + .outcomes") || panel.querySelector(".vq")) : outs });
     if (uploading) m.push({ t: "wait: photo still saving", n: panel.querySelector(".photo-prev") });
     if (!bySel.value) m.push({ t: "your name", n: byWrap });
@@ -3413,7 +3409,7 @@ function card(p){
   }
   function upd(){
     if (verdict) chosen = verdict.outcome();
-    var ok = canSend(chosen, nameInput ? nameInput.value : "-", paySign ? { needPay: paySign.needPay, paid: paySign.paid(), signed: paySign.signed() } : null);
+    var ok = canSend(chosen, nameInput ? nameInput.value : "-");
     panel.setAttribute("data-complete", ok ? "1" : "");
     if (send.textContent === "Sent" || store("sent:"+p.i)) { prog.className = "prog ready"; prog.innerHTML = "<b>\u2713 Sent</b>"; send.classList.add("ready"); return; }
     var m = missing();
@@ -3438,15 +3434,14 @@ function card(p){
     var phoneVal = phoneInput ? phoneInput.value.trim() : "";
     if (phoneVal && phoneVal.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length !== 10) { alertBox(result, "That phone number doesn't look right. Use 10 digits, or leave it blank."); phoneInput.focus(); return; }
     // Walk-ins and OTHER SALES OPPORTUNITY people have no booking: no booking ID; the other's full name and its own type go instead.
-    if (paySign && !(paySign.signed() && (!paySign.needPay || paySign.paid()))) { alertBox(result, paySign.needPay ? "Not yet: tick that they paid the drop-in and signed the waiver." : "Not yet: tick that they signed the waiver."); return; }
     var payload = { bookingId: p.w ? (p.vf ? (p.bid || "") : "") : /^(WALKIN|OSO)-/.test(String(p.i)) ? "" : p.i, name: nameInput ? nameInput.value.trim() : (p.k === "Other" || p.w || p.wt) && p.f ? (p.f + " " + (p.l || "")).trim() : p.n, classDate: p.d || "", classTime: p.t || "",
                     coach: p.c || "", type: p.k === "Other" ? OTHER_LABEL : p.k, outcome: chosen, rebook: verdict ? verdict.slot() : "", rebookCoach: verdict ? verdict.slotCoach() : "", hesitation: verdict ? verdict.hes() : "", product: verdict ? verdict.product() : "", invited: verdict ? verdict.invited() : "", agreement: verdict ? verdict.agreement() : "", aggregator: p.a || "", pass: p.p || "", phone: phoneInput ? phoneInput.value.trim() : "", note: ta ? ta.value.trim() : "", by: bySel.value, photo: photo ? (/^video\//.test(photo.type || "") ? "video" : "photo") : "", voice: voice ? "yes" : "",
                     // Added by a coach (birthday / milestone for someone not on the list): verified by Mindbody or coach-reported (no booking ID then).
                     source: p.w ? "walk-in" : "", verified: p.w ? (p.vf ? "mindbody" : "coach-reported") : "", clientId: p.w ? (p.cid || "") : "",
                     mbVisits: p.w && p.mbv != null ? String(p.mbv) : "", claimed: p.w && p.k === "Milestone" ? String(p.v || "") : "",
-                    // Walk-in, not booked (Dec 17 2026): its first-visit type, and the coach's ticks for the drop-in payment and the waiver.
+                    // Walk-in, not booked (Dec 17 2026): what they bought, and whether the coach confirmed the payment and the waiver at the door.
                     // First Class Free: whether the guest wanted the 2-class extension (the QR they paid with; Stripe emails the studio).
-                    walkin: p.wt ? walkinLabel(p.wt) : "", paid: paySign && paySign.paid() ? "yes" : "", waiver: paySign && paySign.signed() ? "yes" : "", extend: verdict ? verdict.extend() : "" };
+                    walkin: p.wt ? walkinLabel(p.wt) : "", paid: p.pd ? "yes" : "", waiver: p.sg ? "yes" : "", extend: verdict ? verdict.extend() : "" };
     if (voiceBox && voiceBox.recording()) { alertBox(result, "Tap Stop on the recording first."); return; }
     // No code on this device: nothing leaves the page (demo mode without a photo still shows the preview below).
     if (!ROSTER_KEY && (ENDPOINT || (photo && UPLOAD_KIND[p.k] && !photoLink))) { alertBox(result, noCodeMsg()); return; }
@@ -3837,57 +3832,52 @@ function wiRows(done){ // done(rows) or done(null, "nocode" | "refused" | "offli
     else done(null, "refused");
   }).catch(function(){ if (to) clearTimeout(to); done(null, "offline"); });
 }
-// ---------- Walk-in, not booked: typed name + first-visit type (Heath, Dec 11 + Dec 14 2026; built Dec 17 2026) ----------
-// "+ Someone not on the list" -> "Walk-in (not booked)": step 1 first + last name (and today's class), step 2 the first-visit type,
-// step 3 the card becomes that type: the SAME Do-this words and asks as a booked guest of that type (doThis / badgeFor above, sheet
-// cols B-E + Dec 8 decisions). App guests (ClassPass, Wellhub, other apps) are not their own type: they must book in their app, so an
-// unbooked one books in the app or buys a drop-in, and gets exactly the Drop-in card. Passport has no booked card on the page (the
-// roster leaves Passport visitors off): its card is welcome only (sheet row "Passport"), outcome "Welcomed".
-// The card is roster-shaped like a booked guest (k / x / p), plus wt = the walk-in type; its note saves like a booked guest's, so the
-// rebook and add-phone to-dos still reach the sales lead. No booking ID is sent (there is none). Replaces the generic walk-in card.
+// ---------- Walk-in, not booked: pay first, type nothing (Heath, Dec 30 2026; replaces the Dec 17 typed flow) ----------
+// Rule: not in Mindbody = they pay $30 to work out, no exceptions (Passport, First Class Free and app guests included: a booked one
+// shows in Mindbody). "+ Someone not on the list" -> 3-class trial or Drop-in -> pay QR -> waiver QR -> done. The guest does it all on
+// their own phone; the coach types nothing and nothing is saved or sent. Drop-in = this studio's Stripe link (Purchase Alerts emails the
+// studio, sales adds them in Mindbody by hand). Trial = this studio's trial page (its form creates the Mindbody client before Stripe).
+// A note is optional: it makes a card shaped like a booked guest's (k / x / p) plus wt; pd / sg = paid / waiver confirmed at the door.
 var WALKIN_TYPES = [
-  { id: "fcf", label: "First Class Free", hint: "Their free first class", card: { k: "First class", x: "fcf", p: "First Class Free" } },
-  { id: "trial", label: "Trial class 1", hint: "First class of a paid trial", card: { k: "First class", x: "trial", p: "Trial class 1" } },
-  { id: "dropin", label: "Drop-in / guest pass", hint: "Drop-in, guest or other pass", card: { k: "First class", x: "nm", p: "Drop-In" } },
-  { id: "passport", label: "Passport", hint: "F45 member from another studio", card: { k: "Passport", p: "Passport" } },
-  { id: "app", label: "Unregistered ClassPass / Wellhub / app guest", hint: "Not booked in their app: they book in the app or buy a drop-in. Drop-in card.", card: { k: "First class", x: "nm", p: "Drop-In" } }
+  { id: "trial", label: "Trial class 1", pay: "3-class trial · $30", hint: "Local and new to this studio", card: { k: "First class", x: "trial", p: "Trial class 1" } },
+  { id: "dropin", label: "Drop-in / guest pass", pay: "Drop-in · $30", hint: "Everyone else, including Passport and app guests who aren’t in Mindbody", card: { k: "First class", x: "nm", p: "Drop-In" } }
 ];
-// Sign + pay for walk-ins (Heath, Dec 14 + Dec 17 2026): every walk-in type signs the waiver before class, no exceptions. Only a
-// Drop-in and an unregistered ClassPass / Wellhub / app guest also pay the $30 drop-in; First Class Free, Trial class 1 and Passport
-// walk-ins never see a drop-in QR (no $30 next to a free class).
-var WALKIN_SIGN = ["fcf", "trial", "dropin", "passport", "app"];
-var WALKIN_PAY = ["dropin", "app"];
+function walkinOffers(){ return WALKIN_TYPES.filter(function(t){ return t.id !== "trial" || !!TRIAL_PAGE_URL; }); }
 function walkinType(id){ for (var i = 0; i < WALKIN_TYPES.length; i++) if (WALKIN_TYPES[i].id === id) return WALKIN_TYPES[i]; return null; }
 function walkinLabel(id){ var t = walkinType(id); return t ? t.label : ""; }
-function walkinSigns(p){ return !!p.wt && WALKIN_SIGN.indexOf(p.wt) >= 0; }
-function walkinPays(p){ return !!p.wt && WALKIN_PAY.indexOf(p.wt) >= 0; }
-// What must be true before Send: an outcome, a name (walk-in cards carry theirs), the waiver tick for a walk-in, and the
-// drop-in tick too where that type pays (ps.needPay).
-function canSend(chosen, name, ps){ return !!chosen && !!String(name || "").trim() && (!ps || (!!ps.signed && (!ps.needPay || !!ps.paid))); }
-// The sign (+ pay) box: Pay drop-in QR (this studio's Stripe link) only for a Drop-in / app guest, then Sign waiver QR (shared
-// Jotform, studio + name filled in) for every walk-in; the coach ticks each one shown. The ticks are not stored on the device; they ride with the note (paid / waiver = "yes").
-function addPaySign(panel, p, onChange){
-  var pay = walkinPays(p);
-  var st = { paid: !pay, signed: false }; // a type that does not pay has nothing to tick for payment
-  var box = el("div","paysign"); box.appendChild(el("b", null, pay ? "Not booked: pay + sign before class" : "Not booked: sign the waiver before class"));
-  box.appendChild(el("div","hint", pay ? "No exceptions. They do both on their own phone, then you tick each one." : "No exceptions. They sign on their own phone, then you tick it."));
-  function step(n, title, url, hint, open, tickText, key){
-    var sb = el("div","psstep"); sb.setAttribute("data-step", key); sb.appendChild(el("h4", null, n + ". " + title));
-    sb.appendChild(qrBlock(url, hint, open));
-    var lab = el("label","pstick"), cb = document.createElement("input"); cb.type = "checkbox";
-    lab.appendChild(cb); lab.appendChild(document.createTextNode(tickText));
-    cb.addEventListener("change", function(){ st[key] = cb.checked; lab.classList.toggle("on", cb.checked); box.classList.toggle("ok", st.paid && st.signed); onChange(); });
-    sb.appendChild(lab); box.appendChild(sb);
+function walkinPayUrl(id){ return id === "trial" ? TRIAL_PAGE_URL + "?utm_source=coach-companion&utm_medium=walk-in#signup" : DROPIN_PAY_URL; }
+// What must be true before Send: an outcome and a name.
+function canSend(chosen, name){ return !!chosen && !!String(name || "").trim(); }
+// Hands the link to the phone's own share sheet, or a blank text message where there is none. No number is asked for or kept.
+function shareLink(url, text){
+  if (navigator.share) { navigator.share({ text: text, url: url }).catch(function(){}); return; }
+  window.location.href = "sms:?&body=" + encodeURIComponent(text + " " + url);
+}
+// Step "pay", then "waiver", then "done".
+function quickPay(id, step){
+  var t = walkinType(id); wiBox.innerHTML = "";
+  var box = el("div","osoform qpay"); box.setAttribute("role","group"); box.setAttribute("aria-label","Walk-in payment and waiver");
+  function btn(cls, text, fn){ var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); box.appendChild(b); return b; }
+  if (step === "done") {
+    box.appendChild(el("b", null, "All set"));
+    box.appendChild(el("div","hint","Paid and signed. Get them into class!"));
+    btn("qbtn pri", "Done", function(){ wiBox.innerHTML = ""; });
+    btn("qplink", "Add a note (optional)", function(){ wtForm(id, true); });
+  } else {
+    var pay = step === "pay", url = pay ? walkinPayUrl(id) : waiverLink("", "");
+    box.appendChild(el("b", null, pay ? "1 of 2 · " + t.pay : "2 of 2 · Sign the waiver"));
+    var qr = el("div","qr on"); qr.innerHTML = qrSvg(url); qr.setAttribute("data-url", url); box.appendChild(qr);
+    box.appendChild(el("div","hint", !pay ? "They scan, type their name and sign on their own phone." : id === "trial" ? "They scan, fill in the short form and pay on their own phone. Ask to see the paid screen." : "They scan and pay on their own phone. Ask to see the paid screen."));
+    btn("qbtn pri", pay ? "They paid · next: waiver" : "They signed · done", function(){ quickPay(id, pay ? "waiver" : "done"); });
+    btn("qbtn", "Text them the link", function(){ shareLink(url, pay ? (id === "trial" ? "Your F45 trial, 3 classes for $30:" : "Your F45 drop-in, $30:") : "Your F45 waiver:"); });
+    btn("qplink", "Back", function(){ if (pay) { wiBox.innerHTML = ""; wiChooser(); } else quickPay(id, "pay"); });
   }
-  if (pay) step(1, "Pay drop-in ($30)", DROPIN_PAY_URL, "Stripe checkout on their phone. The studio gets the payment email; sales adds them and the drop-in in Mindbody by hand.", "Open payment here", "They paid the drop-in", "paid");
-  step(pay ? 2 : 1, "Sign waiver", waiverLink(p.f || "", p.l || ""), "Their name and the studio are filled in. They add the rest and sign.", "Open waiver here", "They signed the waiver", "signed");
-  panel.appendChild(box);
-  return { needPay: pay, paid: function(){ return pay && st.paid; }, signed: function(){ return st.signed; } };
+  wiBox.appendChild(box); box.scrollIntoView({behavior:"smooth", block:"nearest"});
 }
 // What stops "Add to my list", or "".
 function wtProblem(first, last, typeId){
   if (!String(first || "").trim() || !String(last || "").trim()) return "Add their first and last name.";
-  if (!walkinType(typeId)) return "Pick what kind of first visit it is.";
+  if (!walkinType(typeId)) return "Pick trial or drop-in.";
   return "";
 }
 // The class the walk-in is joining: the class nearest now among those that started in the last 90 minutes or start within 60 (the coach
@@ -3905,34 +3895,35 @@ function wtEntry(typeId, first, last, cls, id){
   Object.keys(t.card).forEach(function(k){ e[k] = t.card[k]; });
   return e;
 }
-function wtForm(){
+// The optional note card. id = what they bought when the coach comes from the pay steps; confirmed = paid and signed there.
+function wtForm(id, confirmed){
   wiBox.innerHTML = "";
-  var f = el("div","osoform wtform"); f.setAttribute("role","group"); f.setAttribute("aria-label","Walk-in, not booked");
-  f.appendChild(el("b", null, "Walk-in (not booked)"));
+  var f = el("div","osoform wtform"); f.setAttribute("role","group"); f.setAttribute("aria-label","Note about a walk-in");
+  f.appendChild(el("b", null, "Note about a walk-in"));
   function field(label, input, id){ var w = el("div","ofield"); var l = el("label", null, label); l.htmlFor = id; input.id = id; w.appendChild(l); w.appendChild(input); f.appendChild(w); return w; }
   function text(ph){ var x = el("input"); x.type = "text"; x.autocomplete = "off"; x.setAttribute("autocapitalize","words"); x.spellcheck = false; x.placeholder = ph; return x; }
   var fn = text("First name"), ln = text("Last name");
-  field("1. First name", fn, "wt-first"); field("Last name", ln, "wt-last");
+  field("First name", fn, "wt-first"); field("Last name", ln, "wt-last");
   var classes = wiClasses(Date.now()), nowD = new Date(studioShift(Date.now())), cls = el("select");
   cls.appendChild(new Option(classes.length ? "Pick the class" : dw("No classes today"), ""));
   classes.forEach(function(x, i){ cls.appendChild(new Option(x.t + " · Coach " + x.c, String(i))); });
   var di = wtDefaultClass(classes, nowD.getUTCHours() * 60 + nowD.getUTCMinutes()); if (di >= 0) cls.value = String(di);
   field(dw("Class today"), cls, "wt-class");
-  var w2 = el("div","ofield"); w2.appendChild(el("label", null, "2. What kind of first visit?")); f.appendChild(w2);
-  var grid = el("div","wtgrid"); w2.appendChild(grid); var picked = "";
+  var w2 = el("div","ofield"); w2.appendChild(el("label", null, "What did they buy?")); if (!id) f.appendChild(w2);
+  var grid = el("div","wtgrid"); w2.appendChild(grid); var picked = id || "";
   var stat = el("div","ostat"); stat.setAttribute("aria-live","polite");
-  WALKIN_TYPES.forEach(function(t){
-    var b = el("button", null, t.label); b.type = "button"; b.setAttribute("data-wt", t.id); b.appendChild(el("small", null, t.hint));
+  walkinOffers().forEach(function(t){
+    var b = el("button", null, t.pay); b.type = "button"; b.setAttribute("data-wt", t.id);
     b.addEventListener("click", function(){ picked = t.id; [].forEach.call(grid.children, function(x){ x.classList.remove("on"); }); b.classList.add("on"); stat.textContent = ""; });
     grid.appendChild(b);
   });
-  f.appendChild(el("div","hint","Not booked = they sign the waiver before class. A Drop-in or app guest also pays the $30 drop-in. The card shows the QR codes."));
   var btns = el("div","btn2"), add = el("button","pri","Add to my list"), cancel = el("button", null, "Cancel");
   add.type = "button"; cancel.type = "button"; btns.appendChild(add); btns.appendChild(cancel); f.appendChild(btns); f.appendChild(stat);
   cancel.addEventListener("click", function(){ wiBox.innerHTML = ""; });
   add.addEventListener("click", function(){
     var why = wtProblem(fn.value, ln.value, picked); if (why) { stat.textContent = why; return; }
     var p = wtEntry(picked, fn.value, ln.value, cls.value !== "" ? classes[+cls.value] : null, "WALKIN-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5));
+    if (confirmed) { p.pd = 1; p.sg = 1; }
     roster.push(p); if (rosterState !== "live" && rosterState !== "hash") rosterState = "walkin"; render();
     wiBox.innerHTML = "";
     var c = cardCache[p.i]; if (c) { c.classList.add("open"); c.scrollIntoView({behavior:"smooth"}); }
@@ -3942,13 +3933,18 @@ function wtForm(){
 function wiChooser(){
   if (wiBox.firstChild) { wiBox.innerHTML = ""; return; } // the button again closes it
   var box = el("div","osoform"); box.appendChild(el("b", null, "Someone not on the list"));
-  box.appendChild(el("div","hint","What is it for?"));
-  [["Birthday","🎂 Birthday"], ["Milestone","🏆 Milestone"], ["Walk-in","Walk-in (not booked)"]].forEach(function(o){
-    var b = el("button","qbtn wibtn", o[1]); b.type = "button";
-    b.addEventListener("click", function(){ if (o[0] === "Walk-in") wtForm(); else wiForm(o[0]); });
-    box.appendChild(b);
+  box.appendChild(el("div","hint","Not in Mindbody? They pay $30 to work out. No exceptions."));
+  walkinOffers().forEach(function(t){
+    var b = el("button","qpbtn", t.pay); b.type = "button"; b.setAttribute("data-wt", t.id); b.appendChild(el("small", null, t.hint));
+    b.addEventListener("click", function(){ quickPay(t.id, "pay"); }); box.appendChild(b);
   });
-  wiBox.appendChild(box);
+  if (TRIAL_PAGE_URL) box.appendChild(el("div","qpsay","Say: “Are you local? It’s $30 for today, or the same $30 gets you 3 classes.”"));
+  var alt = el("div","qpalt"); alt.appendChild(el("div","hint", dw("Already booked today?")));
+  [["Birthday","🎂 Birthday"], ["Milestone","🏆 Milestone"]].forEach(function(o){
+    var b = el("button","qbtn wibtn", o[1]); b.type = "button"; b.addEventListener("click", function(){ wiForm(o[0]); }); alt.appendChild(b);
+  });
+  var n = el("button","qplink","Add a note about a walk-in"); n.type = "button"; n.addEventListener("click", function(){ wtForm(); }); alt.appendChild(n);
+  box.appendChild(alt); wiBox.appendChild(box);
 }
 function wiForm(kind){
   wiBox.innerHTML = "";
