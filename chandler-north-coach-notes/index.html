@@ -2689,7 +2689,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "0bcfbec7dacc";
+var PAGE_VERSION = "507c85d6dd95";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -2880,7 +2880,9 @@ var NO_CLASS_DAYS = ["12-25","01-01"];       // studio closed
 var SHORT_DAYS = ["12-24","12-31"];          // first two morning classes only
 // One-date class lists from studios.json page.specialDays ({"YYYY-MM-DD": [[time, coach], ...]}): on that date they replace the
 // weekday's schedule and the short-day rule (Heath, Dec 22 2026: a coach moved one studio's Christmas Eve classes).
-var SPECIAL_DAYS = {};
+var SPECIAL_DAYS = {
+  "2026-12-31": [["5:00am","Cameron Poupard"],["6:00am","Cameron Poupard"],["12:00pm","Cameron Poupard"]]
+};
 // The classes on one date (iso "YYYY-MM-DD", studio time): a special day's own list, else the weekday's (first two on a short day).
 function daySchedule(iso){
   if (SPECIAL_DAYS[iso]) return SPECIAL_DAYS[iso];
