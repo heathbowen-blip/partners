@@ -2574,6 +2574,7 @@ function demoRoster(){
     P({ i:"DEMO-1002", n:"DEMO Casey C.", f:"DEMO Casey", l:"Classpass", e:"demo.casey@example.com", t:"5:00am", c:"Sam Demo", k:"First class", v:1, a:"ClassPass" }),
     P({ i:"DEMO-1003", n:"DEMO Milo M.", f:"DEMO Milo", l:"Milestone", t:"5:00am", c:"Sam Demo", k:"Milestone", v:100,
         h:[{ d:"12/1", c:"Jo", o:"Celebrated", n:"Demo past visit note" }] }),
+    P({ i:"DEMO-1010", n:"DEMO Fifi F.", f:"DEMO Fifi", l:"Fifty", t:"5:00am", c:"Sam Demo", k:"Milestone", v:50 }),
     P({ i:"DEMO-1004", n:"DEMO Wendy W.", f:"DEMO Wendy", l:"Wellhub", e:"demo.wendy@example.com", t:"6:00am", c:"Jo Demo", k:"First class", v:1, a:"Wellhub" }),
     P({ i:"DEMO-1009", n:"DEMO Tess T.", f:"DEMO Tess", l:"Trialone", e:"demo.tess@example.com", t:"6:00am", c:"Jo Demo", k:"First class", v:1, x:"trial", p:"3 Day Trial" }),
     P({ i:"DEMO-1005", n:"DEMO Tara T.", f:"DEMO Tara", l:"Trial", e:"demo.tara@example.com", t:"6:00am", c:"Jo Demo", k:"Trial", v:2, r:"1",
@@ -2720,7 +2721,9 @@ var COPY = {
   winCircleBack: "Ask what would make it easy to commit again (schedule, goals, budget), then offer membership or a class pack.",
   backupCircleBack: "lock in their next class before they leave.",
   birthday: "Wish them a happy birthday and celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
-  milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits."
+  milestone: "Acknowledge it personally, then celebrate with a studio shout-out. Pic in Coach Companion if it fits.",
+  // Class 50 (Heath, Dec 18 2026): no pic, no shout-out. Sticker plus encouragement toward the 100 Club.
+  milestone50: "Give them their Tier 50 class sticker. Encourage them to keep up the consistency and make it into the 100 Club."
 };
 function beats(welcome, win, backup, backupLabel){
   var lines = ["👋 " + welcome];
@@ -2740,6 +2743,7 @@ function doThis(p){
   if (p.k === "Trial") return lastTrial(p)
     ? beats(COPY.welcomeLastTrial, COPY.winLastTrial, "Class Pack.")
     : beats(COPY.welcomeTrial, "Ask how the studio feels so far. Book their next class and cheer them on.");
+  if (p.k === "Milestone" && Number(p.v) === 50) return beats(COPY.milestone50);
   if (p.k === "Milestone") return beats(COPY.milestone);
   if (p.k === "Birthday") return beats(COPY.birthday);
   if (p.k === "Walk-in") return beats(COPY.welcomeNew, "Day-1 membership or our trial.", "book their next class and cheer them on.");
@@ -2949,7 +2953,10 @@ function card(p){
     vfin.addEventListener("change", function(){ handle(vfin); });
     fin2.addEventListener("change", function(){ handle(fin2); });
   }
-  if (isMile) {
+  var is50 = p.k === "Milestone" && Number(p.v) === 50; // class 50: sticker prompt only, no photo or video
+  if (is50) {
+    // nothing to capture: the DO THIS prompt and the outcome buttons are all it needs
+  } else if (isMile) {
     addPhotoPicker("mic", "\uD83D\uDCF7 Take photo or video", "Snap a photo or a short clip at the celebration. Optional.", p.k === "Birthday" ? "birthday" : "class-" + p.v);
   } else {
     verdict = buildVerdict(panel, p, function(){ upd(); });
@@ -2966,7 +2973,7 @@ function card(p){
     if (isFirst && !p.a) addPhotoPicker("qbtn", "\uD83D\uDCF7 Take a first class photo or video", "Optional: a quick photo or short clip of them after their first class.", "first-class");
   }
   var outs = el("div","outcomes"); var chosen = "";
-  (isMile ? OUTCOMES[p.k] : []).forEach(function(o){
+  (isMile ? (is50 ? ["Sticker given","No-show"] : OUTCOMES[p.k]) : []).forEach(function(o){
     var ob = el("button", null, o);
     ob.addEventListener("click", function(){ chosen = o; [].forEach.call(outs.children, function(x){ x.classList.remove("on"); }); ob.classList.add("on"); upd(); });
     outs.appendChild(ob);
