@@ -132,6 +132,7 @@ service cloud.firestore {
           && getAfter(photoSmallDoc(m)).data.nonce == request.resource.data.nonce
           && getAfter(photoFullDoc(m)).data.nonce == request.resource.data.nonce
           && ((request.resource.data.keys().hasOnly(['phone', 'nonce', 'at'])
+              && (resource == null || !('key' in resource.data))   // after a leader removes a photo, that member can't post another
               && request.resource.data.phone == get(/databases/$(db)/documents/studios/$(s)/private/$(m)).data.phone)
             || (request.resource.data.keys().hasOnly(['key', 'nonce', 'at'])
               && (request.resource.data.key == get(/databases/$(db)/documents/keys/$(s)).data.key || ownerKeyOk(request.resource.data))

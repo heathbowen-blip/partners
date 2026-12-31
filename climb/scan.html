@@ -343,7 +343,8 @@ function already(m, id) {
 }
 // the studio's own prize names first (admin.html), then the check-in flow
 useConfig(S, cfg)
-  .then(async () => { if (cfg && cfg.photos) { try { PS = await import('./photo-share.js'); } catch (e) {} } })
+  // photos are an extra: never let them hold up a check-in for more than 3 s
+  .then(() => cfg && cfg.photos ? Promise.race([import('./photo-share.js').then(m => { PS = m; }).catch(() => {}), new Promise(r => setTimeout(r, 3000))]) : null)
   .then(start).catch(() => fail('Can\'t connect', 'Your phone couldn\'t reach the challenge. Check your signal or Wi-Fi, then tap Try again. No need to rescan.', true));
 </script>
 </body>

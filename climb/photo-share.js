@@ -58,7 +58,7 @@ export async function cropper(el, file, done, cancel) {
   el.querySelector('#cx').onclick = cancel;
   el.querySelector('#use').onclick = async e => {
     const b = e.currentTarget; b.disabled = true;
-    try { await limit(done(cv), 15000); } catch (x) { el.querySelector('#perr').textContent = 'That photo did not save. Try again.'; b.disabled = false; }
+    try { await limit(done(cv), 15000); } catch (x) { el.querySelector('#perr').textContent = x.code === 'permission-denied' ? 'This photo can\'t be added. Check with your coach.' : 'That photo did not save. Try again.'; b.disabled = false; }
   };
 }
 
