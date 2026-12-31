@@ -7,7 +7,7 @@
 import { db, RANKS, NAVY, rankIndex, stripe, esc } from './core.js';
 import { doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-export const PHOTO_TEXT = 'By adding a photo, you agree it can appear with your board name on the studio TV and the studio\'s social media.';
+export const PHOTO_TEXT = 'By adding a photo, you agree it can appear with your board name on the studio TV, the web page that shows the board, and the studio\'s social media. Anyone with the link to that page can see it.';
 const W = 720, H = 900, TH = 96;
 
 export async function getPhoto(base, id) {
