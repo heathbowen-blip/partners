@@ -24,6 +24,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 .chip.ph{padding-left:4px;align-items:center}
 .tight .chip.ini .ico{display:none}
 .tight .chip.ini{padding-left:12px}
+.dense .row{min-height:60px}
+.dense .badge{padding:6px 18px;gap:2px}
+.dense .names{padding:6px 12px;gap:6px}
 .shot{position:absolute;left:0;top:24px;bottom:0;width:560px;background-size:cover;background-position:center 20%}
 .side{width:440px;flex:none;display:flex;flex-direction:column;gap:16px}
 .panel{padding:16px 20px;background:#2b2161;display:flex;flex-direction:column;gap:10px}
@@ -148,9 +151,13 @@ function renderLadder() {
   const L = $('ladder');
   const fits = sizes => sizes.some(px => { L.style.setProperty('--chip', px + 'px'); return L.scrollHeight <= L.clientHeight + 1; });
   // with photos on, a full board drops the initials squares (keeps real photos) before names get small
-  L.classList.remove('tight');
+  L.classList.remove('tight', 'dense');
   if (!cfg.photos) fits([22, 20, 18, 16, 14]);
-  else if (!fits([22, 20, 18])) { L.classList.add('tight'); fits([20, 18, 16, 14]); }
+  else if (!fits([22, 20, 18])) {
+    L.classList.add('tight');
+    // then give the empty ranks less height, so a crowded rank keeps readable names and nobody is cut off
+    if (!fits([20, 18])) { L.classList.add('dense'); fits([18, 16, 14, 12]); }
+  }
   $('almost').innerHTML = members.map(m => ({ m, x: nextInfo(m.count) })).filter(o => o.x && o.x.left <= 2)
     .sort((a, b) => a.x.left - b.x.left || b.m.count - a.m.count).slice(0, 3)
     .map(o => '<div class="line"><span style="flex:1">' + esc(o.m.name) + '</span><span style="font-weight:400;text-transform:none">' + o.x.left + ' to</span><span style="color:' + o.x.n.c + ';font-weight:900">' + o.x.n.n + '</span></div>').join('') || '<div style="font-size:20px;opacity:.7">' + (phase(cfg) === 'signup' ? 'Points start ' + startDay + '. Sign up now.' : 'Scan after class to start climbing.') + '</div>';
