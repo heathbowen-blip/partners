@@ -1,5 +1,7 @@
 // Climb the Ranks: optional member photo + shareable rank card.
-// Loaded only where a studio has photos: true in core.js (demo studio only for now).
+// Loaded only where a studio has photos: true in core.js.
+// photoAuth/{member} proves the change is allowed: the member's own mobile number, or the studio passcode (admin.html).
+// Nobody can read it. All three docs are written together with the same nonce; removing a photo writes empty strings.
 // photos/{member} = { th }     small square for the board
 // photosFull/{member} = { img } 4:5 picture for the rank-up takeover and the share card
 import { db, RANKS, NAVY, rankIndex, stripe, esc } from './core.js';
@@ -11,20 +13,21 @@ const W = 720, H = 900, TH = 96;
 export async function getPhoto(base, id) {
   try { const d = await getDoc(doc(db, base, 'photosFull', id)); return d.exists() ? d.data().img : null; } catch (e) { return null; }
 }
-export async function savePhoto(base, id, full) {
+const nonce = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+// proof = { phone } from the member or { key } from a leader
+async function write(base, id, th, img, proof) {
+  const b = writeBatch(db), n = nonce(), at = serverTimestamp();
+  b.set(doc(db, base, 'photoAuth', id), { ...proof, nonce: n, at });
+  b.set(doc(db, base, 'photos', id), { th, nonce: n, at });
+  b.set(doc(db, base, 'photosFull', id), { img, nonce: n, at });
+  await b.commit();
+}
+export async function savePhoto(base, id, full, proof) {
   const t = document.createElement('canvas'); t.width = t.height = TH;
   t.getContext('2d').drawImage(full, W * .15, H * .06, W * .7, W * .7, 0, 0, TH, TH);
-  const b = writeBatch(db), img = full.toDataURL('image/jpeg', .82);
-  b.set(doc(db, base, 'photos', id), { th: t.toDataURL('image/jpeg', .8), at: serverTimestamp() });
-  b.set(doc(db, base, 'photosFull', id), { img, at: serverTimestamp() });
-  await b.commit();
-  return img;
+  await write(base, id, t.toDataURL('image/jpeg', .8), full.toDataURL('image/jpeg', .82), proof);
 }
-export async function removePhoto(base, id) {
-  const b = writeBatch(db);
-  b.delete(doc(db, base, 'photos', id)); b.delete(doc(db, base, 'photosFull', id));
-  await b.commit();
-}
+export const removePhoto = (base, id, proof) => limit(write(base, id, '', '', proof), 15000);
 // Firestore writes wait forever offline, so give up after ms and let the member retry.
 const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 export const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });

@@ -113,6 +113,44 @@ service cloud.firestore {
           && request.resource.data.feeAck == true
           && existsAfter(memberDoc(m)) && !exists(memberDoc(m));
       }
+      // Member photos. photoAuth proves who is asking: the member's sign-up mobile number, or the studio/owner passcode,
+      // which can only blank a photo. Nobody can read it. photos and photosFull are accepted only in the same batch.
+      function photoAuthDoc(m) { return /databases/$(db)/documents/studios/$(s)/photoAuth/$(m); }
+      function photoFullDoc(m) { return /databases/$(db)/documents/studios/$(s)/photosFull/$(m); }
+      function photoSmallDoc(m) { return /databases/$(db)/documents/studios/$(s)/photos/$(m); }
+      function photoWrite(m) {
+        return request.resource.data.at == request.time
+          && request.resource.data.nonce is string && request.resource.data.nonce.size() == 24
+          && (resource == null || resource.data.nonce != request.resource.data.nonce)
+          && request.resource.data.nonce == getAfter(photoAuthDoc(m)).data.nonce;
+      }
+      match /photoAuth/{m} {
+        allow write: if exists(memberDoc(m))
+          && request.resource.data.at == request.time
+          && request.resource.data.nonce is string && request.resource.data.nonce.size() == 24
+          && (resource == null || resource.data.nonce != request.resource.data.nonce)
+          && getAfter(photoSmallDoc(m)).data.nonce == request.resource.data.nonce
+          && getAfter(photoFullDoc(m)).data.nonce == request.resource.data.nonce
+          && ((request.resource.data.keys().hasOnly(['phone', 'nonce', 'at'])
+              && request.resource.data.phone == get(/databases/$(db)/documents/studios/$(s)/private/$(m)).data.phone)
+            || (request.resource.data.keys().hasOnly(['key', 'nonce', 'at'])
+              && (request.resource.data.key == get(/databases/$(db)/documents/keys/$(s)).data.key || ownerKeyOk(request.resource.data))
+              && getAfter(photoSmallDoc(m)).data.th == '' && getAfter(photoFullDoc(m)).data.img == ''));
+      }
+      match /photos/{m} {
+        allow read: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['th', 'nonce', 'at'])
+          && request.resource.data.th is string && request.resource.data.th.size() <= 20000
+          && (request.resource.data.th == '' || request.resource.data.th[0:23] == 'data:image/jpeg;base64,')
+          && photoWrite(m);
+      }
+      match /photosFull/{m} {
+        allow read: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['img', 'nonce', 'at'])
+          && request.resource.data.img is string && request.resource.data.img.size() <= 600000
+          && (request.resource.data.img == '' || request.resource.data.img[0:23] == 'data:image/jpeg;base64,')
+          && photoWrite(m);
+      }
       match /events/{e} {
         allow read: if true;
         allow create: if request.resource.data.keys().hasOnly(['type', 'member', 'name', 'count', 'rank', 'at'])

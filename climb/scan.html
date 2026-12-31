@@ -58,7 +58,9 @@ let H = S, HC = cfg, HB = base, SC = C;
 const away = () => H !== S;
 const others = () => Object.keys(STUDIOS).filter(k => k !== S && !STUDIOS[k].demo);
 // the member linked on this phone, per home studio
-const store = { get(h = H) { try { return localStorage.getItem('ctl:' + h); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('ctl:' + H, v); } catch (e) {} }, del() { try { localStorage.removeItem('ctl:' + H); } catch (e) {} } };
+const store = { get(h = H) { try { return localStorage.getItem('ctl:' + h); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('ctl:' + H, v); } catch (e) {} }, del() { try { localStorage.removeItem('ctl:' + H); localStorage.removeItem('ctlp:' + H); } catch (e) {} },
+  // mobile number, kept on this phone only: it proves a photo change comes from the member
+  phone(v) { try { if (v) localStorage.setItem('ctlp:' + H, String(v).replace(/\D/g, '').slice(-10)); return localStorage.getItem('ctlp:' + H); } catch (e) { return null; } } };
 let label = '';
 const FEE_TEXT = "I'm joining Climb the Ranks and agree to a one-time $10 participation fee charged to my studio account.";
 const startOf = c => c && c.season ? dayLabel(c, c.season.start) : '';
@@ -113,6 +115,18 @@ let PS = null;
 const photosOn = () => !!(PS && HC && HC.photos);
 const extras = (id, up) => photosOn() ? (up ? '<button class="btn" type="button" id="share" style="margin-top:0;background:#fff;color:' + NAVY + '"><span class="igl"><i class="ig" aria-hidden="true"></i>Share my rank</span><span aria-hidden="true">→</span></button>' : '') +
   '<div id="phbox"></div>' : '';
+// Members who signed up before photos existed confirm their mobile once; the number has to match their sign-up.
+function myPhone(id) {
+  const p = store.phone(); if (p) return Promise.resolve(p);
+  return new Promise((ok, no) => {
+    show(top() + '<div class="big" style="font-size:44px">Confirm it\'s you</div><p>Enter the mobile number you signed up with. We ask once, so nobody else can change your photo.</p>' +
+      '<form id="cf" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="cp">Mobile<input id="cp" type="tel" inputmode="tel" autocomplete="tel" required></label><div class="err" id="cerr" role="alert"></div><button class="btn" type="submit"><span>Continue</span><span aria-hidden="true">→</span></button><button class="btn alt" type="button" id="cno"><span>Cancel</span></button></form>');
+    document.getElementById('cno').onclick = () => no(new Error('cancel'));
+    document.getElementById('cf').onsubmit = async e => { e.preventDefault(); const v = document.getElementById('cp').value;
+      if (await memberId(H, v) !== id) { document.getElementById('cerr').textContent = 'That number doesn\'t match this sign-up.'; return; }
+      ok(store.phone(v) || v.replace(/\D/g, '').slice(-10)); };
+  });
+}
 // back = redraws the screen the member came from
 async function wireExtras(id, m, back) {
   if (!photosOn()) return;
@@ -128,12 +142,14 @@ async function wireExtras(id, m, back) {
     (cur ? '<div class="small" style="margin-top:10px"><a href="#" id="prm">Remove my photo</a></div>' : '<p style="font-size:15px;margin-top:8px">Optional. It shows on the TV when you rank up.</p>') + '<div class="err" id="pherr" role="alert" style="color:inherit;font-weight:700"></div>';
   document.getElementById('pf').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
+    let phone; try { phone = await myPhone(id); } catch (x) { return home(); }
     show('<p>Loading photo…</p>', NAVY);
-    try { await PS.cropper(app, f, async cv => { await PS.savePhoto(HB, id, cv); home(); }, home); }
+    try { await PS.cropper(app, f, async cv => { await PS.savePhoto(HB, id, cv, { phone }); home(); }, home); }
     catch (x) { home(); setTimeout(() => { const q = document.getElementById('pherr'); if (q) q.textContent = 'That picture would not open. Try another one.'; }, 1200); }
   };
   const rm = document.getElementById('prm');
-  if (rm) rm.onclick = async e => { e.preventDefault(); try { await PS.removePhoto(HB, id); home(); } catch (x) { document.getElementById('pherr').textContent = 'Could not remove it. Try again.'; } };
+  if (rm) rm.onclick = async e => { e.preventDefault(); let phone; try { phone = await myPhone(id); } catch (x) { return home(); }
+    try { await PS.removePhoto(HB, id, { phone }); home(); } catch (x) { home(); setTimeout(() => { const q = document.getElementById('pherr'); if (q) q.textContent = 'Could not remove it. Try again.'; }, 1200); } };
 }
 
 async function start() {
@@ -190,8 +206,8 @@ function signedUp(m) {
     (away() ? '<p>Classes you take at F45 ' + esc(cfg.name) + ' from ' + esc(visitFrom()) + ' through ' + esc(visitTo()) + ' count toward your rank at F45 ' + esc(HC.name) + '.</p>'
       : '<p>Every class from ' + esc(startOf(HC)) + ' through ' + esc(endOf(HC)) + ' counts. Scan the lobby TV after each class to climb.</p>') +
     '<div style="padding:14px 18px;background:' + RANKS[0].c + ';color:' + RANKS[0].k + ';display:flex;justify-content:space-between;align-items:center"><span class="up" style="font-size:30px;font-weight:900">Rookie</span><span class="up" style="font-weight:700">In the ranks</span></div>' +
-    ladderLink() + notYou());
-  wireSwitch();
+    extras(store.get()) + ladderLink() + notYou());
+  wireSwitch(); wireExtras(store.get(), m, () => signedUp(m));
 }
 
 function askPhone() {
@@ -209,7 +225,7 @@ function askPhone() {
     const id = await memberId(S, phone);
     let m; try { m = await getDoc(doc(db, base, 'members', id)); }
     catch (x) { document.getElementById('err').textContent = 'That did not go through. Check your signal and try again.'; f.querySelector('button').disabled = false; return; }
-    if (m.exists()) { store.set(id); if (phase(cfg) === 'signup') signedUp(m.data()); else checkIn(id, m.data()); } else askName(id, phone);
+    if (m.exists()) { store.set(id); store.phone(phone); if (phase(cfg) === 'signup') signedUp(m.data()); else checkIn(id, m.data()); } else askName(id, phone);
   };
 }
 
@@ -232,7 +248,7 @@ function askHome() {
     try {
       const id = await memberId(h, phone), m = await getDoc(doc(db, 'studios/' + h, 'members', id));
       if (!m.exists()) { err.textContent = 'That number isn\'t signed up at F45 ' + STUDIOS[h].name + '. Check the studio and number, or sign up at your home studio first.'; btn.disabled = false; return; }
-      await setHome(h); store.set(id); await visiting(id, m.data(), true);
+      await setHome(h); store.set(id); store.phone(phone); await visiting(id, m.data(), true);
     } catch (x) { err.textContent = 'That did not go through. Check your connection and try again.'; btn.disabled = false; }
   };
 }
@@ -243,7 +259,7 @@ function askName(id, phone) {
     '<form id="f" style="display:flex;flex-direction:column;gap:14px;flex:1"><label for="fn">First name<input id="fn" autocomplete="given-name" required maxlength="20"></label><label for="ln">Last name<input id="ln" autocomplete="family-name" required maxlength="30"></label>' +
     '<label for="nn">Board name (optional)<input id="nn" maxlength="16" autocomplete="off" placeholder="Your nickname"></label>' +
     '<p style="font-size:16px">On the board: <b class="up" id="preview">—</b></p>' +
-    '<label for="ack" style="flex-direction:row;align-items:flex-start;gap:12px;letter-spacing:0;text-transform:none;font-size:17px;font-weight:400;line-height:1.35;cursor:pointer"><input id="ack" type="checkbox" required style="width:26px;height:26px;flex:none;margin:0;accent-color:#d6001c"><span>' + esc(FEE_TEXT) + '</span></label><div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ranks</span><span aria-hidden="true">→</span></button></form>');
+    '<label for="ack" style="flex-direction:row;align-items:flex-start;gap:12px;letter-spacing:0;text-transform:none;font-size:17px;font-weight:400;line-height:1.35;cursor:pointer"><input id="ack" type="checkbox" required style="width:26px;height:26px;flex:none;margin:0;accent-color:#d6001c"><span>' + esc(FEE_TEXT) + '</span></label>' + (cfg.photos ? '<p style="font-size:14px;opacity:.85">We may share your board name and rank on the studio\'s social media.</p>' : '') + '<div class="err" id="err"></div><button class="btn" type="submit"><span>Join the ranks</span><span aria-hidden="true">→</span></button></form>');
   const f = document.getElementById('f');
   const defName = () => { const a = document.getElementById('fn').value.trim(), b = document.getElementById('ln').value.trim();
     return a ? (a.charAt(0).toUpperCase() + a.slice(1)).slice(0, 20) + (b ? ' ' + b.charAt(0).toUpperCase() + '.' : '') : ''; };
@@ -264,7 +280,7 @@ function askName(id, phone) {
       b.set(doc(db, base, 'members', id), { name, count: pts, lastClass: C, createdAt: serverTimestamp() });
       b.set(doc(db, base, 'private', id), { first, last, phone: phone.replace(/\D/g, '').slice(-10), feeAck: true, feeText: FEE_TEXT, createdAt: serverTimestamp() });
       await b.commit();
-      store.set(id);
+      store.set(id); store.phone(phone);
       addDoc(collection(db, base, 'events'), { type: 'join', member: id, name, count: pts, rank: 0, at: serverTimestamp() }).catch(() => {});
       result({ name, count: pts }, true, true, id);
     } catch (err) { document.getElementById('err').textContent = 'That did not go through. Check the code is still open and try again.'; f.querySelector('button').disabled = false; }

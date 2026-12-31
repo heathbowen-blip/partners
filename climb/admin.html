@@ -64,6 +64,10 @@ button:disabled{opacity:.5;cursor:default}
     <div><label for="goal">Studio goal (total classes)</label><input id="goal" type="number" min="1" max="100000" step="50" inputmode="numeric"></div>
   </div>
 
+  <h2>Member photos</h2>
+  <p class="hint">Photos members added themselves. Enter your studio passcode at the top, then remove any photo that shouldn't be on your board. It comes off the TV right away.</p>
+  <div id="photos" class="links">Loading…</div>
+
   <h2>Class times</h2>
   <p class="hint">From your studio's Mindbody schedule. Each class gets its own code on the lobby TV, live from 5 minutes before class to 10 minutes after it ends. <b>Class times are managed centrally and can't be changed here.</b></p>
   <div id="days"></div>
@@ -73,7 +77,7 @@ button:disabled{opacity:.5;cursor:default}
 </div>
 <script type="module">
 import { db, RANKS, STUDIOS, EDITABLE, DEFAULT_PRIZES, esc, stripe, params, fmtTime } from './core.js';
-import { doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { collection, onSnapshot, doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -109,11 +113,28 @@ function renderLinks(S) {
   $('links').innerHTML = 'Lobby board (for OptiSigns or a laptop): <a href="' + esc(board) + '" target="_blank" rel="noopener">' + esc(board) + '</a>';
 }
 
+let stopPhotos = [];
+function watchPhotos(S) {
+  stopPhotos.forEach(f => f()); let ph = [], names = {};
+  const draw = () => { $('photos').innerHTML = ph.length ? ph.map(p => '<div style="display:flex;align-items:center;gap:12px;padding:6px 0">' + (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.th) ? '<img alt="" width="48" height="48" src="' + p.th + '">' : '') + '<b style="flex:1">' + esc(names[p.id] || 'Member') + '</b><button type="button" class="alt" data-id="' + esc(p.id) + '" data-name="' + esc(names[p.id] || 'Member') + '">Remove photo</button></div>').join('') : 'No member photos yet.'; };
+  const err = () => { $('photos').textContent = 'Couldn\'t load photos.'; };
+  stopPhotos = [onSnapshot(collection(db, 'studios', S, 'photos'), s => { ph = s.docs.map(d => ({ id: d.id, th: d.data().th })).filter(p => p.th); draw(); }, err),
+    onSnapshot(collection(db, 'studios', S, 'members'), s => { names = Object.fromEntries(s.docs.map(d => [d.id, d.data().name])); draw(); }, err)];
+  $('photos').onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const key = $('pass').value.trim(); if (!key) { $('pass').focus(); return say('Enter your studio passcode first.', 'err'); }
+    b.disabled = true; say('Removing photo…');
+    try { const { removePhoto } = await import('./photo-share.js'); await removePhoto('studios/' + S, b.dataset.id, { key }); say(b.dataset.name + '\'s photo is off the board.', 'ok'); }
+    catch (x) { b.disabled = false; say(/permission/i.test(x.message) ? 'That passcode isn\'t right for this studio. The photo is still up.' : 'Couldn\'t remove it. Try again.', 'err'); }
+  };
+}
+
 async function load() {
   const S = $('studio').value, cfg = STUDIOS[S];
   store.set('ctr:admin:studio', S);
   $('pass').value = '';
   renderLinks(S);
+  watchPhotos(S);
   say('Loading ' + cfg.name + '…');
   let v = null;
   try { v = (await getDoc(doc(db, 'studios', S, 'config', 'public'))).data() || null; } catch (e) {}

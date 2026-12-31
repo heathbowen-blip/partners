@@ -70,14 +70,14 @@ $('seed').onclick = async () => {
 };
 $('reset').onclick = async () => {
   say('Clearing…');
-  for (const c of ['members', 'scans', 'events', 'private', 'classes', 'state', 'photos', 'photosFull']) {
+  for (const c of ['members', 'scans', 'events', 'private', 'classes', 'state', 'photos', 'photosFull', 'photoAuth']) {
     const snap = await getDocs(collection(db, base, c));
     for (let i = 0; i < snap.docs.length; i += 400) { const b = writeBatch(db); snap.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
   }
   say('Demo cleared. On your phone, tap "Not you? Switch member" if it still remembers you.');
 };
 let withPhoto = new Set(), draw = () => {};
-onSnapshot(collection(db, base, 'photos'), s => { withPhoto = new Set(s.docs.map(d => d.id)); draw(); });
+onSnapshot(collection(db, base, 'photos'), s => { withPhoto = new Set(s.docs.filter(d => d.data().th).map(d => d.id)); draw(); });
 async function dropPhoto(m) {
   const b = writeBatch(db); b.delete(doc(db, base, 'photos', m.id)); b.delete(doc(db, base, 'photosFull', m.id));
   await b.commit(); say(m.name + '\'s photo is off the board.');

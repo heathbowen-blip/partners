@@ -37,7 +37,20 @@ const WH_MWF = ['05:15', '06:15', '07:15', '08:15', '12:00', '15:30', '16:30'];
 const SEASON = { signup: 0, start: 1798786800000, end: 1801465200000 };
 // Parker's season was moved to Jan 15 - Feb 14 2027 (Dec 28, 2026). Mirrored in firestore.rules.
 const PARKER_SEASON = { signup: 0, start: 1799996400000, end: 1802674800000 };
-const studio = (name, tz, extra) => ({ name, tz, goal: 1000, classMins: 45, season: SEASON, fee: 10, ...extra });
+// Instagram handles printed on the share card
+const IG = {
+  'Uptown Phoenix': 'f45_training_uptownphoenix',
+  'Santan Village': 'f45_training_santanvillage',
+  'Chandler North': 'f45_training_chandlernorth',
+  'Pecans of Queen Creek': 'f45training_pecansofqueencreek',
+  'Belmar': 'f45_training_belmar',
+  'Golden Triangle': 'f45_training_goldentri',
+  'North Thornton': 'f45_training_norththornton',
+  'Parker': 'f45_training_parker',
+  'Uptown Denver': 'f45_training_uptowndenver',
+  'West Highland': 'f45_training_westhighland'
+};
+const studio = (name, tz, extra) => ({ name, tz, goal: 1000, classMins: 45, season: SEASON, fee: 10, photos: true, ig: IG[name], ...extra });
 export const STUDIOS = {
   'uptown-phoenix': studio('Uptown Phoenix', 'America/Phoenix'),
   'santan-village': studio('Santan Village', 'America/Phoenix'),
@@ -57,7 +70,7 @@ export const STUDIOS = {
     5: ['05:15', '06:15', '07:15', '08:15', '12:00', '14:00/60', '16:30'],
     6: ['08:30/60', '09:45/60']
   } }),
-  // photos: true turns on member photos and the share card (photo-share.js). Demo only until Heath approves; real studios also need firestore.rules for photos.
+  // photos: true turns on member photos and the share card (photo-share.js). Set photos to false in studio() above to switch it off everywhere; writes are checked by firestore.rules.
   'demo': { name: 'Demo Studio', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true, photos: true }
 };
 
