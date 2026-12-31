@@ -163,13 +163,13 @@ async function qr(s) {
         try { await done(setDoc(r, { code: randomCode(), opens: Timestamp.fromMillis(b0), closes: Timestamp.fromMillis(closes), label: ph === 'signup' ? 'Sign up anytime' : 'Sign up' })); } catch (e) { /* the TV or another tab made it first */ }
         d = await getDoc(r);
       }
-      shown = { s, id, code: d.data().code };
+      shown = { s, id, code: d.data().code, closes: d.data().closes.toMillis() };
     }
     if (open !== s || !box.isConnected) return;
     const url = new URL('scan.html', location.href).href + '?s=' + encodeURIComponent(s) + '&c=' + encodeURIComponent(shown.id) + '&k=' + encodeURIComponent(shown.code);
-    if (box.dataset.id !== s + shown.id) { box.textContent = ''; box.dataset.id = s + shown.id; box.dataset.url = url; new QRCode(box, { text: url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); }
+    if (box.dataset.id !== s + shown.id) { box.textContent = ''; new QRCode(box, { text: url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M }); box.dataset.id = s + shown.id; box.dataset.url = url; }
     text('The member scans this with their phone camera. They join as a Rookie with 0 classes' + (ph === 'signup' ? ', and points start ' + dayLabel(cfg, cfg.season.start) : '') + '. Then tap Refresh to see them below. The code changes every 2 hours, so don\'t print or save it.');
-  } catch (e) { if (box.isConnected && !box.dataset.id) { box.textContent = 'No code'; text('The code didn\'t load. Check your connection and tap Refresh.'); } }
+  } catch (e) { if (box.isConnected && (!box.dataset.id || Date.now() > shown.closes)) { delete box.dataset.id; delete box.dataset.url; box.textContent = 'No code'; text('The code didn\'t load. Check your connection and tap Refresh.'); } }
 }
 setInterval(() => { if (open && !document.hidden) qr(open); }, 30000);
 document.addEventListener('visibilitychange', () => { if (open && !document.hidden) qr(open); });
