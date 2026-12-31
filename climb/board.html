@@ -229,11 +229,13 @@ onSnapshot(collection(db, base, 'members'), snap => {
   if (promoOn) renderPromo();
 });
 if (cfg.photos) onSnapshot(collection(db, base, 'photos'), snap => { photos = Object.fromEntries(snap.docs.map(d => [d.id, d.data().th])); renderLadder(); });
+const seenEvents = new Set();   // removing a member pulls older events back into the last 10; never replay those
 onSnapshot(query(collection(db, base, 'events'), orderBy('at', 'desc'), limit(10)), snap => {
   const evts = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.at);
   renderFeed(evts);
   snap.docChanges().forEach(ch => { const e = { id: ch.doc.id, ...ch.doc.data() };
-    if (ch.type === 'added' && e.at && e.at.toMillis() > loadedAt) queue.push(e); });
+    if (ch.type === 'added' && !seenEvents.has(e.id) && e.at && e.at.toMillis() > loadedAt) queue.push(e);
+    if (e.at) seenEvents.add(e.id); });
   queue.sort((a, b) => a.at.toMillis() - b.at.toMillis()); play();
 });
 

@@ -7,6 +7,12 @@ rules_version = '2';
 // studios/demo is an open sandbox for demos.
 service cloud.firestore {
   match /databases/{db}/documents {
+    // Master page (master.html): Heath's Google sign-in only. Add an email here to give someone else the same access.
+    function master() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in ['h@pluultra.com'];
+    }
     // Studio passcodes. Nobody can read them; they could only be created before the setup cutoff (Dec 19 2026 12:00 UTC).
     match /keys/{s} {
       allow create: if request.time < timestamp.value(1797681600000) && !exists(/databases/$(db)/documents/keys/$(s))
@@ -90,6 +96,7 @@ service cloud.firestore {
       function codeOpen(k, code) { return code == k.code && request.time >= k.opens && request.time <= k.closes; }
       match /scans/{id} {
         allow read: if true;
+        allow delete: if master();
         allow create: if request.resource.data.keys().hasOnly(['member', 'cls', 'code', 'at'])
           && id == request.resource.data.cls + '_' + request.resource.data.member
           && (isAway(request.resource.data.cls)
@@ -99,6 +106,7 @@ service cloud.firestore {
       }
       match /members/{m} {
         allow read: if true;
+        allow delete: if master();
         allow create: if request.resource.data.keys().hasOnly(['name', 'count', 'lastClass', 'createdAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 24
           && ((request.resource.data.count == 1 && inSeason()) || (request.resource.data.count == 0 && preSeason()))
@@ -108,7 +116,12 @@ service cloud.firestore {
           && inSeason()
           && scanNew(m, request.resource.data.lastClass);
       }
+      // Fee charged and prizes handed out, ticked on the master page.
+      match /given/{m} {
+        allow read, write: if master();
+      }
       match /private/{m} {
+        allow read, delete: if master();
         allow create: if request.resource.data.keys().hasOnly(['first', 'last', 'phone', 'feeAck', 'feeText', 'createdAt'])
           && request.resource.data.feeAck == true
           && existsAfter(memberDoc(m)) && !exists(memberDoc(m));
@@ -125,7 +138,8 @@ service cloud.firestore {
           && request.resource.data.nonce == getAfter(photoAuthDoc(m)).data.nonce;
       }
       match /photoAuth/{m} {
-        allow write: if exists(memberDoc(m))
+        allow read, delete: if master();
+        allow create, update: if exists(memberDoc(m))
           && request.resource.data.at == request.time
           && request.resource.data.nonce is string && request.resource.data.nonce.size() == 24
           && (resource == null || resource.data.nonce != request.resource.data.nonce)
@@ -135,11 +149,12 @@ service cloud.firestore {
               && (resource == null || !('key' in resource.data))   // after a leader removes a photo, that member can't post another
               && request.resource.data.phone == get(/databases/$(db)/documents/studios/$(s)/private/$(m)).data.phone)
             || (request.resource.data.keys().hasOnly(['key', 'nonce', 'at'])
-              && (request.resource.data.key == get(/databases/$(db)/documents/keys/$(s)).data.key || ownerKeyOk(request.resource.data))
+              && (master() || request.resource.data.key == get(/databases/$(db)/documents/keys/$(s)).data.key || ownerKeyOk(request.resource.data))
               && getAfter(photoSmallDoc(m)).data.th == '' && getAfter(photoFullDoc(m)).data.img == ''));
       }
       match /photos/{m} {
         allow read: if true;
+        allow delete: if master();
         allow create, update: if request.resource.data.keys().hasOnly(['th', 'nonce', 'at'])
           && request.resource.data.th is string && request.resource.data.th.size() <= 20000
           && (request.resource.data.th == '' || request.resource.data.th[0:23] == 'data:image/jpeg;base64,')
@@ -147,6 +162,7 @@ service cloud.firestore {
       }
       match /photosFull/{m} {
         allow read: if true;
+        allow delete: if master();
         allow create, update: if request.resource.data.keys().hasOnly(['img', 'nonce', 'at'])
           && request.resource.data.img is string && request.resource.data.img.size() <= 600000
           && (request.resource.data.img == '' || request.resource.data.img[0:23] == 'data:image/jpeg;base64,')
@@ -154,6 +170,7 @@ service cloud.firestore {
       }
       match /events/{e} {
         allow read: if true;
+        allow delete: if master();
         allow create: if request.resource.data.keys().hasOnly(['type', 'member', 'name', 'count', 'rank', 'at'])
           && request.resource.data.type in ['join', 'rankup']
           && request.resource.data.at == request.time
