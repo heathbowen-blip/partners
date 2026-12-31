@@ -106,9 +106,11 @@ export async function shareScreen(el, info, back) {
   el.innerHTML = '<div class="big" style="font-size:44px">Show it off</div><img src="' + url + '" alt="Your rank card" style="width:min(74%,46dvh * 9 / 16);min-width:200px;align-self:center;display:block">' +
     (can ? '<button class="btn" type="button" id="sh"><span class="igl"><i class="ig" aria-hidden="true"></i>Share my rank</span><span aria-hidden="true">→</span></button>' : '') +
     '<a class="btn' + (can ? ' alt' : '') + '" download="climb-the-ranks.jpg" href="' + url + '"><span>Save the image</span><span aria-hidden="true">↓</span></a>' +
-    '<p style="font-size:16px">' + (info.handle ? 'Tag <b>@' + esc(info.handle) + '</b> so we can reshare it.' : 'Tag your studio so we can reshare it.') + '</p><div class="err" id="serr" role="alert"></div><div class="small"><a href="#" id="bk">Back</a></div>';
+    '<p style="font-size:16px">' + (info.handle ? 'Tag <b>@' + esc(info.handle) + '</b> so we can reshare it. <button type="button" id="cpy" style="font:inherit;font-weight:700;min-height:44px;padding:0 14px;margin-left:4px;color:inherit;background:none;border:2px solid rgba(255,255,255,.6)">Copy tag</button>' : 'Tag your studio so we can reshare it.') + '</p><div class="err" id="serr" role="alert"></div><div class="small"><a href="#" id="bk">Back</a></div>';
   window.scrollTo(0, 0);
   const sh = el.querySelector('#sh');
   if (sh) sh.onclick = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') el.querySelector('#serr').textContent = 'Sharing didn\'t open. Save the image and post it from your photos.'; } };
+  const cp = el.querySelector('#cpy');
+  if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText('@' + info.handle); cp.textContent = 'Copied'; } catch (e) { cp.textContent = 'Hold the tag to copy'; } };
   el.querySelector('#bk').onclick = e => { e.preventDefault(); URL.revokeObjectURL(url); back(); };
 }
