@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Climb the Ranks · master</title>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css">
+<link rel="stylesheet" href="climb.css">
+<style>
+body{background:#f3f2f7;color:var(--navy)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px max(16px,4vw) 60px}
+.stripe{height:12px}
+h1{margin:10px 0 0;font-size:44px;line-height:1;font-weight:900;text-transform:uppercase}
+h2{margin:0;font-size:26px;font-weight:900;text-transform:uppercase}
+p{font-size:17px;line-height:1.45;margin:6px 0}
+.hint{font-size:15px;color:#4b4470}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.bar h2{flex:1 1 240px}
+input[type=search]{font:inherit;font-size:17px;flex:1 1 220px;min-height:48px;padding:0 12px;border:2px solid var(--navy);border-radius:0;background:#fff;color:var(--navy)}
+button{font:inherit;font-weight:900;text-transform:uppercase;font-size:15px;min-height:46px;padding:0 16px;border:2px solid var(--navy);border-radius:0;background:var(--navy);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--navy)}
+button.red{background:#d6001c;border-color:#d6001c}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+.list{margin-top:14px;display:grid;gap:6px}
+.st{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:12px;align-items:center;width:100%;text-align:left;background:#fff;color:var(--navy);border:0;padding:14px 16px;min-height:64px;font-weight:700;text-transform:none}
+.st b{font-size:19px;font-weight:900;text-transform:uppercase}
+.num{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.num small{display:block;font-size:12px;font-weight:700;color:#4b4470}
+.st.total{background:var(--navy);color:#fff}.st.total small{color:#d5d0e6}
+.m{background:#fff;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.6fr) auto;gap:14px;align-items:start}
+.m .who b{font-size:19px;font-weight:900}
+.m .who div{font-size:15px;line-height:1.5}
+.rk{display:inline-block;padding:3px 8px;font-weight:900;font-size:13px;text-transform:uppercase}
+.ck{display:flex;gap:10px;align-items:center;min-height:36px;font-size:16px;font-weight:700}
+.ck input{width:22px;height:22px;accent-color:var(--navy);flex:none}
+.act{display:grid;gap:6px}
+.act a{color:var(--navy)}
+.ask{grid-column:1/-1;border:3px solid #d6001c;padding:12px 14px}
+.todo{background:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-weight:700;font-size:16px}
+.todo span{flex:1 1 200px}
+.status{position:sticky;bottom:0;margin-top:16px;padding:12px 14px;background:#fff;font-size:16px;border-left:6px solid var(--navy);box-shadow:0 -2px 10px rgba(33,21,81,.12)}
+.status:empty{display:none}
+.status.ok{border-color:#1fb58f}.status.err{border-color:#d6001c}
+.box{background:#fff;padding:18px;margin-top:18px;max-width:460px}
+@media(max-width:700px){h1{font-size:36px}.st{grid-template-columns:repeat(3,minmax(0,1fr))}.st b{grid-column:1/-1}.m{grid-template-columns:minmax(0,1fr)}.act{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+</style>
+</head>
+<body>
+<div class="stripe" id="stripe"></div>
+<div class="wrap">
+  <div class="tr" style="font-size:14px">F45 · Climb the Ranks</div>
+  <h1>Master</h1>
+  <div id="app"><p>Loading…</p></div>
+  <div class="status" id="status" aria-live="polite"></div>
+</div>
+<script type="module">
+// Heath's view of every studio. Who may open it is decided by master() in firestore.rules, not by this page.
+import { db, RANKS, STUDIOS, DEFAULT_PRIZES, EDITABLE, esc, stripe, rankIndex } from './core.js';
+// Always read from the server: a cached or empty offline answer must never look like the real list.
+import { collection, doc, getDocFromServer as getDoc, getDocsFromServer as getDocs, query, where, writeBatch, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+const $ = id => document.getElementById(id), app = $('app'), auth = getAuth();
+const ids = Object.keys(STUDIOS).filter(k => !STUDIOS[k].demo);
+$('stripe').style.background = stripe();
+const say = (t, kind) => { $('status').textContent = t || ''; $('status').className = 'status' + (kind ? ' ' + kind : ''); };
+// Writes wait forever without a connection, so stop waiting after 15 s and say so.
+const done = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
+const denied = e => /permission/i.test((e && (e.code || '') + e.message) || '');
+const why = e => (e && e.message) === 'timeout' ? 'No answer after 15 seconds. Check your connection, then tap Refresh to see what was saved.' : denied(e) ? 'This Google account doesn\'t have access.' : 'That didn\'t go through. Check your connection and try again.';
+const col = (s, c) => collection(db, 'studios', s, c), ref = (s, c, id) => doc(db, 'studios', s, c, id);
+const byId = snap => new Map(snap.docs.map(d => [d.id, d.data()]));
+
+let all = {}, open = null, find = '', run = 0;   // all: studio id -> loaded data
+async function loadStudio(s) {
+  const [m, p, g, a, ph, c] = await Promise.all([getDocs(col(s, 'members')), getDocs(col(s, 'private')), getDocs(col(s, 'given')), getDocs(col(s, 'photoAuth')), getDocs(col(s, 'photos')), getDoc(ref(s, 'config', 'public'))]);
+  const priv = byId(p), given = byId(g), pa = byId(a), photos = byId(ph), cfg = c.data() || {};
+  const prizes = Object.fromEntries(RANKS.map(r => [r.id, EDITABLE.includes(r.id) ? (cfg.prizes || {})[r.id] ?? DEFAULT_PRIZES[r.id] : r.p]));
+  const members = m.docs.map(d => {
+    const v = d.data(), x = priv.get(d.id) || {}, k = given.get(d.id) || {};
+    return { id: d.id, board: String(v.name || ''), count: Number(v.count) || 0, joined: (v.createdAt && v.createdAt.toMillis && v.createdAt.toMillis()) || 0, first: String(x.first || ''), last: String(x.last || ''), phone: String(x.phone || ''),
+      fee: !!k.fee, prizes: k.prizes || {}, th: (photos.get(d.id) || {}).th || '', blocked: 'key' in (pa.get(d.id) || {}) };
+  }).sort((x, y) => y.count - x.count || x.joined - y.joined);
+  return all[s] = { members, prizes, goal: cfg.goal || STUDIOS[s].goal };
+}
+const earned = (d, m) => RANKS.filter((r, i) => i <= rankIndex(m.count) && d.prizes[r.id]);
+const owed = d => d.members.reduce((n, m) => n + earned(d, m).filter(r => !m.prizes[r.id]).length, 0);
+const sum = (l, f) => l.reduce((n, x) => n + f(x), 0);
+const num = n => Number(n).toLocaleString('en-US');
+const nameOf = m => (m.first + ' ' + m.last).trim() || m.board;
+const tel = p => p.replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
+
+function login(msg) {
+  app.innerHTML = '<div class="box"><p>Sign in with your Plu Ultra Google account.</p><button type="button" id="go">Sign in with Google</button></div>';
+  say(msg, msg && 'err');
+  $('go').onclick = async () => {
+    const g = new GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
+    try { say('Opening Google…'); await signInWithPopup(auth, g); } catch (e) { say(/popup-closed|cancelled/.test(e.code) ? '' : 'Google sign-in didn\'t finish. Try again.', 'err'); }
+  };
+}
+onAuthStateChanged(auth, async u => {
+  if (!u) { all = {}; open = null; run++; return login($('status').className.includes('err') ? $('status').textContent : ''); }
+  await home();
+});
+
+async function home() {
+  open = null; find = ''; const me = ++run;
+  app.innerHTML = '<p>Loading all studios…</p>'; say('');
+  try { await Promise.all(ids.map(loadStudio)); }
+  catch (e) { if (me !== run) return; say(why(e), 'err'); if (denied(e)) return signOut(auth); app.innerHTML = '<div class="bar"><button type="button" id="re">Try again</button></div>'; $('re').onclick = home; return; }
+  if (me !== run) return;
+  const cell = (n, t) => '<span class="num">' + n + '<small>' + t + '</small></span>', L = ids.map(s => all[s]);
+  const row = (d, name, cls, attr) => '<' + (attr ? 'button type="button"' : 'div') + ' class="st' + cls + '"' + attr + '><b>' + esc(name) + '</b>' + cell(num(d.n), 'sign-ups') + cell(num(d.c), 'classes of ' + num(d.g)) + cell(num(d.o), 'prizes to hand out') + '</' + (attr ? 'button' : 'div') + '>';
+  const f = d => ({ n: d.members.length, c: sum(d.members, m => m.count), g: d.goal, o: owed(d) });
+  app.innerHTML = '<div class="bar"><h2>All studios</h2><button type="button" class="alt" id="re">Refresh</button><button type="button" class="alt" id="out">Sign out</button></div>' +
+    '<p class="hint">Tap a studio to see its members, tick off fees and prizes, or remove someone.</p><div class="list">' +
+    row({ n: sum(L, d => d.members.length), c: sum(L, d => f(d).c), g: sum(L, d => d.goal), o: sum(L, owed) }, 'All 10 studios', ' total', '') +
+    ids.map(s => row(f(all[s]), STUDIOS[s].name, '', ' data-s="' + s + '"')).join('') + '</div>' +
+    '<div class="bar"><button type="button" class="alt" data-s="demo">Practice on the demo studio</button></div>';
+  $('re').onclick = home; $('out').onclick = () => { say(''); signOut(auth); };
+  app.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => studio(b.dataset.s); });
+}
+
+async function studio(s) {
+  open = s; find = ''; const me = ++run; app.innerHTML = '<p>Loading ' + esc(STUDIOS[s].name) + '…</p>'; say('');
+  try { await loadStudio(s); } catch (e) { if (me !== run) return; say(why(e), 'err'); app.innerHTML = '<div class="bar"><button type="button" id="bk">All studios</button></div>'; $('bk').onclick = home; return; }
+  if (me !== run) return;
+  draw(); window.scrollTo(0, 0);
+}
+function draw() {
+  const s = open, d = all[s];
+  const left = RANKS.filter(r => d.prizes[r.id]).map(r => [r, d.members.filter(m => rankIndex(m.count) >= RANKS.indexOf(r) && !m.prizes[r.id])]).filter(x => x[1].length);
+  app.innerHTML = '<div class="bar"><h2>' + esc(STUDIOS[s].name) + '</h2><button type="button" class="alt" id="bk">All studios</button><button type="button" class="alt" id="re">Refresh</button><button type="button" class="alt" id="dl"' + (d.members.length ? '' : ' disabled') + '>Download list</button></div>' +
+    '<p>' + num(d.members.length) + ' signed up · ' + num(sum(d.members, m => m.count)) + ' of ' + num(d.goal) + ' classes</p>' +
+    (left.length ? '<h2 style="font-size:19px;margin-top:20px">Prizes to hand out</h2><div class="list" style="margin-top:8px">' + left.map(([r, l]) => '<div class="todo"><i class="rk" style="font-style:normal;background:' + r.c + ';color:' + r.k + '">' + esc(r.n) + '</i><span>' + esc(d.prizes[r.id]) + ': ' + l.length + '</span><button type="button" class="alt" data-all="' + r.id + '">Mark all given</button></div>').join('') + '</div>' : '') +
+    '<div class="bar" style="margin-top:24px"><h2 style="font-size:19px">Members</h2><input type="search" id="q" placeholder="Search name or phone" aria-label="Search name or phone"></div><div class="list" id="ml"></div>';
+  $('q').value = find; $('q').oninput = () => { find = $('q').value; members(); };
+  $('bk').onclick = home; $('re').onclick = () => studio(s); $('dl').onclick = csv;
+  app.querySelectorAll('[data-all]').forEach(b => { b.onclick = () => markAll(b, b.dataset.all); });
+  members();
+}
+function members() {
+  const s = open, d = all[s], q = find.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const l = d.members.filter(m => !q || (nameOf(m) + ' ' + m.board).toLowerCase().includes(q) || (qd.length > 2 && m.phone.includes(qd)));
+  const day = t => t ? new Intl.DateTimeFormat('en-US', { timeZone: STUDIOS[s].tz, month: 'short', day: 'numeric' }).format(new Date(t)) : '';
+  $('ml').innerHTML = l.length ? l.map(m => { const r = RANKS[rankIndex(m.count)];
+    return '<div class="m" data-id="' + esc(m.id) + '"><div class="who"><b>' + esc(nameOf(m)) + '</b><div>Board name: ' + esc(m.board) + '</div><div>' + esc(tel(m.phone)) + (m.joined ? ' · joined ' + day(m.joined) : '') + '</div><div style="margin-top:4px"><span class="rk" style="background:' + r.c + ';color:' + r.k + '">' + esc(r.n) + '</span> ' + m.count + (m.count === 1 ? ' class' : ' classes') + '</div></div>' +
+      '<div><label class="ck"><input type="checkbox" data-fee' + (m.fee ? ' checked' : '') + '>$' + (STUDIOS[s].fee || 10) + ' entry charged</label>' + earned(d, m).map(x => '<label class="ck"><input type="checkbox" data-p="' + x.id + '"' + (m.prizes[x.id] ? ' checked' : '') + '>Gave ' + esc(d.prizes[x.id]) + '</label>').join('') + '</div>' +
+      '<div class="act">' + (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.th) ? '<img alt="" width="56" height="56" src="' + m.th + '"><button type="button" class="alt" data-act="photo">Remove photo</button>' : m.blocked ? '<button type="button" class="alt" data-act="allow">Allow photos again</button>' : '') + '<button type="button" class="alt" data-act="ask">Remove member</button></div></div>'; }).join('')
+    : '<p>' + (d.members.length ? 'No match.' : 'Nobody has signed up yet.') + '</p>';
+}
+// Only the box that changed is written, so another open tab can't undo it.
+const save = (s, m, change) => done(setDoc(ref(s, 'given', m.id), change, { merge: true }));
+app.addEventListener('change', async e => {
+  const b = e.target, row = b.closest('.m'); if (!row || b.type !== 'checkbox') return;
+  const s = open, m = all[s].members.find(x => x.id === row.dataset.id), was = { fee: m.fee, prizes: { ...m.prizes } };
+  if ('fee' in b.dataset) m.fee = b.checked; else m.prizes = { ...m.prizes, [b.dataset.p]: b.checked };
+  b.disabled = true; say('Saving…');
+  try { await save(s, m, 'fee' in b.dataset ? { fee: b.checked } : { prizes: { [b.dataset.p]: b.checked } }); say('Saved.', 'ok'); if (open === s) { const y = scrollY; draw(); scrollTo(0, y); } }
+  catch (x) { Object.assign(m, was); b.checked = !b.checked; b.disabled = false; say(why(x), 'err'); }
+});
+async function markAll(b, rid) {
+  const s = open, d = all[s], i = RANKS.findIndex(r => r.id === rid), l = d.members.filter(m => rankIndex(m.count) >= i && !m.prizes[rid]);
+  if (!b.dataset.sure) { b.dataset.sure = Date.now(); b.textContent = 'Yes, all ' + l.length + ' given'; return; }
+  if (Date.now() - b.dataset.sure < 900) return;   // a double-tap is not a yes
+  b.disabled = true; say('Saving…');
+  try {
+    for (let k = 0; k < l.length; k += 400) { const w = writeBatch(db); l.slice(k, k + 400).forEach(m => w.set(ref(s, 'given', m.id), { prizes: { [rid]: true } }, { merge: true })); await done(w.commit()); l.slice(k, k + 400).forEach(m => { m.prizes = { ...m.prizes, [rid]: true }; }); }
+    say('Saved.', 'ok');
+  } catch (e) { say(why(e), 'err'); }
+  if (open === s) draw();
+}
+app.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'), row = b && b.closest('.m'); if (!row) return;
+  const s = open, d = all[s], m = d.members.find(x => x.id === row.dataset.id), act = b.dataset.act;
+  if (act === 'ask') {
+    if (row.querySelector('.ask')) return;
+    const n = document.createElement('div'); n.className = 'ask';
+    n.innerHTML = '<p><b>Remove ' + esc(nameOf(m)) + ' from ' + esc(STUDIOS[s].name) + '?</b> This deletes their name, phone number, photo and ' + m.count + (m.count === 1 ? ' class' : ' classes') + ', and takes them off the TV. It can\'t be undone. They can sign up again, starting from zero.</p><div class="bar" style="margin-top:8px"><button type="button" class="red" data-act="remove">Yes, remove</button><button type="button" class="alt" data-act="keep">Keep them</button></div>';
+    row.append(n); n.querySelector('[data-act=keep]').focus(); return;
+  }
+  if (act === 'keep') { row.querySelector('.ask').remove(); return; }
+  b.disabled = true; say(act === 'remove' ? 'Removing…' : 'Saving…');
+  try {
+    if (act === 'remove') { await removeMember(s, m.id); d.members = d.members.filter(x => x !== m); say(nameOf(m) + ' is out of the challenge.', 'ok'); }
+    if (act === 'photo') { await (await import('./photo-share.js')).removePhoto('studios/' + s, m.id, { key: 'master' }); m.th = ''; m.blocked = true; say('Photo removed. ' + nameOf(m) + ' can\'t add another one unless you allow it.', 'ok'); }
+    if (act === 'allow') { const w = writeBatch(db); w.delete(ref(s, 'photoAuth', m.id)); await done(w.commit()); m.blocked = false; say(nameOf(m) + ' can add a photo again.', 'ok'); }
+    if (open === s) { const y = scrollY; draw(); scrollTo(0, y); }
+  } catch (x) { b.disabled = false; say(why(x), 'err'); }
+});
+// Everything about one member at one studio. The last batch holds the member itself, so a failure part-way can simply be run again.
+async function removeMember(s, id) {
+  const [sc, ev] = await Promise.all([getDocs(query(col(s, 'scans'), where('member', '==', id))), getDocs(query(col(s, 'events'), where('member', '==', id)))]);
+  const refs = [...sc.docs, ...ev.docs].map(x => x.ref).concat(['given', 'photos', 'photosFull', 'photoAuth', 'private', 'members'].map(c => ref(s, c, id)));
+  for (let k = 0; k < refs.length; k += 400) { const w = writeBatch(db); refs.slice(k, k + 400).forEach(r => w.delete(r)); await done(w.commit()); }
+}
+const cell = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+function csv() {
+  const s = open, d = all[s], list = (m, f) => earned(d, m).filter(f).map(r => d.prizes[r.id]).join('; ');
+  const rows = [['First', 'Last', 'Phone', 'Board name', 'Classes', 'Rank', 'Entry charged', 'Prizes given', 'Prizes to hand out']].concat(d.members.map(m => [m.first, m.last, m.phone, m.board, m.count, RANKS[rankIndex(m.count)].n, m.fee ? 'yes' : 'no', list(m, r => m.prizes[r.id]), list(m, r => !m.prizes[r.id])]));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.download = 'climb-the-ranks-' + s + '.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>

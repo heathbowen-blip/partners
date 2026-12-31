@@ -137,13 +137,14 @@ function takeWithPhoto(e, r, img) {
     '<div class="up" style="display:inline-block;margin-top:34px;padding:12px 26px;font-size:46px;font-weight:900;background:' + r.k + ';color:' + (r.k === NAVY ? '#fff' : r.c) + '">' + Number(e.count) + ' classes</div><div style="margin-top:28px;font-size:44px;line-height:1.1;font-weight:700">' + (r.p ? esc(r.p) + ' unlocked' : 'New rank') + '</div></div>' + takeQR(r.k) + '</div>';
 }
 
+const joinedAt = m => (m.createdAt && typeof m.createdAt.toMillis === 'function' && m.createdAt.toMillis()) || 9e15;   // one malformed sign-up must not freeze the board
 function renderLadder() {
   const total = members.reduce((a, m) => a + (m.count || 0), 0);
   $('total').textContent = total.toLocaleString() + ' / ' + cfg.goal.toLocaleString() + ' classes';
   $('bar').style.width = Math.min(100, total / cfg.goal * 100) + '%';
   $('ladder').innerHTML = RANKS.slice().reverse().map(r => {
     const i = RANKS.indexOf(r);
-    const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count || ((a.createdAt && a.createdAt.toMillis()) || 9e15) - ((b.createdAt && b.createdAt.toMillis()) || 9e15));
+    const ppl = members.filter(m => rankIndex(m.count) === i).sort((a, b) => b.count - a.count || joinedAt(a) - joinedAt(b));
     return '<div class="row"><div class="badge" style="background:' + r.c + ';color:' + r.k + '"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="up" style="font-size:30px;line-height:1;font-weight:900;white-space:nowrap">' + r.n + '</span><span class="tr" style="font-size:15px">' + (r.at || 'Join') + '</span></div><div style="font-size:20px;line-height:1.2">' + esc(r.p || 'Achieve rank') + '</div></div>' +
       '<div class="names">' + ppl.map(m => '<div class="chip' + (m.id === hot ? ' hot' : '') + (cfg.photos ? ' ph' + (photos[m.id] ? '' : ' ini') : '') + '">' + icon(m, r) + '<span>' + esc(m.name) + '</span><span style="color:' + (i === 6 ? '#fff' : r.c) + ';font-weight:900">' + m.count + '</span></div>').join('') + '</div></div>';
   }).join('');
@@ -229,11 +230,13 @@ onSnapshot(collection(db, base, 'members'), snap => {
   if (promoOn) renderPromo();
 });
 if (cfg.photos) onSnapshot(collection(db, base, 'photos'), snap => { photos = Object.fromEntries(snap.docs.map(d => [d.id, d.data().th])); renderLadder(); });
+const seenEvents = new Set();   // removing a member pulls older events back into the last 10; never replay those
 onSnapshot(query(collection(db, base, 'events'), orderBy('at', 'desc'), limit(10)), snap => {
   const evts = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.at);
   renderFeed(evts);
   snap.docChanges().forEach(ch => { const e = { id: ch.doc.id, ...ch.doc.data() };
-    if (ch.type === 'added' && e.at && e.at.toMillis() > loadedAt) queue.push(e); });
+    if (ch.type === 'added' && !seenEvents.has(e.id) && e.at && e.at.toMillis() > loadedAt) queue.push(e);
+    if (e.at) seenEvents.add(e.id); });
   queue.sort((a, b) => a.at.toMillis() - b.at.toMillis()); play();
 });
 
