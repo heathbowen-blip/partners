@@ -256,6 +256,9 @@
   .fix .why{font-size:12px;color:var(--grey);margin:2px 0 6px}
   .fix select{width:100%;font-size:16px;padding:10px;border:1px solid var(--line);background:#fff;color:var(--black);-webkit-appearance:none;appearance:none}
   .fix button{margin-top:6px;width:100%;padding:11px;border:1px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .ldayhd{background:var(--navy);color:#fff;font-weight:800;font-size:17px;letter-spacing:.3px;padding:10px 14px;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center}
+  .ldayhd.next{background:#0a7d3b}
+  .ldaycnt{font-weight:600;font-size:13px;opacity:.9}
   .arow{background:#fff;border:1px solid var(--line);margin-bottom:8px;padding:12px}
   .arow.chg{border-color:var(--navy);box-shadow:inset 4px 0 0 var(--navy)}
   .arow.ok{border-color:#12784a}
@@ -2712,7 +2715,7 @@ var liveDates = [];
 // PAGE_VERSION is stamped by the generator (scripts/page.mjs: a hash of this page). Back in the foreground after 5+ minutes, the
 // page re-fetches the list and checks the published page: a newer one reloads at once, unless a card or leader note has unsaved
 // edits, then a "New version ready, tap Refresh" bar waits for the coach.
-var PAGE_VERSION = "6b580eb070a2";
+var PAGE_VERSION = "bfabf7ea40ef";
 var refreshBtn = document.getElementById("refreshBtn"), updEl = document.getElementById("updated");
 var pageOpenedAt = Date.now(), lastLoadOk = 0, newVerBar = null;
 function azTime(ms){
@@ -4207,8 +4210,22 @@ function renderAllNotes(lby){
   leaderView.appendChild(el("div","deadline", ALL_DEADLINE));
   var people = leaderPeople();
   if (!people.length) { leaderView.appendChild(el("div","empty", rosterState === "loading" ? "Loading the list…" : rosterState === "oldkey" ? OLD_KEY_MSG : rosterState === "offline" ? "Couldn2019t load the list. Check your signal and reopen this page." : rosterState === "none" ? noListMsg() : "Nobody on this list yet.")); renderOtherSection(lby); return; } // a quiet night can still have one
+  // Earliest first, grouped by day under a "Today · Wed 12/30" / "Tomorrow · Thu 12/31" header (Heath, Dec 30 2026).
+  var tmOf = function(p){ return p.t ? minOfAny(canonT(p.t)) : 24 * 60; };
+  people = people.map(function(p, ix){ return { p: p, ix: ix }; }).sort(function(a, b){
+    var da = a.p.d || "", db = b.p.d || ""; if (da !== db) return da < db ? -1 : 1;
+    return (tmOf(a.p) - tmOf(b.p)) || (a.ix - b.ix);
+  }).map(function(x){ return x.p; });
   var days = []; people.forEach(function(p){ if (p.d && days.indexOf(p.d) < 0) days.push(p.d); });
-  var multiDay = days.length > 1;
+  var multiDay = false; // the day header carries the date now
+  var todayIso = todayDone().iso, lastDay = null;
+  function dayHead(d){
+    var word = !d ? "No date" : d === todayIso ? "Today" : d === nextIso(todayIso) ? "Tomorrow" : WD[new Date(d + "T12:00:00").getDay()];
+    var h = el("div","ldayhd" + (d && d > todayIso ? " next" : ""), word + (d ? " · " + WD[new Date(d + "T12:00:00").getDay()] + " " + pretty(d) : ""));
+    var n = people.filter(function(x){ return (x.d || "") === (d || ""); }).length;
+    h.appendChild(el("span","ldaycnt", n + (n === 1 ? " person" : " people")));
+    return h;
+  }
   var byId = {};
 
   // Paste box
@@ -4223,6 +4240,7 @@ function renderAllNotes(lby){
   // One row per person
   var listBox = el("div");
   people.forEach(function(p){
+    if ((p.d || "") !== lastDay) { lastDay = p.d || ""; listBox.appendChild(dayHead(p.d)); }
     var row = el("div","arow"); var top = el("div","top");
     var b = badgeFor(p); top.appendChild(el("span","badge " + b[0], b[1]));
     var g = el("div","grow"); g.appendChild(el("div","name", p.n));
