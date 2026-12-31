@@ -52,7 +52,9 @@ const IG = {
 };
 const studio = (name, tz, extra) => ({ name, tz, goal: 1000, classMins: 45, season: SEASON, fee: 10, photos: true, ig: IG[name], ...extra });
 export const STUDIOS = {
-  'uptown-phoenix': studio('Uptown Phoenix', 'America/Phoenix'),
+  // tvSound: the lobby TV plays the laser when someone joins and the fanfare on a rank-up. Uptown Phoenix only while Heath tests it.
+  // tvTest: until this time (Jan 1 2027 midnight Phoenix) the board also answers the test buttons on tvtest.html.
+  'uptown-phoenix': studio('Uptown Phoenix', 'America/Phoenix', { tvSound: true, tvTest: 1798786800000 }),
   'santan-village': studio('Santan Village', 'America/Phoenix'),
   'chandler-north': studio('Chandler North', 'America/Phoenix'),
   'pecans': studio('Pecans of Queen Creek', 'America/Phoenix'),

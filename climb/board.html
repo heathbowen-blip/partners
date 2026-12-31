@@ -195,11 +195,33 @@ function rotate() {
 }
 setTimeout(rotate, 1500);
 
+// Lobby TV sounds (studios with tvSound in core.js): laser for a new member, fanfare for a rank-up. Check-in sounds stay on the phone.
+// Nobody taps a lobby TV, so the player app may refuse sound. Try a normal audio player, then Web Audio; never hold up the board.
+const quiet = 'quiet' in params();   // the board opened from a phone or the leader page stays silent and never answers a TV test
+const tvSound = cfg.tvSound && !quiet;
+const TV_SOUNDS = { join: 'sounds/scan.mp3', rankup: 'sounds/levelup-tv.mp3' }, tvAudio = {};
+let tvCtx = null; const tvBuf = {};
+if (tvSound) for (const k in TV_SOUNDS) { try { const a = tvAudio[k] = new Audio(TV_SOUNDS[k]); a.preload = 'auto'; } catch (e) {} }
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+async function tvPlay(kind) {
+  const until = Date.now() + 3500;   // a sound that would start after its celebration is skipped
+  if (!tvSound || !TV_SOUNDS[kind]) return 'off';
+  const a = tvAudio[kind];
+  try { a.currentTime = 0; await within(a.play(), 2500); return 'played'; } catch (e) { try { a.pause(); } catch (x) {} }
+  try {
+    tvCtx = tvCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (tvCtx.state !== 'running') await within(tvCtx.resume(), 1000);
+    if (!tvBuf[kind]) tvBuf[kind] = await within(fetch(TV_SOUNDS[kind]).then(x => x.arrayBuffer()).then(b => tvCtx.decodeAudioData(b)), 4000);
+    if (tvCtx.state !== 'running' || Date.now() > until) return 'blocked';
+    const n = tvCtx.createBufferSource(); n.buffer = tvBuf[kind]; n.connect(tvCtx.destination); n.start(); return 'played';
+  } catch (e) { return 'blocked'; }
+}
+
 // celebration queue: rank-up takeover 5 s, join toast 4 s
-const queue = []; let showing = false;
+const queue = []; let showing = false, testing = false;
 async function play() {
   if (showing || !queue.length) return;
-  const e = queue.shift(); showing = true;
+  const e = queue.shift(); showing = true; testing = !!e.test;
   const r = RANKS[e.rank] || RANKS[0];
   const img = cfg.photos && e.type === 'rankup' ? await fullPhoto(e.member) : null;
   if (img && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img)) { $('overlay').innerHTML = takeWithPhoto(e, r, img);
@@ -209,7 +231,9 @@ async function play() {
   } else {
     $('overlay').innerHTML = '<div class="toast"><span style="width:20px;height:20px;background:' + RANKS[0].c + '"></span>Welcome to the ranks, ' + esc(e.name) + '</div>';
   }
-  setTimeout(() => { $('overlay').innerHTML = ''; showing = false; flash(e.member); play(); }, e.type === 'rankup' ? 5000 : 4000);
+  const snd = tvPlay(e.type === 'rankup' ? 'rankup' : 'join');
+  if (e.test) snd.then(e.test);
+  setTimeout(() => { $('overlay').innerHTML = ''; showing = false; if (!e.test) flash(e.member); play(); }, e.type === 'rankup' ? 5000 : 4000);
 }
 // The class QR, copied into the takeover at the same spot as on the board, so people can keep scanning.
 function takeQR(ink) {
@@ -239,6 +263,18 @@ onSnapshot(query(collection(db, base, 'events'), orderBy('at', 'desc'), limit(10
     if (e.at) seenEvents.add(e.id); });
   queue.sort((a, b) => a.at.toMillis() - b.at.toMillis()); play();
 });
+
+// Sound test from tvtest.html. It goes through the demo sandbox, so nothing is written to this studio's challenge,
+// and the text on screen is fixed here, not taken from the message.
+if (tvSound && cfg.tvTest > Date.now()) {
+  const tref = doc(db, 'studios/demo', 'tvtest', S); let lastTest = null, ready = false;
+  onSnapshot(tref, d => { if (!ready && d.metadata && d.metadata.fromCache) return; const t = d.data(), n = t && t.id, first = !ready; ready = true;
+    if (typeof n !== 'string' || n === lastTest) return; lastTest = n;
+    if (first || Date.now() > cfg.tvTest || queue.length || (showing && testing)) return;   // one test at a time; the first read is a press from before this page loaded
+    const kind = t.kind === 'join' ? 'join' : 'rankup';
+    queue.push({ type: kind, name: 'Sound test', rank: 1, count: 5, member: 'test', at: Timestamp.now(),
+      test: result => setDoc(doc(db, 'studios/demo', 'tvtest', S + '-reply'), { id: n, result, at: Timestamp.now() }).catch(() => {}) }); play(); }, () => {});
+}
 
 // class code on the TV
 let shownId = null;

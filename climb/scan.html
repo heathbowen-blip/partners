@@ -315,7 +315,7 @@ async function checkIn(id, m) {
 }
 
 const first = n => /^\S+ \S\.$/.test(String(n)) ? String(n).split(' ')[0] : String(n);   // 'Mia R.' -> Mia; nicknames stay whole
-const ladderLink = (bg) => '<a class="btn"' + (bg ? ' style="background:' + bg + '"' : '') + ' href="board.html?s=' + encodeURIComponent(H) + '"><span>See the ranks</span><span aria-hidden="true">→</span></a>';
+const ladderLink = (bg) => '<a class="btn"' + (bg ? ' style="background:' + bg + '"' : '') + ' href="board.html?s=' + encodeURIComponent(H) + '&quiet=1"><span>See the ranks</span><span aria-hidden="true">→</span></a>';
 function rungs(c) {
   const me = rankIndex(c);
   return '<div style="display:flex;flex-direction:column;gap:4px">' + RANKS.slice().reverse().map(q => { const i = RANKS.indexOf(q);

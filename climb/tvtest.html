@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Climb the Ranks · TV sound test</title>
+<link rel="stylesheet" href="/ig-shared/fonts/gotham-narrow.css"><link rel="stylesheet" href="climb.css">
+<style>
+html,body{background:var(--navy);color:#fff}
+main{min-height:100dvh;max-width:480px;margin:0 auto;padding:28px 20px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:52px;line-height:.92;font-weight:900;text-transform:uppercase}
+p{margin:0;font-size:18px;line-height:1.4}
+button{min-height:72px;padding:0 20px;font:inherit;font-size:21px;font-weight:900;text-transform:uppercase;text-align:left;color:#fff;background:#d6001c;border:0;cursor:pointer}
+button+button{background:#fff;color:var(--navy)}
+button:disabled{opacity:.5}button:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+#out{padding:18px;background:rgba(255,255,255,.1);font-size:19px;font-weight:700;min-height:64px}
+</style></head><body><main>
+<div class="tr" style="font-size:14px" id="st"></div><h1>TV sound test</h1>
+<p>Stand by the lobby TV with its volume up. This plays a test on the board and changes no one's points.</p>
+<button id="join" type="button">Test the join sound</button><button id="rankup" type="button">Test the rank-up sound</button>
+<div id="out" role="status">Ready.</div>
+</main><script type="module">
+import { db, STUDIOS, params, randomCode } from './core.js';
+import { doc, setDoc, onSnapshot, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const S = params().s || 'uptown-phoenix', cfg = STUDIOS[S], out = document.getElementById('out'), btns = ['join', 'rankup'].map(k => document.getElementById(k));
+document.getElementById('st').textContent = cfg ? 'F45 ' + cfg.name : 'Unknown studio';
+const on = cfg && cfg.tvTest > Date.now();
+if (!on) { out.textContent = 'The sound test is closed for this studio.'; btns.forEach(b => b.disabled = true); }
+let want = null, timer;
+const done = t => { clearTimeout(timer); out.textContent = t; btns.forEach(b => b.disabled = false); };
+if (on) onSnapshot(doc(db, 'studios/demo', 'tvtest', S + '-reply'), d => { const r = d.data(); if (!r || !want || r.id !== want) return; want = null;
+  done(r.result === 'played' ? 'The board played the sound. If you did not hear it, check the TV volume and mute.' : 'The board got the test, but the TV app blocked the sound.'); });
+btns.forEach(b => b.onclick = async () => {
+  if (!on) return; btns.forEach(x => x.disabled = true); out.textContent = 'Sending to the TV…'; want = randomCode();
+  timer = setTimeout(() => { want = null; done('No answer from the board. It may still be on the older page or not showing Climb the Ranks right now.'); }, 15000);
+  try { await setDoc(doc(db, 'studios/demo', 'tvtest', S), { id: want, kind: b.id, at: Timestamp.now() }); } catch (e) { want = null; done('That did not send. Check your connection and try again.'); }
+});
+</script></body></html>
