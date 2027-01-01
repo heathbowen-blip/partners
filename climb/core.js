@@ -81,7 +81,10 @@ export const STUDIOS = {
 const HOLIDAY_AZ = ['08:00', '09:00'];
 export const SPECIAL_DAYS = {
   '20270101': {
-    'uptown-phoenix': HOLIDAY_AZ, 'santan-village': HOLIDAY_AZ, 'chandler-north': HOLIDAY_AZ, 'pecans': HOLIDAY_AZ
+    'uptown-phoenix': HOLIDAY_AZ, 'santan-village': HOLIDAY_AZ, 'chandler-north': HOLIDAY_AZ, 'pecans': HOLIDAY_AZ,
+    // Colorado: from each studio's Mindbody schedule, read Jan 1 2027. Parker is closed.
+    'belmar': ['08:00', '09:00'], 'golden-triangle': ['10:00'], 'north-thornton': ['08:00', '09:00'],
+    'uptown-denver': ['09:00', '12:00'], 'west-highland': ['08:15', '09:15'], 'parker': []
   }
 };
 function timesFor(cfg, p) {
