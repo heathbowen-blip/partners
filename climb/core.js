@@ -76,6 +76,20 @@ export const STUDIOS = {
   'demo': { name: 'Demo Studio', tz: 'America/Denver', goal: 1000, classMins: 45, demo: true, photos: true }
 };
 
+// One-day schedules (holidays): local date -> studio -> class times for that date only, same format as schedule.
+// They replace that weekday's regular times for the date, then the regular schedule resumes on its own.
+const HOLIDAY_AZ = ['08:00', '09:00'];
+export const SPECIAL_DAYS = {
+  '20270101': {
+    'uptown-phoenix': HOLIDAY_AZ, 'santan-village': HOLIDAY_AZ, 'chandler-north': HOLIDAY_AZ, 'pecans': HOLIDAY_AZ
+  }
+};
+function timesFor(cfg, p) {
+  const day = SPECIAL_DAYS[p.year + p.month + p.day];
+  const id = day && Object.keys(STUDIOS).find(k => STUDIOS[k] === cfg);
+  return (id && day[id]) || cfg.schedule[DAYS.indexOf(p.weekday)] || [];
+}
+
 // Load the studio's saved settings (prizes, class times, class length, goal) and keep them live.
 // Calls onChange after each update. The demo studio keeps the defaults. Returns a function that stops listening.
 export function loadConfig(S, cfg, onChange) {
@@ -147,7 +161,7 @@ export function fmtTime(hhmm) {
 export function currentClass(cfg, now = Date.now()) {
   if (!cfg.schedule) return null;
   const p = parts(now, cfg.tz);
-  const times = cfg.schedule[DAYS.indexOf(p.weekday)] || [];
+  const times = timesFor(cfg, p);
   const list = times.map(entry => {
     const [t, len] = entry.split('/'); const mins = len ? Number(len) : cfg.classMins;
     const [h, m] = t.split(':').map(Number);
@@ -162,7 +176,7 @@ export function currentClass(cfg, now = Date.now()) {
 export function nextClassLabel(cfg, now = Date.now()) {
   if (!cfg.schedule) return '';
   const p = parts(now, cfg.tz);
-  const today = (cfg.schedule[DAYS.indexOf(p.weekday)] || []).map(e => e.split('/')[0]);
+  const today = timesFor(cfg, p).map(e => e.split('/')[0]);
   const hhmm = p.hour + ':' + p.minute;
   const t = today.find(x => x > hhmm);
   return t ? 'Next class ' + fmtTime(t) : 'See you tomorrow';
