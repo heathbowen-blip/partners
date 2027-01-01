@@ -79,13 +79,24 @@ export const STUDIOS = {
 // One-day schedules (holidays): local date -> studio -> class times for that date only, same format as schedule.
 // They replace that weekday's regular times for the date, then the regular schedule resumes on its own.
 const HOLIDAY_AZ = ['08:00', '09:00'];
+const GT_WED = ['06:15', '07:15', '12:00', '16:30', '17:30', '19:00'];
+const CN_THU = ['05:00', '06:00', '12:00', '17:00', '18:00'];
 export const SPECIAL_DAYS = {
   '20270101': {
     'uptown-phoenix': HOLIDAY_AZ, 'santan-village': HOLIDAY_AZ, 'chandler-north': HOLIDAY_AZ, 'pecans': HOLIDAY_AZ,
     // Colorado: from each studio's Mindbody schedule, read Jan 1 2027. Parker is closed.
     'belmar': ['08:00', '09:00'], 'golden-triangle': ['10:00'], 'north-thornton': ['08:00', '09:00'],
     'uptown-denver': ['09:00', '12:00'], 'west-highland': ['08:15', '09:15'], 'parker': []
-  }
+  },
+  // Weekly classes added after the saved schedules were loaded (Heath, Jan 1): GT Flow Wed 7:00 PM, CN Thu 6:00 PM.
+  '20270106': { 'golden-triangle': GT_WED },
+  '20270107': { 'chandler-north': CN_THU },
+  '20270113': { 'golden-triangle': GT_WED },
+  '20270114': { 'chandler-north': CN_THU },
+  '20270120': { 'golden-triangle': GT_WED },
+  '20270121': { 'chandler-north': CN_THU },
+  '20270127': { 'golden-triangle': GT_WED },
+  '20270128': { 'chandler-north': CN_THU }
 };
 function timesFor(cfg, p) {
   const day = SPECIAL_DAYS[p.year + p.month + p.day];
