@@ -144,8 +144,9 @@ $('plist').onclick = e => {
   const S = $('studio').value, m = roster.find(x => x.id === row.dataset.id); if (!m) return;
   $('plist').querySelectorAll('.pt').forEach(x => x.remove());
   openPt = m.id; psay('');
-  const end = () => { openPt = null; drawPoints(); };
-  pointsForm(row.lastElementChild, { S, id: m.id, name: m.name, adj: m.adj || 0, say: psay, cancel: () => { psay(''); end(); }, done: r => { const x = roster.find(y => y.id === m.id); if (x) { x.count = r.count; x.adj = r.adj; } end(); },
+  const el = row.lastElementChild, mine = () => S === $('studio').value && el.isConnected && openPt === m.id;   // ignore an answer that comes back after moving on
+  const end = () => { if (mine()) { openPt = null; drawPoints(); } };
+  pointsForm(el, { S, id: m.id, name: m.name, adj: m.adj || 0, say: (t, k) => { if (mine()) psay(t, k); }, cancel: () => { if (mine()) psay(''); end(); }, done: r => { const x = S === $('studio').value && roster.find(y => y.id === m.id); if (x) { x.count = r.count; x.adj = r.adj; } end(); },
     key: () => { const k = $('pass').value.trim(); if (!k) { $('pass').focus(); psay('Enter your studio passcode at the top first.', 'err'); } return k; } });
 };
 

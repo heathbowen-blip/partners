@@ -82,7 +82,7 @@ const byId = snap => new Map(snap.docs.map(d => [d.id, d.data()]));
 
 let all = {}, open = null, find = '', run = 0;   // all: studio id -> loaded data
 async function loadStudio(s) {
-  const [m, p, g, a, ph, c, aj] = await Promise.all([getDocs(col(s, 'members')), getDocs(col(s, 'private')), getDocs(col(s, 'given')), getDocs(col(s, 'photoAuth')), getDocs(col(s, 'photos')), getDoc(ref(s, 'config', 'public')), getDocs(col(s, 'adjust'))]);
+  const [m, p, g, a, ph, c, aj] = await Promise.all([getDocs(col(s, 'members')), getDocs(col(s, 'private')), getDocs(col(s, 'given')), getDocs(col(s, 'photoAuth')), getDocs(col(s, 'photos')), getDoc(ref(s, 'config', 'public')), getDocs(col(s, 'adjust')).catch(() => ({ docs: [] }))]);   // the log is extra: never let it hide the studios
   const priv = byId(p), given = byId(g), pa = byId(a), photos = byId(ph), cfg = c.data() || {};
   const log = {}; aj.docs.forEach(x => { const v = x.data(); (log[v.member] = log[v.member] || []).push({ points: v.points, by: v.by, reason: v.reason, at: (v.at && v.at.toMillis && v.at.toMillis()) || 0 }); });
   const prizes = Object.fromEntries(RANKS.map(r => [r.id, EDITABLE.includes(r.id) ? (cfg.prizes || {})[r.id] ?? DEFAULT_PRIZES[r.id] : r.p]));
