@@ -73,6 +73,31 @@ service cloud.firestore {
       function preSeason() { return seasoned() && request.time < seasonStart(); }
       function inSeason() { return !seasoned() || (request.time >= seasonStart() && request.time < seasonEnd()); }
 
+      // Points added by hand (points.js). adjust/{a} is the log: who, why and how many, proved by the studio or owner passcode
+      // or Heath's sign-in. Only master can read it, because it holds the passcode. It is accepted only together with the
+      // member change it describes, and a member's count can change this way only with a new log entry for the same number.
+      // adj = points added by hand so far; it can't go below 0, so scanned classes can never be taken away.
+      function adjDoc(a) { return /databases/$(db)/documents/studios/$(s)/adjust/$(a); }
+      function adjOpen() { return !seasoned() || (request.time >= seasonStart() && request.time < seasonEnd() + duration.value(3, 'd')); }
+      function adjOk(m, neu, old) {
+        return neu.lastAdj is string && neu.lastAdj.matches('^[a-f0-9]{24}$')
+          && !exists(adjDoc(neu.lastAdj)) && getAfter(adjDoc(neu.lastAdj)).data.member == m
+          && neu.count == old.count + getAfter(adjDoc(neu.lastAdj)).data.points
+          && neu.adj == old.get('adj', 0) + getAfter(adjDoc(neu.lastAdj)).data.points
+          && neu.adj >= 0 && neu.count >= 0;
+      }
+      match /adjust/{a} {
+        allow read, delete: if master();
+        allow create: if adjOpen()
+          && request.resource.data.keys().hasOnly(['member', 'points', 'by', 'reason', 'key', 'at'])
+          && request.resource.data.points is int && request.resource.data.points >= -10 && request.resource.data.points <= 10 && request.resource.data.points != 0
+          && request.resource.data.by is string && request.resource.data.by.size() >= 1 && request.resource.data.by.size() <= 30
+          && request.resource.data.reason is string && request.resource.data.reason.size() >= 1 && request.resource.data.reason.size() <= 60
+          && request.resource.data.at == request.time
+          && (master() || request.resource.data.key == get(/databases/$(db)/documents/keys/$(s)).data.key || ownerKeyOk(request.resource.data))
+          && getAfter(memberDoc(request.resource.data.member)).data.lastAdj == a;
+      }
+
       match /classes/{c} {
         allow read: if true;
         allow create: if s != 'demo'
@@ -114,10 +139,12 @@ service cloud.firestore {
           && ((request.resource.data.count == 1 && inSeason() && !signupCls(request.resource.data.lastClass))
             || (request.resource.data.count == 0 && (preSeason() || (inSeason() && signupCls(request.resource.data.lastClass)))))
           && scanNew(m, request.resource.data.lastClass);
-        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'lastClass'])
-          && request.resource.data.count == resource.data.count + 1
-          && inSeason() && !signupCls(request.resource.data.lastClass)
-          && scanNew(m, request.resource.data.lastClass);
+        allow update: if (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'lastClass'])
+            && request.resource.data.count == resource.data.count + 1
+            && inSeason() && !signupCls(request.resource.data.lastClass)
+            && scanNew(m, request.resource.data.lastClass))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'adj', 'lastAdj'])
+            && adjOpen() && adjOk(m, request.resource.data, resource.data));
       }
       // Fee charged and prizes handed out, ticked on the master page.
       match /given/{m} {

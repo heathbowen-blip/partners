@@ -37,6 +37,8 @@ button.alt{background:#fff;color:var(--navy);border:2px solid var(--navy)}
 button:disabled{opacity:.5;cursor:default}
 .status{margin-top:14px;padding:12px 14px;background:#fff;font-size:16px;min-height:46px;border-left:6px solid var(--navy)}
 .status.ok{border-color:#1fb58f}.status.err{border-color:#d6001c}
+.pm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:#fff;padding:10px 12px;margin-top:6px}
+.pm b{font-size:18px;font-weight:900}.pm span{font-size:15px;flex:1 1 120px}
 .links{background:#fff;padding:12px 14px;margin-top:8px;font-size:16px;line-height:1.6}
 .links a{color:var(--navy);font-weight:700;overflow-wrap:anywhere}
 </style>
@@ -46,13 +48,20 @@ button:disabled{opacity:.5;cursor:default}
 <div class="wrap">
   <div class="tr" style="font-size:14px">F45 · Climb the Ranks</div>
   <h1>Studio settings</h1>
-  <p>Set your studio's prizes and studio goal. Changes show on your lobby board and members' phones within seconds.</p>
+  <p>Add points for a member, and set your studio's prizes and goal. Changes show on your lobby board and members' phones within seconds.</p>
 
   <div class="row2" style="margin-top:18px">
     <div><label for="studio">Studio</label><select id="studio"></select></div>
     <div><label for="pass">Studio passcode</label><input id="pass" type="password" autocomplete="current-password" placeholder="From Heath"></div>
   </div>
   <div class="links" id="links"></div>
+
+  <h2>Add points</h2>
+  <p class="hint">For a member whose scan didn't work, or any other reason you decide. 1 point counts as 1 class. It shows on the lobby board right away and counts toward their rank and prizes. The member has to be signed up first.</p>
+  <label for="pfind" style="margin-top:12px">Find a member</label>
+  <input id="pfind" type="search" autocomplete="off" placeholder="Board name or 10-digit mobile">
+  <div id="plist" style="margin-top:6px"></div>
+  <div class="status" id="pstatus" role="status" hidden></div>
 
   <h2>Prizes</h2>
   <p class="hint">The towel, sticker and buddy pass are the same at every studio. Name the other prizes for your studio (60 characters max). Leave Regular blank to keep it a rank with no prize ("Achieve rank").</p>
@@ -76,7 +85,8 @@ button:disabled{opacity:.5;cursor:default}
   <div class="status" id="status" aria-live="polite">Loading…</div>
 </div>
 <script type="module">
-import { db, RANKS, STUDIOS, EDITABLE, DEFAULT_PRIZES, esc, stripe, params, fmtTime } from './core.js';
+import { db, RANKS, STUDIOS, EDITABLE, DEFAULT_PRIZES, esc, stripe, params, fmtTime, memberId, rankIndex } from './core.js';
+import { form as pointsForm, CSS as POINTS_CSS } from './points.js';
 import { collection, onSnapshot, doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
@@ -113,13 +123,39 @@ function renderLinks(S) {
   $('links').innerHTML = 'Lobby board (for OptiSigns or a laptop): <a href="' + esc(board) + '" target="_blank" rel="noopener">' + esc(board) + '</a>';
 }
 
+// Add points: only board names are readable here, so a mobile number is matched by its member id (core.js memberId).
+document.head.append(Object.assign(document.createElement('style'), { textContent: POINTS_CSS }));
+let roster = [], rosterOk = false, openPt = null;
+const psay = (t, kind) => { $('pstatus').hidden = !t; $('pstatus').textContent = t; $('pstatus').className = 'status' + (kind ? ' ' + kind : ''); };
+async function drawPoints() {
+  const S = $('studio').value, q = $('pfind').value.trim(), dg = q.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  if (openPt) return;   // never redraw under an open form
+  if (!q) { $('plist').innerHTML = ''; return; }
+  if (!rosterOk) { $('plist').innerHTML = '<p>Loading members…</p>'; return; }
+  const pid = dg.length === 10 ? await memberId(S, dg) : null;
+  if (q !== $('pfind').value.trim() || S !== $('studio').value || openPt) return;
+  const l = roster.filter(m => m.id === pid || String(m.name).toLowerCase().includes(q.toLowerCase()));
+  $('plist').innerHTML = l.length ? l.slice(0, 12).map(m => '<div data-id="' + esc(m.id) + '"><div class="pm"><b>' + esc(m.name) + '</b><span>' + esc(RANKS[rankIndex(m.count || 0)].n) + ' · ' + (m.count || 0) + (m.count === 1 ? ' class' : ' classes') + (m.adj ? ' (' + m.adj + ' added by hand)' : '') + '</span><button type="button" class="alt">' + (m.adj ? 'Change points' : 'Add points') + '</button></div><div></div></div>').join('') + (l.length > 12 ? '<p class="hint">' + (l.length - 12) + ' more. Keep typing to narrow it down.</p>' : '')
+    : '<p>No match at ' + esc(STUDIOS[S].name) + '. Check the spelling or try their mobile number. If they never signed up, they need to scan the lobby TV and join first.</p>';
+}
+$('pfind').oninput = () => { openPt = null; psay(''); drawPoints(); };
+$('plist').onclick = e => {
+  const row = e.target.closest('[data-id]'); if (!row || !e.target.closest('.pm button')) return;
+  const S = $('studio').value, m = roster.find(x => x.id === row.dataset.id); if (!m) return;
+  $('plist').querySelectorAll('.pt').forEach(x => x.remove());
+  openPt = m.id; psay('');
+  const end = () => { openPt = null; drawPoints(); };
+  pointsForm(row.lastElementChild, { S, id: m.id, name: m.name, adj: m.adj || 0, say: psay, cancel: () => { psay(''); end(); }, done: r => { const x = roster.find(y => y.id === m.id); if (x) { x.count = r.count; x.adj = r.adj; } end(); },
+    key: () => { const k = $('pass').value.trim(); if (!k) { $('pass').focus(); psay('Enter your studio passcode at the top first.', 'err'); } return k; } });
+};
+
 let stopPhotos = [];
 function watchPhotos(S) {
-  stopPhotos.forEach(f => f()); let ph = [], names = {};
+  stopPhotos.forEach(f => f()); let ph = [], names = {}; roster = []; rosterOk = false; openPt = null; psay(''); $('pfind').value = ''; $('plist').innerHTML = '';
   const draw = () => { $('photos').innerHTML = ph.length ? ph.map(p => '<div style="display:flex;align-items:center;gap:12px;padding:6px 0">' + (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.th) ? '<img alt="" width="48" height="48" src="' + p.th + '">' : '') + '<b style="flex:1">' + esc(names[p.id] || 'Member') + '</b><button type="button" class="alt" data-id="' + esc(p.id) + '" data-name="' + esc(names[p.id] || 'Member') + '">Remove photo</button></div>').join('') : 'No member photos yet.'; };
   const err = () => { $('photos').textContent = 'Couldn\'t load photos.'; };
   stopPhotos = [onSnapshot(collection(db, 'studios', S, 'photos'), s => { ph = s.docs.map(d => ({ id: d.id, th: d.data().th })).filter(p => p.th); draw(); }, err),
-    onSnapshot(collection(db, 'studios', S, 'members'), s => { names = Object.fromEntries(s.docs.map(d => [d.id, d.data().name])); draw(); }, err)];
+    onSnapshot(collection(db, 'studios', S, 'members'), s => { names = Object.fromEntries(s.docs.map(d => [d.id, d.data().name])); roster = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name))); rosterOk = true; draw(); drawPoints(); }, err)];
   $('photos').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     const key = $('pass').value.trim(); if (!key) { $('pass').focus(); return say('Enter your studio passcode first.', 'err'); }

@@ -65,11 +65,13 @@ button:disabled{opacity:.5;cursor:default}
 import { db, RANKS, STUDIOS, DEFAULT_PRIZES, EDITABLE, esc, stripe, rankIndex, phase, randomCode, dayLabel } from './core.js';
 // Always read from the server: a cached or empty offline answer must never look like the real list.
 import { collection, doc, getDocFromServer as getDoc, getDocsFromServer as getDocs, query, where, writeBatch, setDoc, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { form as pointsForm, CSS as POINTS_CSS } from './points.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const $ = id => document.getElementById(id), app = $('app'), auth = getAuth();
 const ids = Object.keys(STUDIOS).filter(k => !STUDIOS[k].demo);
 $('stripe').style.background = stripe();
+document.head.append(Object.assign(document.createElement('style'), { textContent: POINTS_CSS + '.m .full{grid-column:1/-1}' }));
 const say = (t, kind) => { $('status').textContent = t || ''; $('status').className = 'status' + (kind ? ' ' + kind : ''); };
 // Writes wait forever without a connection, so stop waiting after 15 s and say so.
 const done = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]);
@@ -80,12 +82,13 @@ const byId = snap => new Map(snap.docs.map(d => [d.id, d.data()]));
 
 let all = {}, open = null, find = '', run = 0;   // all: studio id -> loaded data
 async function loadStudio(s) {
-  const [m, p, g, a, ph, c] = await Promise.all([getDocs(col(s, 'members')), getDocs(col(s, 'private')), getDocs(col(s, 'given')), getDocs(col(s, 'photoAuth')), getDocs(col(s, 'photos')), getDoc(ref(s, 'config', 'public'))]);
+  const [m, p, g, a, ph, c, aj] = await Promise.all([getDocs(col(s, 'members')), getDocs(col(s, 'private')), getDocs(col(s, 'given')), getDocs(col(s, 'photoAuth')), getDocs(col(s, 'photos')), getDoc(ref(s, 'config', 'public')), getDocs(col(s, 'adjust'))]);
   const priv = byId(p), given = byId(g), pa = byId(a), photos = byId(ph), cfg = c.data() || {};
+  const log = {}; aj.docs.forEach(x => { const v = x.data(); (log[v.member] = log[v.member] || []).push({ points: v.points, by: v.by, reason: v.reason, at: (v.at && v.at.toMillis && v.at.toMillis()) || 0 }); });
   const prizes = Object.fromEntries(RANKS.map(r => [r.id, EDITABLE.includes(r.id) ? (cfg.prizes || {})[r.id] ?? DEFAULT_PRIZES[r.id] : r.p]));
   const members = m.docs.map(d => {
     const v = d.data(), x = priv.get(d.id) || {}, k = given.get(d.id) || {};
-    return { id: d.id, board: String(v.name || ''), count: Number(v.count) || 0, joined: (v.createdAt && v.createdAt.toMillis && v.createdAt.toMillis()) || 0, first: String(x.first || ''), last: String(x.last || ''), phone: String(x.phone || ''),
+    return { id: d.id, board: String(v.name || ''), count: Number(v.count) || 0, adj: Number(v.adj) || 0, log: (log[d.id] || []).sort((x, y) => y.at - x.at), joined: (v.createdAt && v.createdAt.toMillis && v.createdAt.toMillis()) || 0, first: String(x.first || ''), last: String(x.last || ''), phone: String(x.phone || ''),
       fee: !!k.fee, prizes: k.prizes || {}, th: (photos.get(d.id) || {}).th || '', blocked: 'key' in (pa.get(d.id) || {}) };
   }).sort((x, y) => y.count - x.count || x.joined - y.joined);
   return all[s] = { members, prizes, goal: cfg.goal || STUDIOS[s].goal };
@@ -120,7 +123,7 @@ async function home() {
   const row = (d, name, cls, attr) => '<' + (attr ? 'button type="button"' : 'div') + ' class="st' + cls + '"' + attr + '><b>' + esc(name) + '</b>' + cell(num(d.n), 'sign-ups') + cell(num(d.c), 'classes of ' + num(d.g)) + cell(num(d.o), 'prizes to hand out') + '</' + (attr ? 'button' : 'div') + '>';
   const f = d => ({ n: d.members.length, c: sum(d.members, m => m.count), g: d.goal, o: owed(d) });
   app.innerHTML = '<div class="bar"><h2>All studios</h2><button type="button" class="alt" id="re">Refresh</button><button type="button" class="alt" id="out">Sign out</button></div>' +
-    '<p class="hint">Tap a studio to see its members, tick off fees and prizes, or remove someone.</p><div class="list">' +
+    '<p class="hint">Tap a studio to see its members, add points, tick off fees and prizes, or remove someone.</p><div class="list">' +
     row({ n: sum(L, d => d.members.length), c: sum(L, d => f(d).c), g: sum(L, d => d.goal), o: sum(L, owed) }, 'All 10 studios', ' total', '') +
     ids.map(s => row(f(all[s]), STUDIOS[s].name, '', ' data-s="' + s + '"')).join('') + '</div>' +
     '<div class="bar"><button type="button" class="alt" data-s="demo">Practice on the demo studio</button></div>';
@@ -178,9 +181,10 @@ function members() {
   const l = d.members.filter(m => !q || (nameOf(m) + ' ' + m.board).toLowerCase().includes(q) || (qd.length > 2 && m.phone.includes(qd)));
   const day = t => t ? new Intl.DateTimeFormat('en-US', { timeZone: STUDIOS[s].tz, month: 'short', day: 'numeric' }).format(new Date(t)) : '';
   $('ml').innerHTML = l.length ? l.map(m => { const r = RANKS[rankIndex(m.count)];
-    return '<div class="m" data-id="' + esc(m.id) + '"><div class="who"><b>' + esc(nameOf(m)) + '</b><div>Board name: ' + esc(m.board) + '</div><div>' + esc(tel(m.phone)) + (m.joined ? ' · joined ' + day(m.joined) : '') + '</div><div style="margin-top:4px"><span class="rk" style="background:' + r.c + ';color:' + r.k + '">' + esc(r.n) + '</span> ' + m.count + (m.count === 1 ? ' class' : ' classes') + '</div></div>' +
+    return '<div class="m" data-id="' + esc(m.id) + '"><div class="who"><b>' + esc(nameOf(m)) + '</b><div>Board name: ' + esc(m.board) + '</div><div>' + esc(tel(m.phone)) + (m.joined ? ' · joined ' + day(m.joined) : '') + '</div><div style="margin-top:4px"><span class="rk" style="background:' + r.c + ';color:' + r.k + '">' + esc(r.n) + '</span> ' + m.count + (m.count === 1 ? ' class' : ' classes') + (m.adj ? ' · ' + m.adj + ' added by hand' : '') + '</div></div>' +
       '<div><label class="ck"><input type="checkbox" data-fee' + (m.fee ? ' checked' : '') + '>$' + (STUDIOS[s].fee || 10) + ' entry charged</label>' + earned(d, m).map(x => '<label class="ck"><input type="checkbox" data-p="' + x.id + '"' + (m.prizes[x.id] ? ' checked' : '') + '>Gave ' + esc(d.prizes[x.id]) + '</label>').join('') + '</div>' +
-      '<div class="act">' + (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.th) ? '<img alt="" width="56" height="56" src="' + m.th + '"><button type="button" class="alt" data-act="photo">Remove photo</button>' : m.blocked ? '<button type="button" class="alt" data-act="allow">Allow photos again</button>' : '') + '<button type="button" class="alt" data-act="ask">Remove member</button></div></div>'; }).join('')
+      '<div class="act">' + (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.th) ? '<img alt="" width="56" height="56" src="' + m.th + '"><button type="button" class="alt" data-act="photo">Remove photo</button>' : m.blocked ? '<button type="button" class="alt" data-act="allow">Allow photos again</button>' : '') + '<button type="button" class="alt" data-act="pts">Add points</button><button type="button" class="alt" data-act="ask">Remove member</button></div>' +
+      (m.log.length ? '<details class="full"><summary style="cursor:pointer;font-weight:700">Point changes (' + m.log.length + ')</summary>' + m.log.map(x => '<div style="font-size:15px;line-height:1.6">' + (day(x.at) || 'Just now') + ' · ' + (x.points > 0 ? '+' : '−') + Math.abs(x.points) + ' · ' + esc(x.by) + ' · ' + esc(x.reason) + '</div>').join('') + '</details>' : '') + '</div>'; }).join('')
     : '<p>' + (d.members.length ? 'No match.' : 'Nobody has signed up yet.') + '</p>';
 }
 // Only the box that changed is written, so another open tab can't undo it.
@@ -207,6 +211,13 @@ async function markAll(b, rid) {
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'), row = b && b.closest('.m'); if (!row) return;
   const s = open, d = all[s], m = d.members.find(x => x.id === row.dataset.id), act = b.dataset.act;
+  if (act === 'pts') {
+    if (row.querySelector('.pt')) return;
+    const n = document.createElement('div'); n.className = 'full'; row.append(n);
+    pointsForm(n, { S: s, id: m.id, name: nameOf(m), adj: m.adj, by: 'Master page', say, cancel: () => { n.remove(); say(''); },
+      done: r => { m.count = r.count; m.adj = r.adj; m.log.unshift({ points: r.points, by: r.by, reason: r.reason, at: Date.now() }); d.members.sort((x, y) => y.count - x.count || x.joined - y.joined); if (open === s) { const y = scrollY; draw(); scrollTo(0, y); } } });
+    return;
+  }
   if (act === 'ask') {
     if (row.querySelector('.ask')) return;
     const n = document.createElement('div'); n.className = 'ask';
@@ -224,14 +235,14 @@ app.addEventListener('click', async e => {
 });
 // Everything about one member at one studio. The last batch holds the member itself, so a failure part-way can simply be run again.
 async function removeMember(s, id) {
-  const [sc, ev] = await Promise.all([getDocs(query(col(s, 'scans'), where('member', '==', id))), getDocs(query(col(s, 'events'), where('member', '==', id)))]);
-  const refs = [...sc.docs, ...ev.docs].map(x => x.ref).concat(['given', 'photos', 'photosFull', 'photoAuth', 'private', 'members'].map(c => ref(s, c, id)));
+  const [sc, ev, aj] = await Promise.all([getDocs(query(col(s, 'scans'), where('member', '==', id))), getDocs(query(col(s, 'events'), where('member', '==', id))), getDocs(query(col(s, 'adjust'), where('member', '==', id)))]);
+  const refs = [...sc.docs, ...ev.docs, ...aj.docs].map(x => x.ref).concat(['given', 'photos', 'photosFull', 'photoAuth', 'private', 'members'].map(c => ref(s, c, id)));
   for (let k = 0; k < refs.length; k += 400) { const w = writeBatch(db); refs.slice(k, k + 400).forEach(r => w.delete(r)); await done(w.commit()); }
 }
 const cell = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
 function csv() {
   const s = open, d = all[s], list = (m, f) => earned(d, m).filter(f).map(r => d.prizes[r.id]).join('; ');
-  const rows = [['First', 'Last', 'Phone', 'Board name', 'Classes', 'Rank', 'Entry charged', 'Prizes given', 'Prizes to hand out']].concat(d.members.map(m => [m.first, m.last, m.phone, m.board, m.count, RANKS[rankIndex(m.count)].n, m.fee ? 'yes' : 'no', list(m, r => m.prizes[r.id]), list(m, r => !m.prizes[r.id])]));
+  const rows = [['First', 'Last', 'Phone', 'Board name', 'Classes', 'Added by hand', 'Rank', 'Entry charged', 'Prizes given', 'Prizes to hand out']].concat(d.members.map(m => [m.first, m.last, m.phone, m.board, m.count, m.adj, RANKS[rankIndex(m.count)].n, m.fee ? 'yes' : 'no', list(m, r => m.prizes[r.id]), list(m, r => !m.prizes[r.id])]));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
   a.download = 'climb-the-ranks-' + s + '.csv'; a.click(); URL.revokeObjectURL(a.href);
 }
